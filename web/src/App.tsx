@@ -29,6 +29,8 @@ const JornadasFundacion = lazy(() => import('./screens/jornadas/JornadasFundacio
 const Cuenta = lazy(() => import('./screens/cuenta/Cuenta'))
 // Entrar, crear cuenta y solicitud de alta por rol (T23).
 const RegistroArea = lazy(() => import('./screens/registro/RegistroArea'))
+// Panel del equipo de moderación (AGO-35); el acceso lo decide la base.
+const ModeracionArea = lazy(() => import('./screens/moderacion/ModeracionArea'))
 
 function App() {
   const current = useRoute()
@@ -83,6 +85,9 @@ function App() {
     case 'registro-rol':
     case 'auth-callback':
       screen = <Suspense fallback={<CocoLoading />}><RegistroArea route={route} /></Suspense>
+      break
+    case 'moderacion':
+      screen = <Suspense fallback={<CocoLoading />}><ModeracionArea /></Suspense>
       break
     case 'system':
       screen = import.meta.env.DEV ? <SystemGallery /> : null

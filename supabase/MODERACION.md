@@ -1,14 +1,50 @@
-# Moderación (equipo, con service_role)
+# Moderación (equipo)
 
-Sin panel en el fin de semana. Moderación verifica a una fundación o tienda solo al darla de alta y puede suspenderla. Ningún cliente (`anon`, `authenticated`) puede escribir `verificada`, `verificada_en` ni `suspendida`: no tienen GRANT de esas columnas.
+Moderación verifica a una fundación o tienda solo al darla de alta y puede suspenderla. Ningún cliente (`anon`, `authenticated`) puede escribir `verificada`, `verificada_en` ni `suspendida`: no tienen GRANT de esas columnas.
 
-Correr en el SQL Editor del proyecto o con `psql` como `postgres` (o un backend con la llave service_role). Registrar cada acción en `acciones_moderacion`.
+Lo de todos los días se hace en el panel `#/moderacion` (abajo). El SQL de este documento queda como respaldo y para lo que el panel no cubre: correrlo en el SQL Editor del proyecto o con `psql` como `postgres` (o un backend con la llave service_role) y registrar cada acción en `acciones_moderacion`.
+
+## Panel de moderación (`#/moderacion`)
+
+Migración `20261123120000_panel_moderacion.sql` (AGO-35). La pantalla está en `web/src/screens/moderacion/` y solo llama funciones de la base; no usa la llave service_role. Cubre:
+
+- Altas: ver pendientes (la más antigua primero, con correo y rechazos previos), aprobar y rechazar con motivo.
+- Comentarios reportados u ocultos: ocultar, restaurar y borrar con motivo.
+- Cuentas: bloquear (desde un comentario) y desbloquear.
+
+No cubre (sigue en SQL): habilitar el cobro de una tienda, suspender organizaciones, alta a mano y retirar imágenes.
+
+Cada función (`public.moderacion_*`, `security definer`) revisa primero que la cuenta que llama esté en `privado.moderadores`; si no, falla con 42501 y la pantalla muestra "No tienes acceso". `anon` no puede ejecutarlas. Las acciones quedan en `acciones_moderacion` con el correo de quien moderó como `moderador`. Aprobar y rechazar llaman a `aprobar_alta` y `rechazar_alta`, que siguen siendo solo de `service_role`. El motivo debe tener de 5 a 500 caracteres. No se puede bloquear a alguien del equipo de moderación.
+
+El panel muestra correos solo al equipo de moderación; el resto de la interfaz no los muestra.
+
+Agregar a alguien al equipo (su cuenta ya debe existir; correr como `postgres` en el SQL Editor o con `psql`, nunca desde la app):
+
+```sql
+insert into privado.moderadores (usuario_id)
+select id from auth.users where email = '<correo>'
+on conflict do nothing;
+```
+
+Ver y quitar:
+
+```sql
+select m.usuario_id, u.email, m.creado_en
+from privado.moderadores m join auth.users u on u.id = m.usuario_id;
+
+delete from privado.moderadores
+where usuario_id = (select id from auth.users where email = '<correo>');
+```
+
+La persona entra con su cuenta normal y abre `#/moderacion` (no hay enlace en la barra). Si borran su cuenta, sale del equipo sola.
 
 ## Aprobar o rechazar una solicitud
 
 Desde T22 (migración `20261114220000_registro_por_rol.sql`) fundaciones, tiendas y repartidores se registran solos: la cuenta confirma su correo y llama a `public.solicitar_alta(...)`, que deja una fila `pendiente` en `public.solicitudes_alta` (sin acceso para `anon` ni `authenticated`). El servidor ya rechazó lo obvio (cuentas demo, correos desechables, teléfonos, RFC o nombres repetidos, acortadores, límites de envíos); el equipo revisa lo demás antes de aprobar: que el enlace exista y sea de la organización, que el teléfono conteste y que el nombre corresponda.
 
 `aprobar_alta` y `rechazar_alta` solo las puede ejecutar `service_role` (o `postgres` en el SQL Editor). Ambas fallan si la solicitud ya no está pendiente y escriben en `acciones_moderacion`.
+
+Lo normal es hacerlo en el panel `#/moderacion` (pestaña Altas). El SQL de abajo es el respaldo.
 
 Ver pendientes (la más antigua primero) con el correo de la cuenta:
 
@@ -121,7 +157,7 @@ Después borrar el archivo `publicaciones/<ruta>` desde Storage en el panel (o c
 
 ## Moderar comentarios y bloquear usuarios
 
-Migración `20261114230000_feed_social.sql` (T24). Los clientes solo comentan, dan me gusta, reportan y borran por RPC; las tablas `comentarios`, `me_gusta`, `reportes_comentario` y `usuarios_bloqueados` no tienen privilegios para `anon` ni `authenticated`. Correr lo de abajo en el SQL Editor o con `psql` como `postgres` y registrar cada acción en `acciones_moderacion`.
+Migración `20261114230000_feed_social.sql` (T24). Los clientes solo comentan, dan me gusta, reportan y borran por RPC; las tablas `comentarios`, `me_gusta`, `reportes_comentario` y `usuarios_bloqueados` no tienen privilegios para `anon` ni `authenticated`. Lo normal es usar el panel `#/moderacion` (pestañas Comentarios y Bloqueos); como respaldo, correr lo de abajo en el SQL Editor o con `psql` como `postgres` y registrar cada acción en `acciones_moderacion`.
 
 Reglas automáticas (en servidor): texto de 1 a 500 caracteres sin controles, enlaces, correos ni teléfonos; nada de repetir el mismo texto en 10 minutos; máximo 5 comentarios en 10 minutos y 30 en 24 horas; máximo 60 me gusta o quitar en 10 minutos; solo cuentas con correo confirmado; un reporte por cuenta y comentario. Con 3 reportes de cuentas distintas el comentario queda `oculto = true` y deja de mostrarse, pero se conserva para revisión. Las cuentas `@demo.agora.test` pueden participar con los mismos límites.
 
