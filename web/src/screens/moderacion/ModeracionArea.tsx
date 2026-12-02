@@ -28,9 +28,8 @@ function Panel() {
  const [cuenta,setCuenta]=useState('')
  useEffect(()=>{
   let vigente=true
-  setDetalle(null)
   Promise.all([api!.pendientes(),api!.bloqueados()]).then(([a,b])=>{
-   if(vigente){setAltas(a);setBloqueados(b)}
+   if(vigente){setDetalle(null);setAltas(a);setBloqueados(b)}
   }).catch(()=>{if(vigente){setAltas([]);setBloqueados([]);setAviso('No se pudo cargar. Comprueba el acceso y la verificación en dos pasos.')}})
   return ()=>{vigente=false}
  },[revision])

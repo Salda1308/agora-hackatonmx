@@ -97,21 +97,15 @@ test('tienda: RFC obligatorio con patrón, enlace opcional', () => {
   assert.equal(args?.p_org_descripcion, null)
 })
 
-test('repartidor: sin datos de organización aunque el formulario los traiga', () => {
-  const { args } = validarSolicitud('repartidor', {
-    ...fundacion, rfc: 'AES180101AB1',
-  })
-  assert.deepEqual(args, {
-    p_rol: 'repartidor', p_nombre_contacto: 'Ana López', p_telefono: '6641234567', p_ciudad: 'Tijuana',
-    p_org_nombre: null, p_org_categoria: null, p_org_descripcion: null, p_rfc: null, p_enlace: null,
-  })
-  assert.match(validarSolicitud('repartidor', { ...formularioVacio }).errores.nombreContacto ?? '', /nombre/)
+test('rol retirado no tiene rutas de alta ni operación', () => {
+  assert.deepEqual(parseHash('#/registro/repartidor'), { name: 'not-found' })
+  assert.deepEqual(parseHash('#/repartidor'), { name: 'not-found' })
 })
 
 test('nombres sin URLs ni caracteres de control', () => {
   assert.match(validarSolicitud('fundacion', { ...fundacion, orgNombre: 'Visita www.fraude.com' }).errores.orgNombre ?? '', /enlaces/)
-  assert.match(validarSolicitud('repartidor', { ...fundacion, nombreContacto: 'Ana https://x' }).errores.nombreContacto ?? '', /enlaces/)
-  assert.match(validarSolicitud('repartidor', { ...fundacion, nombreContacto: 'Ana\u0007' }).errores.nombreContacto ?? '', /especiales/)
+  assert.match(validarSolicitud('fundacion', { ...fundacion, nombreContacto: 'Ana https://x' }).errores.nombreContacto ?? '', /enlaces/)
+  assert.match(validarSolicitud('fundacion', { ...fundacion, nombreContacto: 'Ana\u0007' }).errores.nombreContacto ?? '', /especiales/)
 })
 
 test('rutas hash nuevas sin afectar las existentes', () => {
@@ -122,7 +116,7 @@ test('rutas hash nuevas sin afectar las existentes', () => {
   assert.deepEqual(parseHash('#/registro/comprador'), { name: 'not-found' })
   assert.deepEqual(parseHash('#access_token=x&type=signup'), { name: 'auth-callback' })
   assert.deepEqual(parseHash('#error=access_denied&error_code=otp_expired'), { name: 'auth-callback' })
-  assert.deepEqual(parseHash('#/repartidor'), { name: 'role', role: 'repartidor', page: 'tareas' })
+  assert.deepEqual(parseHash('#/repartidor'), { name: 'not-found' })
   assert.deepEqual(parseHash('#/fundacion'), { name: 'fundacion' })
 })
 

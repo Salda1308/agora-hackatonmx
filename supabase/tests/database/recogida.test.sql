@@ -22,7 +22,7 @@ insert into public.perfiles (id, rol, organizacion_id) values
   ('c2100000-0000-0000-0000-0000000000a1', 'tienda', 'c2110000-0000-0000-0000-000000000002'),
   ('c2100000-0000-0000-0000-0000000000a2', 'tienda', 'c2110000-0000-0000-0000-000000000003'),
   ('c2100000-0000-0000-0000-0000000000b1', 'donante', null),
-  ('c2100000-0000-0000-0000-0000000000b2', 'donante', null);
+  ('c2100000-0000-0000-0000-0000000000b2', 'donante', null) on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos) values
   ('c2120000-0000-0000-0000-000000000001', 'c2110000-0000-0000-0000-000000000002', 'Frijol T21', 2000);
@@ -52,6 +52,8 @@ select hasnt_table('public','entregas','Sin entregas');
 select hasnt_table('public','eventos_tarea','Sin eventos del rol retirado');
 select hasnt_function('public','tomar_tarea',array['uuid'],'Sin RPC de tareas');
 select is((select count(*) from storage.buckets where id='entregas'),0::bigint,'Sin bucket de entrega');
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"c2100000-0000-0000-0000-0000000000f1","role":"authenticated"}',true);
 select is((select codigo_recogida from public.recogidas_de_mi_fundacion() where id::text like '%001'),

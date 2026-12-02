@@ -7,7 +7,9 @@ insert into public.organizaciones (id,tipo,nombre,slug,verificada) values
  ('a1700000-0000-0000-0000-000000000001','tienda','T17 propia','t17-propia',true),
  ('a1700000-0000-0000-0000-000000000002','tienda','T17 ajena','t17-ajena',true);
 insert into public.perfiles (id,rol,organizacion_id) values
- ('a1700000-0000-0000-0000-000000000001','tienda','a1700000-0000-0000-0000-000000000001');
+ ('a1700000-0000-0000-0000-000000000001','tienda','a1700000-0000-0000-0000-000000000001') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"a1700000-0000-0000-0000-000000000001","role":"authenticated"}',true);
 select throws_ok($$insert into public.publicaciones(organizacion_id,texto) values ('a1700000-0000-0000-0000-000000000001','Sin consentimiento')$$,'42501',null,'exige consentimiento');

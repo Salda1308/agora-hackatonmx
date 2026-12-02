@@ -25,7 +25,7 @@ export function crearAlmacen(
   return {
     async reservar(entrada, validarConfiguracion, origen, donanteId) {
       if (!donanteId) throw new ErrorCobro(401, "SESION_REQUERIDA", "Inicia sesión para donar.");
-      const [usuario] = await sql`select privado.cuenta_activa(${donanteId}::uuid) as activa`;
+      const [usuario] = await sql`select (privado.cuenta_activa(${donanteId}::uuid) and exists(select 1 from public.perfiles where id=${donanteId}::uuid and rol='donante') and not exists(select 1 from privado.moderadores where usuario_id=${donanteId}::uuid)) as activa`;
       if (!usuario.activa) throw new ErrorCobro(403, "CUENTA_INHABILITADA", "Tu cuenta no puede donar.");
       for (const clave of [`cuenta:${donanteId}`, ...(origen ? [origen] : [])]) {
         // Cuenta en su propia transacción: los intentos rechazados también suman.

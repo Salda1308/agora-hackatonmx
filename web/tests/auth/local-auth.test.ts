@@ -22,7 +22,7 @@ async function ready(store: ReturnType<typeof createSessionStore>) {
   })
 }
 
-test('Auth local: cuatro roles, persistencia, refresh, cambio de cuenta y salida', { skip: !key }, async () => {
+test('Auth local: roles vigentes, persistencia, refresh, cambio de cuenta y salida', { skip: !key }, async () => {
   assert.ok(isDemoEnabled('true', url), 'solo se permiten endpoints loopback')
   const saved = new Map<string, string>()
   const options = {
@@ -47,7 +47,7 @@ test('Auth local: cuatro roles, persistencia, refresh, cambio de cuenta y salida
       assert.equal(state.status, 'ready')
       assert.equal(state.role, account.role)
       assert.equal(state.session?.user.email, account.email)
-      assert.equal(state.organizationId, ['comprador', 'repartidor'].includes(account.role)
+      assert.equal(state.organizationId, ['donante'].includes(account.role)
         ? null : `f2000000-0000-0000-0000-00000000000${account.role === 'fundacion' ? '1' : '2'}`)
       const refreshed = await client.auth.refreshSession()
       assert.equal(refreshed.error, null)
@@ -59,7 +59,7 @@ test('Auth local: cuatro roles, persistencia, refresh, cambio de cuenta y salida
     const stopRestored = restored.start()
     try {
       await ready(restored)
-      assert.equal(restored.getSnapshot().role, 'repartidor')
+      assert.equal(restored.getSnapshot().role, demoAccounts.at(-1)?.role)
       assert.equal(restored.getSnapshot().session?.user.id, store.getSnapshot().session?.user.id)
     } finally { stopRestored() }
     await store.signOut()

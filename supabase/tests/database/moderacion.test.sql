@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(42);
 insert into auth.users(id,email,email_confirmed_at) values
  ('35000000-0000-0000-0000-000000000001','mod1@ejemplo.test',now()),
  ('35000000-0000-0000-0000-000000000002','mod2@ejemplo.test',now()),
@@ -68,6 +68,22 @@ select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-00000000
 select throws_ok($$insert into public.catalogo_articulos(tienda_id,nombre,precio_centavos) values('f2000000-0000-0000-0000-000000000002','No operar',1)$$,'42501',null,'Tienda bloqueada no opera catálogo');
 select throws_ok($$select public.marcar_pedido_listo('00000000-0000-0000-0000-000000000000')$$,'42501',null,'Tienda bloqueada no marca listo');
 select is(privado.mi_organizacion(),null::uuid,'Bloqueada no obtiene organización operativa');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"35000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.moderacion_rechazar((select id from public.mi_solicitud_alta()),'Datos sin verificar')$$,'42501','No puedes revisar tu propia solicitud','No autorrechazo');
+reset role;
+create temp table propia as select id from public.solicitudes_alta where usuario_id='35000000-0000-0000-0000-000000000001';
+grant select on propia to authenticated;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"35000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select lives_ok($$select public.moderacion_rechazar((select id from propia),'No pudimos verificar el establecimiento')$$,'Otro moderador rechaza con motivo');
+reset role;
+select is((select resuelta_por_id from public.solicitudes_alta where id=(select id from propia)),'35000000-0000-0000-0000-000000000002'::uuid,'Rechazo guarda cuenta del actor');
+select is((select motivo from public.solicitudes_alta where id=(select id from propia)),'No pudimos verificar el establecimiento','Rechazo guarda motivo');
+select throws_ok($$insert into public.pagos(solicitud_id,tienda_id,monto_centavos,metodo,donante_id) values('f9200000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000002',1,'qr','35000000-0000-0000-0000-000000000001')$$,'42501','Necesitas una cuenta donante activa y confirmada','Moderador no dona con su perfil base');
+set local role authenticated;
+select throws_ok($$select public.inscribirse_jornada('f1800000-0000-0000-0000-000000000001','Mod','mod@test.mx',1)$$,'42501','Las cuentas del equipo no se inscriben a jornadas','Moderador no se inscribe a jornadas');
 reset role;
 select * from finish();
 rollback;

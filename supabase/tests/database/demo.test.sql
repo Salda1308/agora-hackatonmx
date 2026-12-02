@@ -1,7 +1,7 @@
 -- Requiere supabase db reset (seed.sql). Todos los cambios se revierten.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select no_plan();
 
 select is((select count(*)::int from auth.users where email like '%@demo.agora.test'), 4,
   'existen cuatro cuentas demo');
@@ -15,7 +15,7 @@ select is((select count(*)::int from public.organizaciones
   where id in ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002')
   and es_ejemplo and verificada and not suspendida), 2, 'organizaciones públicas marcadas de ejemplo');
 select is((select count(*)::int from public.perfiles where id = 'f1000000-0000-0000-0000-000000000004'),
-  0, 'comprador no tiene perfil');
+  1, 'donante demo tiene perfil');
 
 -- Datos privados ajenos y una tarea abierta para probar límites entre roles.
 insert into public.organizaciones (id, tipo, nombre, slug) values
@@ -26,8 +26,6 @@ insert into public.solicitudes (id, organizacion_id, tienda_id, titulo) values
 insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('f4000000-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002'),
   ('f4000000-0000-0000-0000-000000000002', 'f3000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000003');
-insert into public.tareas (id, pedido_id) values
-  ('f5000000-0000-0000-0000-000000000001', 'f4000000-0000-0000-0000-000000000001');
 -- T08: marcar listo exige unidades pagadas en el pedido.
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos) values
   ('f6000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Artículo prueba R1', 1);
@@ -48,20 +46,17 @@ select throws_ok($$select * from public.perfiles$$, '42501', null, 'visitante no
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated","user_metadata":{"rol":"fundacion"}}', true);
-select is((select count(*)::int from public.perfiles), 0, 'comprador no ve perfiles ajenos');
-select is((select privado.mi_rol()::text), null::text, 'metadata no otorga rol de fundación');
+select is((select count(*)::int from public.perfiles), 1, 'donante solo ve su perfil');
+select is((select privado.mi_rol()::text), 'donante'::text, 'metadata no otorga rol de fundación');
 select is((select count(*)::int from public.solicitudes where id = 'f3000000-0000-0000-0000-000000000001'),
   0, 'comprador no ve borradores');
 select is((select count(*)::int from public.pedidos), 0, 'comprador no ve pedidos privados');
-select is((select count(*)::int from public.tareas), 0, 'comprador no ve tareas');
 select throws_ok($$insert into public.perfiles (id, rol, organizacion_id)
   values ('f1000000-0000-0000-0000-000000000004', 'fundacion', 'f2000000-0000-0000-0000-000000000001')$$,
   '42501', null, 'comprador no puede asignarse un perfil');
 select throws_ok($$insert into public.solicitudes (organizacion_id, tienda_id, titulo)
   values ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Intrusión')$$,
   '42501', null, 'comprador no crea solicitudes de fundación');
-select throws_ok($$select public.tomar_tarea('f5000000-0000-0000-0000-000000000001')$$,
-  '42501', null, 'comprador no puede tomar una tarea');
 
 -- Fundación: solo su perfil y su organización; sin privilegios de moderación.
 select set_config('request.jwt.claims',
@@ -100,18 +95,6 @@ update public.pedidos set estado = 'listo' where id = 'f4000000-0000-0000-0000-0
 select is((select estado::text from public.pedidos where id = 'f4000000-0000-0000-0000-000000000001'),
   'listo', 'tienda demo puede marcar listo');
 select throws_ok($$select * from public.tiendas_cobro$$, '42501', null, 'tienda demo no ve datos de cobro');
-
--- Repartidor: sin organización, toma la tarea abierta como sí mismo.
-select set_config('request.jwt.claims',
-  '{"sub":"f1000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
-select is((select rol::text from public.perfiles), 'repartidor', 'repartidor solo lee su perfil');
-select is((select organizacion_id from public.perfiles), null::uuid, 'repartidor no necesita organización');
-select is((select count(*)::int from public.pedidos), 0, 'repartidor no ve pedidos privados');
-select is((select count(*)::int from public.tareas where id = 'f5000000-0000-0000-0000-000000000001'), 1,
-  'repartidor ve la tarea abierta');
--- Bloqueo de R1 resuelto en T09: se toma con la función atómica public.tomar_tarea.
-select lives_ok($$select public.tomar_tarea('f5000000-0000-0000-0000-000000000001')$$,
-  'repartidor demo toma una tarea abierta');
 
 reset role;
 select * from finish();

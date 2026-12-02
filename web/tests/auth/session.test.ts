@@ -15,7 +15,7 @@ function deferred<T>() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 const sessionFor = (id: string) => ({ user: { id, user_metadata: { rol: 'fundacion' } } }) as Session
 const profileFor = (id: string, rol = 'fundacion') => ({
-  id, rol, organizacion_id: rol === 'repartidor' ? null : `org-${id}`, nombre_visible: 'Demo',
+  id, rol, organizacion_id: rol === 'donante' ? null : `org-${id}`, nombre_visible: 'Demo',
 })
 
 function fixture() {
@@ -122,7 +122,7 @@ test('restaura visitante como comprador y elimina suscripción al desmontar', as
 })
 
 test('roles y organización provienen de perfiles; comprador autenticado no necesita perfil', async () => {
-  for (const role of ['fundacion', 'tienda', 'repartidor', 'comprador']) {
+  for (const role of ['fundacion', 'tienda', 'donante', 'comprador']) {
     const f = fixture()
     f.profile(async (id) => ({ data: role === 'comprador' ? null : profileFor(id, role), error: null }))
     f.restore(async () => ({ data: { session: sessionFor(role) }, error: null }))
@@ -132,7 +132,7 @@ test('roles y organización provienen de perfiles; comprador autenticado no nece
     assert.equal(store.getSnapshot().status, 'ready')
     assert.equal(store.getSnapshot().role, role)
     assert.equal(store.getSnapshot().organizationId,
-      ['comprador', 'repartidor'].includes(role) ? null : `org-${role}`)
+      ['comprador', 'donante'].includes(role) ? null : `org-${role}`)
     stop()
   }
 })
@@ -282,7 +282,7 @@ test('sin backend mantiene la web pública y no permite entrar con privilegios',
 })
 
 test('todos los destinos del dock resuelven a su ruta pública o protegida', () => {
-  for (const role of ['fundacion', 'tienda', 'repartidor'] as const) {
+  for (const role of ['fundacion', 'tienda'] as const) {
     for (const entry of roleNavigation[role]) {
       // T06 es dueña de /fundacion y /fundacion/publicar con pantallas propias.
       if (entry.path === '/fundacion') {

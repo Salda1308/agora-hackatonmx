@@ -26,7 +26,7 @@ insert into public.perfiles (id, rol, organizacion_id) values
   ('00000000-0000-0000-0000-0000000000f2', 'fundacion', '10000000-0000-0000-0000-00000000000b'),
   ('00000000-0000-0000-0000-0000000000a1', 'tienda', '20000000-0000-0000-0000-000000000001'),
   ('00000000-0000-0000-0000-0000000000a2', 'tienda', '20000000-0000-0000-0000-000000000002'),
-  ('00000000-0000-0000-0000-0000000000b1', 'repartidor', null);
+  ('00000000-0000-0000-0000-0000000000b1', 'donante', null) on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 
 insert into public.tiendas_cobro (organizacion_id, titular_nombre, rfc, credencial_ref) values
   ('20000000-0000-0000-0000-000000000001', 'Tienda uno SA de CV', 'TUN010101AB1', 'PEY_TIENDA_UNO');
@@ -42,9 +42,9 @@ insert into public.solicitud_articulos (id, solicitud_id, articulo_id, nombre, p
   ('50000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
    '30000000-0000-0000-0000-000000000001', 'cualquiera', 999, 10, 1);
 
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo) values
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, donante_id) values
   ('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
-   '20000000-0000-0000-0000-000000000001', 1, 'qr');
+   '20000000-0000-0000-0000-000000000001', 1, 'qr', 'f1000000-0000-0000-0000-000000000004');
 
 insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('70000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001',
@@ -81,20 +81,20 @@ select is(
   '40000000-0000-0000-0000-000000000001'::uuid, 'numRef se resuelve a su solicitud');
 
 select throws_ok(
-  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, num_ref)
-    select solicitud_id, tienda_id, 1, 'qr', num_ref from public.pagos
+  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, num_ref, donante_id)
+    select solicitud_id, tienda_id, 1, 'qr', num_ref, donante_id from public.pagos
     where id = '60000000-0000-0000-0000-000000000001'$$,
   '23505', null, 'numRef no se repite');
 
 select throws_ok(
-  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, num_ref)
-    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr', 10000000)$$,
+  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, num_ref, donante_id)
+    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr', 10000000, 'f1000000-0000-0000-0000-000000000004')$$,
   '23514', null, 'numRef de 8 dígitos se rechaza');
 
 update public.pagos set pey_transaccion_id = 'tx-123' where id = '60000000-0000-0000-0000-000000000001';
 select throws_ok(
-  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, pey_transaccion_id)
-    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr', 'tx-123')$$,
+  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, pey_transaccion_id, donante_id)
+    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr', 'tx-123', 'f1000000-0000-0000-0000-000000000004')$$,
   '23505', null, 'la misma transacción de pey no se registra dos veces');
 
 select throws_ok(
@@ -104,6 +104,8 @@ select throws_ok(
 
 -- Donante anónimo -------------------------------------------------------------
 
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -120,8 +122,8 @@ select throws_ok(
   '42501', null, 'anónimo no puede marcar pagado un pago');
 
 select throws_ok(
-  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo)
-    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr')$$,
+  $$insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, donante_id)
+    values ('40000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 1, 'qr', 'f1000000-0000-0000-0000-000000000004')$$,
   '42501', null, 'anónimo no puede crear pagos');
 
 select throws_ok(
@@ -146,9 +148,13 @@ select is((select count(*)::int from public.solicitud_articulos
   where solicitud_id = '40000000-0000-0000-0000-000000000001'), 1,
   'anónimo ve los artículos de la solicitud publicada');
 
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}',true);
 select isnt(
   public.inscribirse_jornada('80000000-0000-0000-0000-000000000001', 'Empresa X', 'rh@empresa.test', 4),
-  null, 'anónimo se inscribe a una jornada pública con la función');
+  null, 'cuenta confirmada se inscribe a una jornada pública');
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon"}',true);
 
 -- T20: el INSERT directo ya no está concedido; solo la función inscribe.
 select throws_ok(

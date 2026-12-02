@@ -64,7 +64,7 @@ export function SessionControls() {
               </div>
             </div>
           ) : null}
-          {user && status === 'ready' && role === 'comprador' && !demoAccounts.some((a) => a.email === user.email) ? (
+          {user && status === 'ready' && (role === 'comprador' || role === 'donante') && !demoAccounts.some((a) => a.email === user.email) ? (
             <Button variant="outline" href={registroPaths.registro} onClick={cerrar}>Mi solicitud de alta</Button>
           ) : null}
           {user ? <Button variant="ghost" disabled={busy || loading}

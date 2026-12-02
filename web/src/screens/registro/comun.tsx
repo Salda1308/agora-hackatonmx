@@ -76,7 +76,7 @@ export function EstadoSesion({ children }: { children: ReactNode }) {
   if (!authEnabled) {
     return (
       <Marco>
-        <EmptyState title="El acceso no está disponible" description="Por ahora puedes donar sin cuenta."
+        <EmptyState title="El acceso no está disponible" description="Puedes explorar las solicitudes. Para donar o inscribirte necesitas acceso a una cuenta confirmada."
           action={<Button variant="ink" href={paths.home}>Ir al inicio</Button>} />
       </Marco>
     )

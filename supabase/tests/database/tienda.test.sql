@@ -21,7 +21,7 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
 insert into public.perfiles (id, rol, organizacion_id) values
   ('e8000000-0000-0000-0000-0000000000f1', 'fundacion', 'e8100000-0000-0000-0000-000000000001'),
   ('e8000000-0000-0000-0000-0000000000a1', 'tienda', 'e8100000-0000-0000-0000-000000000002'),
-  ('e8000000-0000-0000-0000-0000000000a2', 'tienda', 'e8100000-0000-0000-0000-000000000003');
+  ('e8000000-0000-0000-0000-0000000000a2', 'tienda', 'e8100000-0000-0000-0000-000000000003') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos) values
   ('e8200000-0000-0000-0000-000000000001', 'e8100000-0000-0000-0000-000000000002', 'Pañales', 25000),
@@ -40,11 +40,11 @@ insert into public.solicitud_articulos (id, solicitud_id, articulo_id, cantidad)
    'e8200000-0000-0000-0000-000000000002', 10);
 
 -- Pago de 2 pañales confirmado como lo hace el webhook (unidades y estado).
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo) values
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, donante_id) values
   ('e8500000-0000-0000-0000-000000000001', 'e8300000-0000-0000-0000-000000000001',
-   'e8100000-0000-0000-0000-000000000002', 50000, 'qr'),
+   'e8100000-0000-0000-0000-000000000002', 50000, 'qr', 'f1000000-0000-0000-0000-000000000004'),
   ('e8500000-0000-0000-0000-000000000002', 'e8300000-0000-0000-0000-000000000002',
-   'e8100000-0000-0000-0000-000000000003', 3000, 'qr');
+   'e8100000-0000-0000-0000-000000000003', 3000, 'qr', 'f1000000-0000-0000-0000-000000000004');
 insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades) values
   ('e8500000-0000-0000-0000-000000000001', 'e8400000-0000-0000-0000-000000000001', 2),
   ('e8500000-0000-0000-0000-000000000002', 'e8400000-0000-0000-0000-000000000002', 1);
@@ -78,6 +78,8 @@ insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('e8600000-0000-0000-0000-000000000003', 'e8300000-0000-0000-0000-000000000001',
    'e8100000-0000-0000-0000-000000000002');
 
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
 
 -- Tienda dos: no ve los de la tienda uno y no puede marcar su pedido sin pagar.

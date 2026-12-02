@@ -15,7 +15,7 @@ select lives_ok($$
   'una cuenta demo acepta volver a la contraseña publicada');
 
 select throws_ok($$
-  update auth.users set email = 'atacante@example.com' where email = 'repartidor@demo.agora.test' $$,
+  update auth.users set email = 'atacante@example.com' where id = 'f1000000-0000-0000-0000-000000000003' $$,
   '42501', 'El correo de las cuentas demo no se puede cambiar',
   'una cuenta demo no acepta otro correo');
 

@@ -112,11 +112,14 @@ export async function consultarInscripcion(folio: string): Promise<ConsultaInscr
 export async function cargarMisJornadas(organizacionId: string): Promise<JornadaConInscripciones[]> {
   const { data, error } = await cliente()
     .from('jornadas')
-    .select(`${CAMPOS}, inscripciones_jornada(id, nombre_contacto, contacto, asistentes, estado, creada_en)`)
+    .select(CAMPOS)
     .eq('organizacion_id', organizacionId)
     .order('inicia_en', { ascending: false })
   if (error) throw error
-  return conOcupados((data ?? []) as unknown as Omit<JornadaConInscripciones, 'ocupados'>[])
+  const { data: inscritos, error: fallo } = await cliente().rpc('inscripciones_de_mi_fundacion')
+  if (fallo) throw fallo
+  const filas = (data ?? []).map((j) => ({ ...j, inscripciones_jornada: (inscritos ?? []).filter((i: Inscripcion & { jornada_id: string }) => i.jornada_id === j.id) }))
+  return conOcupados(filas as unknown as Omit<JornadaConInscripciones, 'ocupados'>[])
 }
 
 export async function cargarDireccion(organizacionId: string): Promise<string | null> {

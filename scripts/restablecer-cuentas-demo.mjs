@@ -6,7 +6,7 @@ const PASSWORD = 'Agora-demo-2026!';
 const CUENTAS = [
   ['f1000000-0000-0000-0000-000000000001', 'fundacion@demo.agora.test'],
   ['f1000000-0000-0000-0000-000000000002', 'tienda@demo.agora.test'],
-  ['f1000000-0000-0000-0000-000000000003', 'repartidor@demo.agora.test'],
+  ['f1000000-0000-0000-0000-000000000003', 'donante-legado@demo.agora.test'],
   ['f1000000-0000-0000-0000-000000000004', 'comprador@demo.agora.test'],
 ];
 

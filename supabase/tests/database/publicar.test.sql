@@ -20,7 +20,7 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
 insert into public.perfiles (id, rol, organizacion_id) values
   ('06000000-0000-0000-0000-0000000000f1', 'fundacion', '06100000-0000-0000-0000-00000000000a'),
   ('06000000-0000-0000-0000-0000000000f2', 'fundacion', '06100000-0000-0000-0000-00000000000b'),
-  ('06000000-0000-0000-0000-0000000000f3', 'fundacion', '06100000-0000-0000-0000-00000000000c');
+  ('06000000-0000-0000-0000-0000000000f3', 'fundacion', '06100000-0000-0000-0000-00000000000c') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos, activo) values
   ('06300000-0000-0000-0000-000000000001', '06200000-0000-0000-0000-000000000001', 'Pañales', 250, true),
@@ -41,6 +41,8 @@ insert into public.solicitudes (id, organizacion_id, tienda_id, titulo) values
 insert into public.solicitud_articulos (solicitud_id, articulo_id, cantidad) values
   ('06400000-0000-0000-0000-00000000000a', '06300000-0000-0000-0000-000000000002', 3);
 
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
 
 -- Fundación sin verificar -------------------------------------------------

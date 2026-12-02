@@ -62,11 +62,6 @@ function DeliveryNote({ delivery }: { delivery: PanelDelivery }) {
           </p>
         </div>
       </div>
-      {delivery.id && !delivery.foto_publica ? (
-        <p className="panel-delivery__privacy">
-          La foto de entrega es privada y no se muestra aquí. Si la organización da consentimiento explícito para una foto pública, este registro podría añadirla. Por ahora mostramos solo la constancia.
-        </p>
-      ) : null}
     </div>
   )
 }

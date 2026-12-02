@@ -47,9 +47,9 @@ insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
   ('f1000000-0000-0000-0000-000000000001', 'fundacion', 'f2000000-0000-0000-0000-000000000001', 'Fundación demo'),
   ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo'),
   ('f1000000-0000-0000-0000-000000000003', 'donante', null, 'Donante demo')
-on conflict (id) do nothing;
+on conflict (id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id, nombre_visible=excluded.nombre_visible;
 
--- El comprador (incluso autenticado) NO tiene un perfil de rol.
+-- Las cuentas confirmadas sin organización tienen perfil donante automático.
 commit;
 
 -- T05 INICIO: ejemplos públicos para el recorrido de donación. Solo local/demo.
@@ -99,10 +99,10 @@ values
   ('f8300000-0000-0000-0000-000000000001', 'f8200000-0000-0000-0000-000000000001', 'f8100000-0000-0000-0000-000000000001', 6),
   ('f8300000-0000-0000-0000-000000000002', 'f8200000-0000-0000-0000-000000000001', 'f8100000-0000-0000-0000-000000000002', 20)
 on conflict (id) do nothing;
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata)
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata, donante_id)
 values
-  ('f8400000-0000-0000-0000-000000000001', 'f8200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 57800, 'qr', '{"ejemplo": true}'),
-  ('f8400000-0000-0000-0000-000000000002', 'f8200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 16000, 'push', '{"ejemplo": true}')
+  ('f8400000-0000-0000-0000-000000000001', 'f8200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 57800, 'qr', '{"ejemplo": true}', 'f1000000-0000-0000-0000-000000000004'),
+  ('f8400000-0000-0000-0000-000000000002', 'f8200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 16000, 'push', '{"ejemplo": true}', 'f1000000-0000-0000-0000-000000000004')
 on conflict (id) do nothing;
 insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades)
 values
@@ -183,10 +183,10 @@ values
   ('f9300000-0000-0000-0000-000000000001', 'f9200000-0000-0000-0000-000000000001', 'f8100000-0000-0000-0000-000000000003', 10),
   ('f9300000-0000-0000-0000-000000000002', 'f9200000-0000-0000-0000-000000000001', 'f8100000-0000-0000-0000-000000000001', 10)
 on conflict (id) do nothing;
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata)
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata, donante_id)
 values
-  ('f9400000-0000-0000-0000-000000000001', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 8400, 'qr', '{"ejemplo": true}'),
-  ('f9400000-0000-0000-0000-000000000002', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 115600, 'qr', '{"ejemplo": true}')
+  ('f9400000-0000-0000-0000-000000000001', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 8400, 'qr', '{"ejemplo": true}', 'f1000000-0000-0000-0000-000000000004'),
+  ('f9400000-0000-0000-0000-000000000002', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 115600, 'qr', '{"ejemplo": true}', 'f1000000-0000-0000-0000-000000000004')
 on conflict (id) do nothing;
 insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades)
 values
@@ -210,9 +210,9 @@ commit;
 -- T10 INICIO: otro pedido listo de bajo valor para repetir la recogida con código
 -- (representante de la fundación demo recoge y la tienda confirma). Pago simulado, sin pey.
 begin;
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata)
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata, donante_id)
 values
-  ('fa400000-0000-0000-0000-000000000001', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 5600, 'qr', '{"ejemplo": true}')
+  ('fa400000-0000-0000-0000-000000000001', 'f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 5600, 'qr', '{"ejemplo": true}', 'f1000000-0000-0000-0000-000000000004')
 on conflict (id) do nothing;
 insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades)
 values ('fa400000-0000-0000-0000-000000000001', 'f9300000-0000-0000-0000-000000000001', 2)

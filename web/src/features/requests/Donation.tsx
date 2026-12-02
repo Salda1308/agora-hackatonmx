@@ -13,12 +13,17 @@ import { readPayment, saveReceipt, type StoredCharge } from './receipt-storage'
 type Method = 'qr' | 'push' | 'link'
 
 export function Donation({ request }: { request: PublicRequest }) {
+  const { user } = useSession()
+  return <DonationForAccount key={user?.id ?? 'visitante'} request={request}/>
+}
+function DonationForAccount({ request }: { request: PublicRequest }) {
   const { user, role, status } = useSession()
+  const storageId = `${user?.id ?? 'visitante'}:${request.id}`
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [method, setMethod] = useState<Method>('qr')
   const [phone, setPhone] = useState('')
   const [charge, setCharge] = useState<StoredCharge | null>(() =>
-    readPayment(request.id),
+    readPayment(storageId),
   )
   const [confirmed, setConfirmed] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
@@ -27,7 +32,7 @@ export function Donation({ request }: { request: PublicRequest }) {
     (nextReceipt: Receipt | null) => {
       setConfirmed(true)
       setReceipt(nextReceipt)
-      saveReceipt(request.id, nextReceipt)
+      saveReceipt(storageId, nextReceipt)
       if (charge?.pagoId) {
         try {
           const seenKey = `agora-payment-modal-${charge.pagoId}`
@@ -41,7 +46,7 @@ export function Donation({ request }: { request: PublicRequest }) {
         setShowConfirmation(true)
       }
     },
-    [charge, request.id],
+    [charge, storageId],
   )
   const [qr, setQr] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
@@ -72,7 +77,7 @@ export function Donation({ request }: { request: PublicRequest }) {
   const [message, setMessage] = useState('')
   const [uncertain, setUncertain] = useState(() => {
     try {
-      return sessionStorage.getItem(`agora-attempt-${request.id}`) === 'pending'
+      return sessionStorage.getItem(`agora-attempt-${storageId}`) === 'pending'
     } catch {
       return false
     }
@@ -106,7 +111,7 @@ export function Donation({ request }: { request: PublicRequest }) {
     setBusy(true)
     setMessage('')
     try {
-      sessionStorage.setItem(`agora-attempt-${request.id}`, 'pending')
+      sessionStorage.setItem(`agora-attempt-${storageId}`, 'pending')
     } catch {
       /* Do not retry if the response is uncertain. */
     }
@@ -152,10 +157,10 @@ export function Donation({ request }: { request: PublicRequest }) {
         setCharge(saved)
         try {
           sessionStorage.setItem(
-            `agora-payment-${request.id}`,
+            `agora-payment-${storageId}`,
             JSON.stringify(saved),
           )
-          sessionStorage.removeItem(`agora-attempt-${request.id}`)
+          sessionStorage.removeItem(`agora-attempt-${storageId}`)
         } catch {
           /* Still retain in memory. */
         }
@@ -169,7 +174,7 @@ export function Donation({ request }: { request: PublicRequest }) {
       } else if (
         http &&
         !body?.pagoId &&
-        ([400, 404, 409, 413, 415, 422, 429].includes(http.status) ||
+        ([400, 401, 403, 404, 409, 413, 415, 422, 429].includes(http.status) ||
           // Rechazos de configuración: ocurren antes de llamar a pey, no hay cobro.
           (http.status === 503 &&
             ['TIENDA_SIN_CUENTA', 'CONFIGURACION_INCOMPLETA'].includes(
@@ -181,7 +186,7 @@ export function Donation({ request }: { request: PublicRequest }) {
             'No se pudo crear el cobro. Revisa las unidades y vuelve a intentar.',
         )
         try {
-          sessionStorage.removeItem(`agora-attempt-${request.id}`)
+          sessionStorage.removeItem(`agora-attempt-${storageId}`)
         } catch {
           /* Storage may be unavailable. */
         }
@@ -206,8 +211,8 @@ export function Donation({ request }: { request: PublicRequest }) {
 
   const resetDonation = () => {
     try {
-      sessionStorage.removeItem(`agora-payment-${request.id}`)
-      sessionStorage.removeItem(`agora-attempt-${request.id}`)
+      sessionStorage.removeItem(`agora-payment-${storageId}`)
+      sessionStorage.removeItem(`agora-attempt-${storageId}`)
     } catch {
       /* Keep the confirmed receipt visible if storage cannot be cleared. */
     }

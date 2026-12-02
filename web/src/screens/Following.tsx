@@ -19,7 +19,7 @@ export function Following() {
    if(vigente) setLectura({usuario:user.id,filas:error ? [] : data ?? [],error:Boolean(error)})
   })
   return () => { vigente=false }
- },[user?.id,intento])
+ },[user,intento])
  const resultado=lectura?.usuario===user?.id ? lectura : null
  return <main className="screen"><div className="screen__body screen__body--top">
   <h1 className="page-title">Mis donaciones</h1>
@@ -30,7 +30,7 @@ export function Following() {
    <h2>{p.solicitud_titulo}</h2><p>Referencia {p.folio} · {p.estado} · {formatMXN(p.monto_centavos/100)}</p>
    {p.pagado_en ? <p>Comprobante de pago confirmado: {new Date(p.pagado_en).toLocaleString('es-MX')}</p> : <p>Este intento aún no es un comprobante de pago.</p>}
    <ul>{p.articulos.map((a,i)=><li key={i}>{a.unidades} × {a.nombre}</li>)}</ul>
-   <a href={`#/solicitud/${p.solicitud_id}`}>Ver solicitud</a>
+   <a href={`#/solicitudes/${p.solicitud_id}`}>Ver solicitud</a>
   </Card>)}
   {user ? <Button variant="ghost" onClick={()=>setIntento(n=>n+1)}>Actualizar</Button> : null}
  </div></main>

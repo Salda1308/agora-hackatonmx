@@ -13,7 +13,6 @@ import { Coco } from '../../components/ui/Coco'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { OrganizationAvatar } from '../../components/ui/OrganizationAvatar'
-import { readStoredPayments } from '../../features/requests/receipt-storage'
 import { paths } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { cargarMisSolicitudes, formatoPesos } from '../fundacion/api'
@@ -58,7 +57,7 @@ export default function Cuenta() {
         {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} email={user.email ?? null} /> : null}
         {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}
         {vista === 'tienda' && organizationId ? <Tienda tiendaId={organizationId} /> : null}
-        {user ? <Salir /> : null}
+        {user ? <><p className="cta-muted">Identificador de cuenta: <code>{user.id}</code></p><Button variant="ghost" href="#/moderacion">Área del equipo de Ágora</Button><Salir /></> : null}
       </div>
     </main>
   )
@@ -297,21 +296,7 @@ function Tienda({ tiendaId }: { tiendaId: string }) {
 /* Comprador, invitado y alta */
 
 function Comprobantes() {
-  const [total] = useState(() => readStoredPayments().length)
-  return (
-    <Seccion titulo="Mis donaciones">
-      <Card href={paths.following} className="cta-row">
-        <div className="cta-row__copy">
-          <strong>Mis donaciones</strong>
-          <span className="cta-muted">
-            {total === 0 ? 'Consulta las donaciones asociadas a tu cuenta.'
-              : `${total} ${total === 1 ? 'comprobante' : 'comprobantes'} en este dispositivo.`}
-          </span>
-        </div>
-        <span aria-hidden="true">→</span>
-      </Card>
-    </Seccion>
-  )
+  return <Seccion titulo="Mis donaciones"><Card href={paths.following}>Consultar donaciones y comprobantes de mi cuenta</Card></Seccion>
 }
 
 function Invitacion() {
@@ -395,7 +380,7 @@ function SinPerfil({ userId, email }: { userId: string; email: string | null }) 
       <Card className="cta-hero">
         <div className="cta-hero__copy">
           <strong>{email ?? 'Tu cuenta'}</strong>
-          <span className="cta-muted">Cuenta de comprador. Donar no requiere nada más.</span>
+          <span className="cta-muted">Cuenta personal. Confirma tu correo para donar e inscribirte.</span>
         </div>
       </Card>
       <Atajos vista="sin-perfil" />

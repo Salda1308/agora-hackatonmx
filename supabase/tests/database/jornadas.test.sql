@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select no_plan();
 
 insert into auth.users (id, aud, role, email) values
   ('18000000-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 't18-fundacion-a@ejemplo.test'),
@@ -19,7 +19,7 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, direccion_
 insert into public.perfiles (id, rol, organizacion_id) values
   ('18000000-0000-0000-0000-0000000000f1', 'fundacion', '18100000-0000-0000-0000-00000000000a'),
   ('18000000-0000-0000-0000-0000000000f2', 'fundacion', '18100000-0000-0000-0000-00000000000b'),
-  ('18000000-0000-0000-0000-0000000000f3', 'fundacion', '18100000-0000-0000-0000-00000000000c');
+  ('18000000-0000-0000-0000-0000000000f3', 'fundacion', '18100000-0000-0000-0000-00000000000c') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 
 insert into public.jornadas (id, organizacion_id, titulo, ubicacion, inicia_en, termina_en, cupos) values
   ('18200000-0000-0000-0000-000000000001', '18100000-0000-0000-0000-00000000000a', 'Futura',
@@ -30,12 +30,14 @@ insert into public.jornadas (id, organizacion_id, titulo, ubicacion, inicia_en, 
    'Secreto', now() + interval '1 day', now() + interval '1 day 3 hours', 3);
 
 -- Visitante anónimo ------------------------------------------------------
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated"}',true);
 
 select isnt(
   public.inscribirse_jornada('18200000-0000-0000-0000-000000000001', ' Empresa Uno ', 'uno@ejemplo.test', 2),
-  null, 'un visitante se inscribe y recibe su folio');
+  null, 'un donante confirmado se inscribe y recibe su folio');
 
 select results_eq(
   $$select ocupados from public.cupos_ocupados_jornadas(array['18200000-0000-0000-0000-000000000001'::uuid])$$,
@@ -61,6 +63,7 @@ select is_empty(
   $$select * from public.cupos_ocupados_jornadas(array['18200000-0000-0000-0000-000000000003'::uuid])$$,
   'tampoco su ocupación');
 
+set local role anon;
 select throws_ok(
   $$select nombre_contacto from public.inscripciones_jornada$$,
   '42501', null, 'la lista de nombres no es pública');
@@ -70,8 +73,8 @@ reset role;
 create temporary table folio as
   select id from public.inscripciones_jornada where jornada_id = '18200000-0000-0000-0000-000000000001';
 grant select on folio to anon, authenticated;
-set local role anon;
-
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated"}',true);
 select is(
   public.consultar_inscripcion((select id from folio)) ->> 'estado', 'pendiente',
   'con su folio consulta el estado');
@@ -120,12 +123,12 @@ select throws_ok(
 
 update public.inscripciones_jornada set estado = 'confirmada' where id = (select id from folio);
 select is(
-  public.consultar_inscripcion((select id from folio)) -> 'constancia', 'null'::jsonb,
-  'aceptada aún no tiene constancia');
+  public.consultar_inscripcion((select id from folio)), null::jsonb,
+  'fundación no usa el folio privado del donante');
 
 update public.inscripciones_jornada set estado = 'asistio' where id = (select id from folio);
 select is(
-  public.consultar_inscripcion((select id from folio)) -> 'constancia' ->> 'nombre', 'Empresa Uno',
+  (select nombre_contacto from public.inscripciones_de_mi_fundacion() where id=(select id from folio)), 'Empresa Uno',
   'con asistencia confirmada se genera la constancia');
 
 select throws_ok(

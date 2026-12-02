@@ -1,8 +1,18 @@
 import { Entrada, ErrorCobro, Metodo } from "./domain.ts";
-import { crearHandler } from "./handler.ts";
-import { conectar, crearAlmacen } from "./store.ts";
+import { crearHandler as crearHandlerReal } from "./handler.ts";
+import { conectar, crearAlmacen as crearAlmacenReal } from "./store.ts";
 import { assert, igual } from "./test_helpers.ts";
 
+const donanteId=crypto.randomUUID();
+const crearHandler=(...args:Parameters<typeof crearHandlerReal>)=>{
+ args[5]=async()=>donanteId; return crearHandlerReal(...args);
+};
+const crearAlmacen=(...args:Parameters<typeof crearAlmacenReal>)=>{
+ const almacen=crearAlmacenReal(...args);
+ return {...almacen,reservar:(...params:Parameters<typeof almacen.reservar>)=>{
+   params[3]=donanteId; return almacen.reservar(...params);
+ }};
+};
 // Opt-in explícito. El permiso de red del comando limita a Postgres local.
 const url = Deno.env.get("AGORA_TEST_DATABASE_URL");
 Deno.test({
@@ -25,6 +35,7 @@ Deno.test({
     });
     const noConfig = () => {};
     const reset = async (cantidad = 1, pagadas = 0) => {
+      await sql`delete from privado.limites_cobro where clave=${`cuenta:${donanteId}`}`;
       await sql`delete from public.pago_articulos where pago_id in (select id from public.pagos where solicitud_id = ${solicitudId})`;
       await sql`delete from public.pagos where solicitud_id = ${solicitudId}`;
       await sql`update public.solicitud_articulos set cantidad = ${cantidad}, unidades_pagadas = ${pagadas} where id = ${solicitudArticuloId}`;
@@ -40,6 +51,7 @@ Deno.test({
       igual(error.codigo, codigo);
     };
     try {
+      await sql`insert into auth.users(id,email,email_confirmed_at) values(${donanteId},'donante-integracion@ejemplo.test',now())`;
       await sql`insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada, es_ejemplo) values
         (${fundacion}, 'fundacion', 'asilo', 'T03 test', ${`t03-${fundacion}`}, true, true),
         (${tienda}, 'tienda', null, 'T03 test', ${`t03-${tienda}`}, true, true)`;
@@ -52,6 +64,17 @@ Deno.test({
       await sql`insert into public.solicitud_articulos (id, solicitud_id, articulo_id, nombre, precio_centavos, cantidad)
         values (${solicitudArticuloId}, ${solicitudId}, ${articulo}, 'copiado por trigger', 999, 10)`;
 
+      await t.step('cuenta ausente o bloqueada no reserva',async()=>{
+        await rechazo(()=>crearAlmacenReal(sql,100).reservar(input(),noConfig),'SESION_REQUERIDA');
+        await sql`update auth.users set banned_until='infinity' where id=${donanteId}`;
+        await rechazo(()=>storage.reservar(input(),noConfig),'CUENTA_INHABILITADA');
+        await sql`update auth.users set banned_until=null where id=${donanteId}`;
+      });
+      await t.step('límite por cuenta sin cabecera de origen',async()=>{
+        await sql`insert into privado.limites_cobro(clave,ventana,intentos) values(${`cuenta:${donanteId}`},to_timestamp(floor(extract(epoch from now())/600)*600),20)`;
+        await rechazo(()=>storage.reservar(input(),noConfig),'DEMASIADOS_INTENTOS');
+        await reset(10);
+      });
       await t.step(
         "usa precio congelado, secuencia y detalle atómico",
         async () => {
@@ -350,6 +373,8 @@ Deno.test({
         await sql`delete from public.catalogo_articulos where id = ${articulo}`;
         await sql`delete from public.tiendas_cobro where organizacion_id = ${tienda}`;
         await sql`delete from public.organizaciones where id in (${fundacion}, ${tienda})`;
+        await sql`delete from privado.limites_cobro where clave=${`cuenta:${donanteId}`}`;
+        await sql`delete from auth.users where id=${donanteId}`;
       } finally {
         await sql.end();
       }

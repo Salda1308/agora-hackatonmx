@@ -22,9 +22,9 @@ insert into public.solicitud_articulos
 values ('b1200000-0000-0000-0000-000000000005', 'b1200000-0000-0000-0000-000000000004',
   'b1200000-0000-0000-0000-000000000003', 4, 2);
 insert into public.pagos
-  (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata)
+  (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata, donante_id)
 values ('b1200000-0000-0000-0000-000000000006', 'b1200000-0000-0000-0000-000000000004',
-  'b1200000-0000-0000-0000-000000000002', 200, 'qr', '{"interno":"no publicar"}');
+  'b1200000-0000-0000-0000-000000000002', 200, 'qr', '{"interno":"no publicar"}', 'f1000000-0000-0000-0000-000000000004');
 insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades)
 values ('b1200000-0000-0000-0000-000000000006', 'b1200000-0000-0000-0000-000000000005', 2);
 update public.pagos set estado = 'pagado', pagado_en = now()

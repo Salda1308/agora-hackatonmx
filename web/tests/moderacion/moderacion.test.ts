@@ -38,6 +38,7 @@ test('la api llama a las funciones del panel con sus parámetros', async () => {
   } as unknown as Parameters<typeof createModeracionApi>[0]
   const api = createModeracionApi(client)
   assert.deepEqual(await api.pendientes(), [])
+  await api.contacto('s1')
   await api.aprobar('s1')
   await api.rechazar('s1', '  No pudimos verificar  ')
   await api.resolverComentario('c1', 'ocultar', ' Insulta a alguien ')
@@ -45,6 +46,7 @@ test('la api llama a las funciones del panel con sus parámetros', async () => {
   await api.desbloquear('u1')
   assert.deepEqual(llamadas, [
     ['moderacion_pendientes', undefined],
+    ['moderacion_contacto', { p_id: 's1' }],
     ['moderacion_aprobar', { p_id: 's1' }],
     ['moderacion_rechazar', { p_id: 's1', p_motivo: 'No pudimos verificar' }],
     ['moderacion_comentario', { p_id: 'c1', p_accion: 'ocultar', p_motivo: 'Insulta a alguien' }],

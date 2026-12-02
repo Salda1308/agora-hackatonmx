@@ -27,7 +27,7 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
 
 insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
   ('24000000-0000-0000-0000-0000000000a1', 'fundacion', '24100000-0000-0000-0000-00000000000a', 'Ana del albergue'),
-  ('24000000-0000-0000-0000-0000000000b1', 'tienda', '24100000-0000-0000-0000-00000000000b', 'correo@ejemplo.test');
+  ('24000000-0000-0000-0000-0000000000b1', 'tienda', '24100000-0000-0000-0000-00000000000b', 'correo@ejemplo.test') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id, nombre_visible=excluded.nombre_visible;
 
 -- Contenido --------------------------------------------------------------------
 insert into public.publicaciones (id, organizacion_id, texto, retirada, creada_en) values
@@ -70,6 +70,8 @@ insert into public.inscripciones_jornada (jornada_id, nombre_contacto, contacto,
   ('24500000-0000-0000-0000-000000000001', 'Empresa', 'rh@ejemplo.test', 2, 'confirmada');
 
 -- Feed como anónimo -------------------------------------------------------------
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null and id <> '24000000-0000-0000-0000-0000000000c0';
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -225,8 +227,8 @@ select throws_ok($$select public.comentar('jornada', '24500000-0000-0000-0000-00
 select is(
   (select texto || '|' || autor || '|' || es_organizacion || '|' || es_mio
    from public.comentarios_de('publicacion', '24200000-0000-0000-0000-000000000001') where texto like 'Hola%'),
-  'Hola vecinos|Vecino ' || upper(substr(md5('24000000-0000-0000-0000-000000000001'), 1, 4)) || '|false|true',
-  'texto recortado; sin perfil firma "Vecino" con sufijo estable; es_mio'
+  'Hola vecinos|Donante|false|true',
+  'texto recortado; donante con nombre visible genérico; es_mio'
 );
 
 -- Otras cuentas comentan.

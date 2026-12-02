@@ -12,7 +12,7 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
   ('25200000-0000-0000-0000-000000000001', 'tienda', null, 'T25 tienda', 't25-tienda', true, false);
 insert into public.perfiles (id, rol, organizacion_id) values
   ('25000000-0000-0000-0000-0000000000f1', 'fundacion', '25100000-0000-0000-0000-00000000000a'),
-  ('25000000-0000-0000-0000-0000000000f2', 'fundacion', '25100000-0000-0000-0000-00000000000b');
+  ('25000000-0000-0000-0000-0000000000f2', 'fundacion', '25100000-0000-0000-0000-00000000000b') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos, activo) values
   ('25300000-0000-0000-0000-000000000001', '25200000-0000-0000-0000-000000000001', 'Pañales', 250, true);
 -- Objetos ya sanitizados por t17-imagen (los guarda service_role).
@@ -26,6 +26,8 @@ select ok(not has_function_privilege('anon', 'public.publicar_solicitud(uuid, te
 select ok(has_function_privilege('authenticated', 'public.publicar_solicitud(uuid, text, jsonb, text, text)', 'execute'),
   'authenticated ejecuta publicar_solicitud');
 
+
+update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"25000000-0000-0000-0000-0000000000f1","role":"authenticated"}', true);
 
