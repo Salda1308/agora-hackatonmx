@@ -65,8 +65,8 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 
 **Simulado**
 - Datos: organizaciones, tiendas, catálogos, solicitudes, pedidos previos, jornadas y publicaciones son de ejemplo (`es_ejemplo`) y la interfaz lo indica.
-- Inicio de sesión: cuentas ficticias con una contraseña pública de demostración y un selector de rol. No hay registro real.
-- Verificación de organizaciones: la hace el equipo a mano con `service_role` (ver `supabase/MODERACION.md`); no hay revisión de documentos.
+- Inicio de sesión: cuentas ficticias con una contraseña pública de demostración y un selector de rol. El registro requiere confirmar correo y, para organizaciones, aprobación del equipo.
+- Verificación de organizaciones: la hace el equipo desde su panel con MFA (ver `supabase/MODERACION.md`); no hay revisión de documentos.
 - Constancia de jornada: de ejemplo, sin valor oficial.
 - La tienda de prueba cobra a una CLABE pre-autorizada del evento; no es un negocio real.
 
@@ -114,9 +114,10 @@ Las credenciales van en variables de entorno o secretos del backend; nunca en el
 |---|---|---|
 | Fundación | `fundacion@demo.agora.test` | Fundación Casa de la Abuela (ejemplo) |
 | Tienda | `tienda@demo.agora.test` | Tienda Despensa del Barrio (ejemplo) |
-| Comprador | `comprador@demo.agora.test` | Sin perfil |
+| Donante | `comprador@demo.agora.test` | Donante sin organización |
+| Donante histórico | `donante-legado@demo.agora.test` | Donante sin organización |
 
-Contraseña pública de las cuatro cuentas, solo para la demo: `Agora-demo-2026!`. Estas cuentas solo ven datos de ejemplo y no pueden cobrar ni mover dinero.
+Contraseña pública de las cuatro cuentas, solo para la demo: `Agora-demo-2026!`. Son cuentas públicas de pruebas locales. Nunca cargarlas ni habilitarlas en producción.
 
 Protección de las cuentas demo:
 
@@ -133,3 +134,13 @@ El script deja las cuatro cuentas con su correo, la contraseña publicada, el co
 ## Modelo de datos
 
 El cliente nunca escribe pagos, contadores de unidades, pedidos ni campos de moderación (`verificada`, `suspendida`, `retirada`): eso lo hace el backend con `service_role`. Las tablas nuevas de `public` reciben todos los privilegios por defecto; cada migración nueva debe quitarlos y dar solo los necesarios, como `20261114120100_politicas_acceso.sql`.
+
+## Roles y cuentas, AGO-75
+
+Donar e inscribirse exige una cuenta con correo confirmado. La fundación recoge su pedido con el código que le muestra su panel; la tienda lo teclea y confirma la recogida sin foto ni segundo código. Mis donaciones consulta los comprobantes asociados a la cuenta.
+
+El equipo de Ágora revisa altas en `#/moderacion`, con TOTP obligatorio y `aal2` verificado en la base. Hay como máximo dos moderadores en una tabla privada; no son un rol del perfil. Cada consulta de contacto y acción queda registrada. Bloquear una cuenta detiene también la actividad con sesiones previas.
+
+Antes de ejecutar los formularios de Auth, configurar hCaptcha: `VITE_CAPTCHA_SITE_KEY` pública en web y el secreto únicamente en Auth o en el proceso local. Sin configuración los formularios quedan cerrados. Recuperación de contraseña en `#/recuperar`. Los atajos de acceso demo deben permanecer desactivados con captcha; se pueden probar las cuentas ficticias locales desde el formulario normal.
+
+Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Estas instrucciones no significan que las migraciones o la configuración se hayan aplicado al alojado.

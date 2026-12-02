@@ -98,9 +98,11 @@ de credencial y cuenta debe configurarla el operador tras verificar la cuenta de
 la tienda en pey. El esquema guarda solo los últimos cuatro dígitos de CLABE; no
 hace falta agregar una columna con la CLABE completa.
 
-El flujo de donante es anónimo. Para habilitarlo al desplegar, Supabase necesita
-servir esta función con `--no-verify-jwt`; no cambia políticas de tablas. CORS
-permite las llamadas desde web. La función no ofrece autenticación de donantes;
+El flujo de donante es autenticado. Para habilitarlo al desplegar, Supabase necesita
+validar la sesión en Auth mediante el access token recibido. Si el despliegue usa
+`--no-verify-jwt` por compatibilidad con las llaves nuevas, la comprobación del
+handler sigue siendo obligatoria y rechaza tokens ausentes o inválidos. CORS permite
+las llamadas desde web. La función exige una cuenta donante confirmada y activa;
 los límites de abuso están en la sección de T20. **Este ticket entrega código
 local; no despliega ni crea cobros reales.**
 
@@ -210,3 +212,11 @@ Ver `../estado-pago/README.md` para consulta pública sin relajar RLS.
   esta versión, o cada cobro con IP responderá 503.
 - Mantener `PEY_MAXIMO_CENTAVOS` bajo en la demo sigue siendo la tercera
   barrera.
+
+## Cuenta obligatoria, AGO-75
+
+Enviar `Authorization: Bearer <access_token>` de la persona que dona. El handler verifica el token contra Auth y toma el UUID de la respuesta verificada. No acepta el titular en el cuerpo. La base comprueba que sea donante, tenga correo confirmado y no esté bloqueado, incluso al insertar el pago.
+
+`pagos.donante_id` guarda esa identidad. Las organizaciones no leen esa columna ni metadata. Cada cuenta tiene un máximo de 20 intentos de cobro por ventana de 10 minutos, además del límite por origen ya existente. Cambiar de IP o no enviar cabeceras de origen no evita el conteo de cuenta.
+
+Aplicar las migraciones de AGO-75 antes de actualizar esta función. No se modifica el webhook ni la lógica de meta o generación de pedidos. Los pagos históricos sin titular conservan su estado y pueden seguir recibiendo actualizaciones del proveedor.
