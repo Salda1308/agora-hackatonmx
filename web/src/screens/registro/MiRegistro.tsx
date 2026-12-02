@@ -51,7 +51,6 @@ function Contenido() {
 const opciones: ReadonlyArray<{ rol: ProfileRole; titulo: string; texto: string }> = [
   { rol: 'fundacion', titulo: 'Fundación', texto: 'Albergue, asilo, refugio o colectivo que pide insumos para su gente.' },
   { rol: 'tienda', titulo: 'Tienda', texto: 'Negocio que recibe pedidos pagados y los prepara para recoger.' },
-  { rol: 'repartidor', titulo: 'Repartidor', texto: 'Voluntario que recoge pedidos en la tienda y los entrega.' },
 ]
 
 function Bienvenida() {
@@ -59,7 +58,7 @@ function Bienvenida() {
     <Marco>
       <div>
         <h1 className="page-title">Súmate a Ágora</h1>
-        <p className="page-lead">Las fundaciones, tiendas y repartidores necesitan una cuenta revisada por el equipo.</p>
+        <p className="page-lead">Las fundaciones y tiendas necesitan una cuenta revisada por el equipo.</p>
       </div>
       <div className="reg-stack">
         <Button size="lg" block href={registroPaths.crearCuenta}>Crear cuenta</Button>

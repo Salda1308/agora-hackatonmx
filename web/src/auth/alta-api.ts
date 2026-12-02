@@ -43,7 +43,7 @@ export function parseMiSolicitud(data: unknown): MiSolicitudAlta | null {
   const row = fila as Record<string, unknown>
   if (
     typeof row.id !== 'string' ||
-    !['fundacion', 'tienda', 'repartidor'].includes(String(row.rol)) ||
+    !['fundacion', 'tienda'].includes(String(row.rol)) ||
     !['pendiente', 'aprobada', 'rechazada'].includes(String(row.estado))
   ) throw new Error('Respuesta de solicitud inválida.')
   return {

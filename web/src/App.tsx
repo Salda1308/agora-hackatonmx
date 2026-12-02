@@ -25,8 +25,6 @@ const OrganizacionPage = lazy(() => import('./screens/organizacion/OrganizacionP
 // Jornadas de voluntariado (T18): pública y de la fundación, también aparte.
 const JornadasArea = lazy(() => import('./screens/jornadas/JornadasArea'))
 const JornadasFundacion = lazy(() => import('./screens/jornadas/JornadasFundacion'))
-// Tareas del repartidor (T09); "Mis entregas" y "Reconocimiento" siguen en RoleScreen.
-const RepartidorArea = lazy(() => import('./screens/repartidor/RepartidorArea'))
 // Cuenta por rol (D8).
 const Cuenta = lazy(() => import('./screens/cuenta/Cuenta'))
 // Entrar, crear cuenta y solicitud de alta por rol (T23).
@@ -100,8 +98,6 @@ function App() {
         )
       } else if (route.role === 'fundacion' && route.page === 'jornadas') {
         screen = <Suspense fallback={<CocoLoading />}><JornadasFundacion /></Suspense>
-      } else if (route.role === 'repartidor' && route.page === 'tareas') {
-        screen = <Suspense fallback={<CocoLoading />}><RepartidorArea /></Suspense>
       } else {
         screen = <RoleScreen route={route} />
       }

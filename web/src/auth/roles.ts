@@ -1,4 +1,4 @@
-export type ProfileRole = 'fundacion' | 'tienda' | 'repartidor'
+export type ProfileRole = 'fundacion' | 'tienda'
 export type Role = ProfileRole | 'comprador'
 
 export interface Profile {
@@ -15,9 +15,9 @@ export function parseProfile(value: unknown, userId: string): Profile | null {
   const row = value as Record<string, unknown>
   if (
     row.id !== userId ||
-    !['fundacion', 'tienda', 'repartidor'].includes(String(row.rol)) ||
+    !['fundacion', 'tienda'].includes(String(row.rol)) ||
     !(row.organizacion_id === null || typeof row.organizacion_id === 'string') ||
-    (row.rol !== 'repartidor' && !row.organizacion_id) ||
+    !row.organizacion_id ||
     !(row.nombre_visible === null || typeof row.nombre_visible === 'string')
   ) throw new Error('Perfil de sesión inválido.')
   return row as unknown as Profile
@@ -28,7 +28,7 @@ export function hasRole(role: Role | null, allowed: readonly Role[]): boolean {
 }
 
 export const roleLabels: Record<Role, string> = {
-  comprador: 'Comprador', fundacion: 'Fundación', tienda: 'Tienda', repartidor: 'Repartidor',
+  comprador: 'Comprador', fundacion: 'Fundación', tienda: 'Tienda',
 }
 
 // Destinos hash del diseño vigente; no impone estilos ni lógica de negocio.
@@ -48,10 +48,5 @@ export const roleNavigation = {
     { id: 'pedidos', label: 'Pedidos', path: '/tienda' },
     { id: 'catalogo', label: 'Catálogo', path: '/tienda/catalogo' },
     { id: 'organizacion', label: 'Mi tienda', path: '/tienda/organizacion' },
-  ],
-  repartidor: [
-    { id: 'tareas', label: 'Tareas', path: '/repartidor' },
-    { id: 'entregas', label: 'Mis entregas', path: '/repartidor/entregas' },
-    { id: 'reconocimiento', label: 'Reconocimiento', path: '/repartidor/reconocimiento' },
   ],
 } as const

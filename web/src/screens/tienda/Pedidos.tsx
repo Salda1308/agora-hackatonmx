@@ -58,7 +58,7 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
     try {
       await marcarListo(id)
       setRecien(id)
-      // Recarga para traer la tarea de recogida que se acaba de crear.
+      // Recarga para traer el estado de recogida.
       setIntento((n) => n + 1)
     } catch (e) {
       setFallo({ id, texto: e instanceof Error ? e.message : 'No se pudo marcar.' })
@@ -122,7 +122,7 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
                   <li key={p.id}>
                     <Card tone={recien === p.id ? 'lime' : 'surface'} className="tda-item">
                       <TarjetaPedido pedido={p} />
-                      <Recogida key={p.tarea_estado ?? 'sin-tarea'} pedido={p}
+                      <Recogida key={p.estado} pedido={p}
                         onConfirmada={() => setIntento((n) => n + 1)} />
                     </Card>
                   </li>

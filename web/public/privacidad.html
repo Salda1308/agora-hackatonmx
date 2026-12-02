@@ -91,13 +91,12 @@
       <thead><tr><th>Cuándo</th><th>Datos</th><th>Quién los ve</th></tr></thead>
       <tbody>
         <tr><td>Crear cuenta</td><td>Correo electrónico y contraseña (la guardamos cifrada, nunca en texto claro).</td><td>Tú; el equipo de Ágora puede ver el correo para moderar.</td></tr>
-        <tr><td>Solicitar el alta como fundación, tienda o repartidor</td><td>Nombre de contacto, teléfono de 10 dígitos, ciudad; si es fundación o tienda, nombre y descripción de la organización, categoría, enlace público; si es tienda, RFC.</td><td>Solo el equipo de Ágora, para verificar la solicitud. Cuando se aprueba, el nombre de la organización y su descripción se publican; tu nombre de contacto pasa a ser tu <strong>nombre visible</strong>.</td></tr>
+        <tr><td>Solicitar el alta como fundación o tienda</td><td>Nombre de contacto, teléfono de 10 dígitos, ciudad; si es fundación o tienda, nombre y descripción de la organización, categoría, enlace público; si es tienda, RFC.</td><td>Solo el equipo de Ágora, para verificar la solicitud. Cuando se aprueba, el nombre de la organización y su descripción se publican; tu nombre de contacto pasa a ser tu <strong>nombre visible</strong>.</td></tr>
         <tr><td>Habilitar el cobro de una tienda</td><td>Titular de la cuenta (nombre o razón social), RFC, últimos 4 dígitos de la CLABE y el nombre del secreto con que se guardan las credenciales de pey (no las credenciales).</td><td>Solo el equipo de Ágora y los sistemas que procesan el cobro.</td></tr>
         <tr><td>Participar en el feed</td><td>Comentarios (texto), &ldquo;me gusta&rdquo;, reportes de comentarios y tu nombre visible.</td><td>Los comentarios se muestran públicamente con tu nombre visible, o como &ldquo;Vecino XXXX&rdquo; si no tienes uno. Los reportes los ve solo el equipo.</td></tr>
         <tr><td>Reportar una publicación</td><td>El motivo que escribas. No pedimos tu identidad.</td><td>Solo el equipo de Ágora.</td></tr>
         <tr><td>Inscribirte a una jornada de voluntariado</td><td>Nombre (de persona o empresa), un medio de contacto (correo o teléfono, texto libre) y número de asistentes. El folio de tu inscripción se guarda en tu navegador.</td><td>La organización que abre la jornada y el equipo de Ágora. La lista no es pública.</td></tr>
         <tr><td>Pagar unidades por CoDi</td><td>No guardamos tu nombre, correo ni datos bancarios. Si eliges el aviso al celular, tu número de 10 dígitos se envía a pey para mandarte el cobro y <strong>no lo guardamos</strong>. Guardamos el monto, el método, el estado y el identificador del pago. Los datos que pey nos envía sobre tu cuenta bancaria (CLABE, banco, clave de rastreo) se descartan al procesar el pago.</td><td>Monto, estado y totales de la solicitud son públicos y no te identifican. Tu comprobante solo se consulta con un token que se queda en tu navegador.</td></tr>
-        <tr><td>Entregar un pedido (repartidor)</td><td>Tu identificador de cuenta, tu rol, la foto de la entrega y los eventos de cada paso (recoger, entregar, errores de código). Códigos de recogida y entrega.</td><td>El repartidor de la tarea y la organización receptora ven la foto; el equipo ve la bitácora.</td></tr>
         <tr><td>Publicar en la página de una organización</td><td>Texto, imágenes y enlaces a video de organizaciones verificadas. Las imágenes pierden sus metadatos (por ejemplo, ubicación GPS) antes de guardarse.</td><td>Públicas mientras la publicación esté activa.</td></tr>
         <tr><td>Al usar el servicio</td><td>Una huella no reversible de tu dirección IP (no la IP en claro) para limitar intentos de pago, que se borra pasada una hora. Registros técnicos del hosting y del servidor de funciones <mark class="pc">(qué retienen y por cuánto tiempo, por confirmar con Render y Supabase)</mark>.</td><td>Solo sistemas del servicio y el equipo.</td></tr>
       </tbody>
@@ -108,7 +107,6 @@
   <h2 id="sensibles">3. Datos sensibles, menores y fotos de personas</h2>
   <ul>
     <li><strong>No te pedimos datos sensibles</strong> (por ejemplo salud, origen, creencias o preferencias). Te pedimos no escribirlos en comentarios, publicaciones ni formularios.</li>
-    <li><strong>Fotos de entrega.</strong> Los repartidores toman una foto al entregar. Puede mostrar personas o lugares. Se guardan en un espacio privado y solo las ven el repartidor y la organización receptora. Pedimos fotografiar el paquete y el lugar de entrega, no a personas, y menos a menores. Si aparece una persona, puedes pedir su eliminación (sección 7).</li>
     <li><strong>Publicaciones de organizaciones.</strong> Las organizaciones declaran que tienen consentimiento por escrito de las personas que aparecen y no publican rostros de menores. Si ves una imagen tuya o de alguien a tu cargo sin consentimiento, repórtala desde la publicación o escribe al correo del apartado 1.</li>
     <li><strong>Menores.</strong> La cuenta es para personas mayores de edad. Las jornadas aceptan menores solo si la organización lo permite; en ese caso la inscripción la hace una persona adulta responsable. <mark class="pc">(Edad mínima de las cuentas y tratamiento de datos de menores: por confirmar revisión legal)</mark>.</li>
     <li><strong>Organizaciones en riesgo.</strong> Las fundaciones y las tiendas publican solo lo necesario. Los colectivos de búsqueda de personas desaparecidas no tienen página pública ni mapa.</li>
@@ -118,9 +116,9 @@
   <p><strong>Finalidades necesarias</strong> (sin ellas no podemos darte el servicio):</p>
   <ul>
     <li>Crear y mantener tu cuenta, confirmar tu correo e iniciar sesión.</li>
-    <li>Verificar a fundaciones, tiendas y repartidores antes de publicar y prevenir fraude y duplicados.</li>
+    <li>Verificar a fundaciones y tiendas antes de publicar y prevenir fraude y duplicados.</li>
     <li>Habilitar el cobro de las tiendas y procesar y confirmar pagos, emitir comprobantes y mostrar la barra de avance de cada solicitud.</li>
-    <li>Coordinar la recogida y la entrega con doble confirmación, y guardar la evidencia (foto y bitácora).</li>
+    <li>Coordinar la recogida por la fundación con el código que teclea la tienda. No se toman fotos de entrega.</li>
     <li>Gestionar inscripciones a jornadas y su constancia.</li>
     <li>Mostrar comentarios, moderar contenido, atender reportes y bloquear cuentas que abusen.</li>
     <li>Limitar abusos en la creación de cobros y mantener la seguridad.</li>
@@ -137,7 +135,7 @@
         <tr><td>Render</td><td>Alojar el sitio web.</td><td>Datos técnicos de la visita (IP y agente de usuario) <mark class="pc">(por confirmar qué retiene)</mark>.</td></tr>
         <tr><td>pey</td><td>Procesar los cobros CoDi y enlaces de pago.</td><td>Monto, concepto, referencia, y tu celular si eliges el aviso CoDi. Si pagas por el enlace, pey te pide sus propios datos en su página y los trata según su aviso.</td></tr>
         <tr><td>Tu banco y CoDi</td><td>Realizar el pago.</td><td>Lo que tú autorizas en tu app bancaria. Ágora no lo recibe.</td></tr>
-        <tr><td>Organizaciones (fundaciones, tiendas)</td><td>Atender solicitudes, entregas y jornadas.</td><td>La organización de una jornada ve tus datos de inscripción; la organización receptora ve la foto de la entrega.</td></tr>
+        <tr><td>Organizaciones (fundaciones, tiendas)</td><td>Atender solicitudes, entregas y jornadas.</td><td>La organización de una jornada ve tus datos de inscripción; la fundación ve su código de recogida.</td></tr>
         <tr><td>Autoridades</td><td>Cuando una ley o resolución lo exija.</td><td>Lo que la autoridad pida con fundamento legal.</td></tr>
       </tbody>
     </table>
@@ -150,7 +148,6 @@
     <li>Cuenta, perfil, comentarios, &ldquo;me gusta&rdquo; y reportes: mientras exista tu cuenta. Al cancelarla se eliminan.</li>
     <li>Solicitudes de alta rechazadas: hasta 12 meses. Las aprobadas, mientras exista la cuenta.</li>
     <li>Inscripciones a jornadas: hasta 12 meses después de la jornada.</li>
-    <li>Fotos de entrega: hasta 12 meses desde la confirmación de la entrega. Hoy el borrado se hace a mano y todavía no es automático.</li>
     <li>Pagos y comprobantes: se conservan para transparencia y cuentas de la tienda. No contienen tu nombre, correo ni datos bancarios.</li>
     <li>Huella de IP para límite de cobros: una hora.</li>
   </ul>

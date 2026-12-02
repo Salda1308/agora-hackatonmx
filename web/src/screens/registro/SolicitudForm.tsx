@@ -19,7 +19,6 @@ import { MiRegistro } from './MiRegistro'
 const textos: Record<ProfileRole, { titulo: string; lead: string }> = {
   fundacion: { titulo: 'Registra tu fundación', lead: 'Con estos datos verificamos que la organización existe antes de publicar sus solicitudes.' },
   tienda: { titulo: 'Registra tu tienda', lead: 'Con estos datos verificamos el negocio que recibirá los pedidos pagados.' },
-  repartidor: { titulo: 'Hazte repartidor', lead: 'Recoge pedidos en la tienda y llévalos a quien los necesita. Al empezar verás pedidos de hasta $500.' },
 }
 
 /** `#/registro/:rol`: formulario de solicitud de alta para una cuenta sin perfil. */
@@ -132,7 +131,7 @@ function Formulario({ rol, motivo, orgNombre }: { rol: ProfileRole; motivo: stri
     enlace: () => texto('enlace', rol === 'tienda' ? 'Sitio o red social (opcional)' : 'Enlace para verificarlos',
       { pista: 'Su sitio web o red social, empezando con https://', inputMode: 'url', autoComplete: 'url', max: LIMITES.enlace }),
     ciudad: () => texto('ciudad', 'Ciudad', { autoComplete: 'address-level2', max: LIMITES.ciudad }),
-    nombreContacto: () => texto('nombreContacto', rol === 'repartidor' ? 'Tu nombre' : 'Nombre de contacto',
+    nombreContacto: () => texto('nombreContacto', 'Nombre de contacto',
       { autoComplete: 'name', max: LIMITES.nombreContacto }),
     telefono: () => texto('telefono', 'Teléfono', { pista: '10 dígitos. Solo el equipo lo ve.', inputMode: 'tel', autoComplete: 'tel-national', max: 16 }),
     rfc: () => texto('rfc', rol === 'tienda' ? 'RFC de la tienda' : 'RFC (opcional)', { pista: 'Como aparece en tu constancia fiscal.', max: 13 }),

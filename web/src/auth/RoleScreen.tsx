@@ -27,7 +27,7 @@ export function RoleScreen({ route }: { route: RoleRoute }) {
           <SampleBadge />
           <div><h1 className="page-title">{destination?.label}</h1>
             <p className="page-lead">{profile?.nombre_visible}</p></div>
-          <EmptyState pose={route.role === 'repartidor' ? 'volando-garrafon' : 'saludando'} title="Tu espacio está listo"
+          <EmptyState pose="saludando" title="Tu espacio está listo"
             description="Las herramientas de esta sección estarán disponibles pronto."
             action={<Button variant="outline" href={paths.directory}>Ver solicitudes públicas</Button>} />
         </RequireRole>

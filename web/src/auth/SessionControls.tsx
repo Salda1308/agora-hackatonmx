@@ -57,7 +57,7 @@ export function SessionControls() {
           </> : null}
           {authEnabled && !user ? (
             <div className="session-controls__account" role="group" aria-label="Tu cuenta">
-              <p className="session-muted">¿Fundación, tienda o repartidor? Entra con tu cuenta o solicita tu alta.</p>
+              <p className="session-muted">¿Fundación o tienda? Entra con tu cuenta o solicita tu alta.</p>
               <div className="session-controls__roles">
                 <Button variant="outline" href={registroPaths.entrar} onClick={cerrar}>Entrar</Button>
                 <Button variant="outline" href={registroPaths.crearCuenta} onClick={cerrar}>Crear cuenta</Button>

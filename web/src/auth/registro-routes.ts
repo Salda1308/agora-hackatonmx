@@ -20,7 +20,7 @@ export function parseRegistroPath(path: string): RegistroRoute | null {
   if (path === '/entrar') return { name: 'entrar' }
   if (path === '/crear-cuenta') return { name: 'crear-cuenta' }
   if (path === '/registro') return { name: 'registro' }
-  const rol = /^\/registro\/(fundacion|tienda|repartidor)$/.exec(path)
+  const rol = /^\/registro\/(fundacion|tienda)$/.exec(path)
   if (rol) return { name: 'registro-rol', rol: rol[1] as ProfileRole }
   // Regreso del enlace de confirmación: supabase-js lee y limpia el hash.
   if (/^(access_token|error|error_code)=/.test(path)) return { name: 'auth-callback' }

@@ -22,9 +22,6 @@ export interface Pedido {
   organizacion_nombre: string
   total_centavos: number
   articulos: { nombre: string; unidades: number; precio_centavos: number }[]
-  /** Recogida (T21): la tienda teclea el código que le muestra el repartidor. */
-  tarea_id: string | null
-  tarea_estado: 'abierta' | 'asignada' | 'recogida' | 'entregada' | 'cancelada' | null
   intentos_restantes: number
   bloqueada: boolean
 }
@@ -64,8 +61,8 @@ export async function marcarListo(pedidoId: string) {
 export type ResultadoRecogida = 'confirmada' | 'incorrecto' | 'bloqueada'
 
 /** La tienda confirma la recogida con el código; el servidor compara y cuenta intentos. */
-export async function confirmarRecogida(tarea: string, codigo: string) {
-  const { data, error } = await cliente().rpc('confirmar_recogida', { p_tarea: tarea, p_codigo: codigo })
+export async function confirmarRecogida(pedido: string, codigo: string) {
+  const { data, error } = await cliente().rpc('confirmar_recogida', { p_pedido: pedido, p_codigo: codigo })
   if (error) {
     throw new Error(error.message.includes('No hay una recogida por confirmar')
       ? 'Esta recogida ya no está pendiente.'

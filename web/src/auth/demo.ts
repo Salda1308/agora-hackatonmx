@@ -4,7 +4,6 @@ export const demoAccounts: ReadonlyArray<{ role: Role; label: string; email: str
   { role: 'comprador', label: 'Comprador', email: 'comprador@demo.agora.test' },
   { role: 'fundacion', label: 'Fundación', email: 'fundacion@demo.agora.test' },
   { role: 'tienda', label: 'Tienda', email: 'tienda@demo.agora.test' },
-  { role: 'repartidor', label: 'Repartidor', email: 'repartidor@demo.agora.test' },
 ]
 
 // demoHost: host exacto del Supabase de la demo publicada (VITE_DEMO_AUTH_HOST), solo HTTPS.

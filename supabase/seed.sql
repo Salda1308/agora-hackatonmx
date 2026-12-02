@@ -26,7 +26,7 @@ select
 from (values
   ('f1000000-0000-0000-0000-000000000001'::uuid, 'fundacion@demo.agora.test', 'Fundación demo'),
   ('f1000000-0000-0000-0000-000000000002'::uuid, 'tienda@demo.agora.test', 'Tienda demo'),
-  ('f1000000-0000-0000-0000-000000000003'::uuid, 'repartidor@demo.agora.test', 'Repartidor demo'),
+  ('f1000000-0000-0000-0000-000000000003'::uuid, 'donante-legado@demo.agora.test', 'Donante demo'),
   ('f1000000-0000-0000-0000-000000000004'::uuid, 'comprador@demo.agora.test', 'Comprador demo')
 ) as demo(id, email, nombre)
 on conflict (id) do nothing;
@@ -46,7 +46,7 @@ on conflict (provider_id, provider) do nothing;
 insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
   ('f1000000-0000-0000-0000-000000000001', 'fundacion', 'f2000000-0000-0000-0000-000000000001', 'Fundación demo'),
   ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo'),
-  ('f1000000-0000-0000-0000-000000000003', 'repartidor', null, 'Repartidor demo')
+  ('f1000000-0000-0000-0000-000000000003', 'donante', null, 'Donante demo')
 on conflict (id) do nothing;
 
 -- El comprador (incluso autenticado) NO tiene un perfil de rol.
@@ -167,7 +167,7 @@ on conflict (id) do nothing;
 commit;
 -- T07 FIN.
 
--- T09 INICIO: pedidos listos con tareas abiertas para el repartidor demo. Solo local/demo.
+-- T09 INICIO: pedidos listos para el representante de la fundación demo. Solo local/demo.
 -- Pagos simulados (sin pey). Uno de bajo valor ($84.00) y uno alto ($1,156.00) que el
 -- voluntario nuevo no ve (regla: hasta $500.00 con menos de 3 entregas).
 begin;
@@ -176,7 +176,7 @@ set direccion_publica = 'Mercado de ejemplo, local 12, Ciudad de México', latit
 where id = 'f2000000-0000-0000-0000-000000000002' and direccion_publica is null;
 insert into public.solicitudes (id, organizacion_id, tienda_id, titulo, descripcion, estado, publicada_en, es_ejemplo)
 values
-  ('f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Leche y pañales (ejemplo)', 'Solicitud ficticia para el recorrido del repartidor.', 'publicada', now(), true)
+  ('f9200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Leche y pañales (ejemplo)', 'Solicitud ficticia para el recorrido de recogida.', 'publicada', now(), true)
 on conflict (id) do nothing;
 insert into public.solicitud_articulos (id, solicitud_id, articulo_id, cantidad)
 values
@@ -201,14 +201,14 @@ where pa.solicitud_articulo_id = sa.id and pa.pago_id in
 update public.pagos set estado = 'pagado', pagado_en = now()
 where id in ('f9400000-0000-0000-0000-000000000001', 'f9400000-0000-0000-0000-000000000002')
   and estado = 'creado';
--- Como la tienda al marcar listo: genera el código y la tarea abierta (T09).
+-- Como la tienda al marcar listo: genera el código de recogida.
 update public.pedidos set estado = 'listo'
 where solicitud_id = 'f9200000-0000-0000-0000-000000000001' and estado = 'preparando';
 commit;
 -- T09 FIN.
 
--- T10 INICIO: otro pedido listo de bajo valor para repetir la entrega con foto y código
--- (repartidor demo recoge y entrega; fundación demo confirma). Pago simulado, sin pey.
+-- T10 INICIO: otro pedido listo de bajo valor para repetir la recogida con código
+-- (representante de la fundación demo recoge y la tienda confirma). Pago simulado, sin pey.
 begin;
 insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, metadata)
 values

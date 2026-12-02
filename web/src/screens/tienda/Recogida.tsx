@@ -9,7 +9,7 @@ import type { Pedido } from './api'
 
 /**
  * Recogida de un pedido listo (T21). La tienda no ve el código: lo teclea cuando el
- * voluntario se lo muestra y el servidor lo compara. 5 códigos incorrectos la bloquean.
+ * representante de la fundación se lo muestra y el servidor lo compara. 5 códigos incorrectos la bloquean.
  */
 export function Recogida({ pedido, onConfirmada }: { pedido: Pedido; onConfirmada: () => void }) {
   const [codigo, setCodigo] = useState('')
@@ -19,11 +19,7 @@ export function Recogida({ pedido, onConfirmada }: { pedido: Pedido; onConfirmad
   const [bloqueada, setBloqueada] = useState(pedido.bloqueada)
   const [abierto, setAbierto] = useState(false)
 
-  if (pedido.estado !== 'listo' || !pedido.tarea_id) return null
-
-  if (pedido.tarea_estado !== 'asignada') {
-    return <p className="tda-muted">Esperando a que un voluntario tome la recogida.</p>
-  }
+  if (pedido.estado !== 'listo') return null
 
   if (bloqueada) {
     return (
@@ -33,14 +29,14 @@ export function Recogida({ pedido, onConfirmada }: { pedido: Pedido; onConfirmad
     )
   }
 
-  const tarea = pedido.tarea_id
+  const pedidoId = pedido.id
   const enviar = async (ev: FormEvent) => {
     ev.preventDefault()
     if (codigo.trim().length === 0 || enviando) return
     setAviso(null)
     setEnviando(true)
     try {
-      const r = await confirmarRecogida(tarea, codigo)
+      const r = await confirmarRecogida(pedidoId, codigo)
       if (r.resultado === 'confirmada') {
         setAbierto(false)
         onConfirmada()
@@ -84,7 +80,7 @@ export function Recogida({ pedido, onConfirmada }: { pedido: Pedido; onConfirmad
         <form id="tda-recogida-form" className="fm-form" onSubmit={(ev) => void enviar(ev)}>
           <Field
             id="tda-codigo"
-            label="Código que te muestra el voluntario"
+            label="Código que te muestra el representante de la fundación"
             hint={aviso ? '6 letras o números.' : `6 letras o números. Quedan ${restantes} intentos.`}
             error={aviso}
           >

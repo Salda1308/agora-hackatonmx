@@ -2,7 +2,7 @@
 
 # Ágora
 
-Red de apoyo por unidades para organizaciones en México. Una fundación publica lo que necesita eligiendo artículos del catálogo de una tienda (precio fijo por unidad); cualquiera paga unidades con CoDi directo a la tienda, y la barra de avance se llena en vivo. La tienda prepara el pedido y entrega un código de recogida.
+Red de apoyo por unidades para organizaciones en México. Una fundación publica lo que necesita eligiendo artículos del catálogo de una tienda (precio fijo por unidad); cualquiera paga unidades con CoDi directo a la tienda, y la barra de avance se llena en vivo. La tienda prepara el pedido; la fundación muestra su código y la tienda lo teclea para confirmar la recogida.
 
 Proyecto para Cursor Hackatón México (noviembre 2026). Equipo: Heylin Daniela Hernandez Perez y David Santiago Aldana Gonzalez.
 
@@ -15,7 +15,7 @@ Proyecto para Cursor Hackatón México (noviembre 2026). Equipo: Heylin Daniela 
 1. Abre la web en el celular o en la computadora.
 2. Entra a una solicitud de ejemplo marcada con $0.01 por unidad, elige unidades y paga con CoDi (QR, notificación al celular o enlace de pago). Es un cobro real de un centavo.
 3. Cuando pey confirma el pago, la barra de la solicitud sube sola y aparece el comprobante con su folio.
-4. Con el selector "Acceso de demostración" cambias de rol (fundación, tienda, repartidor, comprador) usando cuentas ficticias.
+4. Con el selector "Acceso de demostración" cambias de rol (fundación, tienda, donante) usando cuentas ficticias.
 
 **En local** (requiere Node 20+ y Docker):
 
@@ -71,7 +71,6 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 - La tienda de prueba cobra a una CLABE pre-autorizada del evento; no es un negocio real.
 
 **Aún no construido**
-- Repartidor: toma de tareas, recogida con código y entrega con doble confirmación (su vista es un marcador; las políticas actuales todavía impiden tomar una tarea).
 - Constancia de horas y niveles de voluntarios.
 - Panel público y feed de uso que registre cada paso.
 
@@ -79,7 +78,6 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 
 - Una tienda real aliada y validada por pey, y una fundación real, con la entrega grabada en video.
 - Registro e inicio de sesión reales, y verificación real de organizaciones y tiendas.
-- Repartidores, entrega con doble confirmación y evidencia, constancias y niveles.
 - Panel público con el registro de uso de cada aportación.
 - Endurecimiento de seguridad y privacidad (límites de peticiones, medios subidos, conciliación de pagos pendientes).
 
@@ -116,7 +114,6 @@ Las credenciales van en variables de entorno o secretos del backend; nunca en el
 |---|---|---|
 | Fundación | `fundacion@demo.agora.test` | Fundación Casa de la Abuela (ejemplo) |
 | Tienda | `tienda@demo.agora.test` | Tienda Despensa del Barrio (ejemplo) |
-| Repartidor | `repartidor@demo.agora.test` | Sin organización |
 | Comprador | `comprador@demo.agora.test` | Sin perfil |
 
 Contraseña pública de las cuatro cuentas, solo para la demo: `Agora-demo-2026!`. Estas cuentas solo ven datos de ejemplo y no pueden cobrar ni mover dinero.

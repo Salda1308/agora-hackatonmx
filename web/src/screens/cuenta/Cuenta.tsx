@@ -13,7 +13,6 @@ import { Coco } from '../../components/ui/Coco'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { OrganizationAvatar } from '../../components/ui/OrganizationAvatar'
-import { ProgressBar } from '../../components/ui/Progress'
 import { readStoredPayments } from '../../features/requests/receipt-storage'
 import { paths } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -21,11 +20,9 @@ import { cargarMisSolicitudes, formatoPesos } from '../fundacion/api'
 import type { MiSolicitud } from '../fundacion/api'
 import { cargarMisJornadas } from '../jornadas/api'
 import { useMiSolicitud } from '../registro/datos'
-import { cargarMiTarea, cargarNivel } from '../repartidor/api'
-import type { MiTarea, Nivel } from '../repartidor/api'
 import { cargarCatalogo, cargarMiTienda, cargarPedidos } from '../tienda/api'
 import type { Articulo, MiTienda, Pedido } from '../tienda/api'
-import { atajosCuenta, nivelRepartidor, vistaCuenta } from './vista'
+import { atajosCuenta, vistaCuenta } from './vista'
 import type { VistaCuenta } from './vista'
 import './cuenta.css'
 
@@ -61,7 +58,6 @@ export default function Cuenta() {
         {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} email={user.email ?? null} /> : null}
         {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}
         {vista === 'tienda' && organizationId ? <Tienda tiendaId={organizationId} /> : null}
-        {vista === 'repartidor' ? <Repartidor /> : null}
         {user ? <Salir /> : null}
       </div>
     </main>
@@ -298,56 +294,6 @@ function Tienda({ tiendaId }: { tiendaId: string }) {
   )
 }
 
-/* Repartidor */
-
-function Repartidor() {
-  const { profile } = useSession()
-  const nivel = useLectura<Nivel>(() => cargarNivel(), ['nivel'])
-  // Se envuelve porque `null` es un resultado válido (sin tarea) y useLectura lo usa para "cargando".
-  const lectura = useLectura<{ t: MiTarea | null }>(() => cargarMiTarea().then((t) => ({ t })), ['tarea'])
-
-  if (nivel === null) return <CocoLoading title="Cargando tu estado…" size={88} />
-  const estado = nivel ? nivelRepartidor(nivel.entregas, nivel.limite_centavos) : null
-
-  return (
-    <>
-      <Encabezado nombre={profile?.nombre_visible ?? 'Repartidor'} rol="repartidor">
-        {estado ? <Chip tone={estado.nuevo ? 'yellow' : 'lime'}>{estado.titulo}</Chip> : null}
-      </Encabezado>
-      <Atajos vista="repartidor" />
-
-      {estado && nivel ? (
-        <Seccion titulo="Tu nivel">
-          <Card className="cta-level">
-            {estado.nuevo && nivel.limite_centavos !== null ? (
-              <>
-                <p>Pedidos de hasta <strong>{formatoPesos(nivel.limite_centavos)}</strong> hasta completar 3 entregas.</p>
-                <ProgressBar value={estado.hechas} max={3} label="Entregas hechas" detail={`${estado.hechas} de 3`} tone="ink" size="sm" />
-              </>
-            ) : (
-              <p>Sin límite de monto. Llevas <strong>{estado.hechas}</strong> {estado.hechas === 1 ? 'entrega' : 'entregas'}.</p>
-            )}
-          </Card>
-        </Seccion>
-      ) : null}
-
-      <Seccion titulo="Tarea actual" accion={<a className="section-link" href="#/repartidor">Ver tareas</a>}>
-        {lectura === null ? <CocoLoading title="Cargando…" size={64} /> : lectura === undefined ? null : lectura.t ? (
-          <Card tone="lime" href="#/repartidor" className="cta-row">
-            <div className="cta-row__copy">
-              <strong>{lectura.t.tienda_nombre}</strong>
-              <span>Para {lectura.t.destino_nombre} · {formatoPesos(lectura.t.total_centavos)}</span>
-            </div>
-            <Chip>{lectura.t.estado === 'asignada' ? 'Por recoger' : 'Recogida'}</Chip>
-          </Card>
-        ) : (
-          <Card><p className="cta-muted">No tienes una tarea en curso.</p></Card>
-        )}
-      </Seccion>
-    </>
-  )
-}
-
 /* Comprador, invitado y alta */
 
 function Comprobantes() {
@@ -370,12 +316,12 @@ function Comprobantes() {
 
 function Invitacion() {
   return (
-    <Seccion titulo="¿Fundación, tienda o repartidor?">
+    <Seccion titulo="¿Fundación o tienda?">
       <Card className="cta-invite">
         <Coco size={72} pose="saludando" />
         <p>Crea una cuenta y solicita tu alta. El equipo de Ágora la revisa antes de publicar nada.</p>
         <div className="cta-shortcuts">
-          {(['fundacion', 'tienda', 'repartidor'] as const).map((r) => (
+          {(['fundacion', 'tienda'] as const).map((r) => (
             <Button key={r} variant="outline" href={registroPaths.registroRol(r)}>{roleLabels[r]}</Button>
           ))}
         </div>

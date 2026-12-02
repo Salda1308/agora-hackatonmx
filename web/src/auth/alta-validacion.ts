@@ -151,7 +151,6 @@ export interface SolicitudAltaArgs {
 }
 
 export function camposDeRol(rol: ProfileRole): CampoAlta[] {
-  if (rol === 'repartidor') return ['nombreContacto', 'telefono', 'ciudad']
   if (rol === 'tienda') return ['orgNombre', 'ciudad', 'rfc', 'nombreContacto', 'telefono', 'enlace']
   return ['orgNombre', 'orgCategoria', 'orgDescripcion', 'enlace', 'ciudad', 'nombreContacto', 'telefono', 'rfc']
 }
@@ -168,10 +167,10 @@ export function validarSolicitud(rol: ProfileRole, form: FormularioAlta): {
   const rfc = normalizarRfc(form.rfc)
   const enlace = form.enlace.trim()
   const telefono = normalizarTelefono(form.telefono)
-  const esOrg = rol !== 'repartidor'
+  const esOrg = true
 
   const set = (campo: CampoAlta, error: string | null) => { if (error) errores[campo] = error }
-  set('nombreContacto', validarTexto(nombreContacto, 2, LIMITES.nombreContacto, rol === 'repartidor' ? 'tu nombre' : 'el nombre de contacto'))
+  set('nombreContacto', validarTexto(nombreContacto, 2, LIMITES.nombreContacto, 'el nombre de contacto'))
   set('telefono', telefono ? null : 'Escribe un teléfono de 10 dígitos.')
   set('ciudad', validarTexto(ciudad, 2, LIMITES.ciudad, 'la ciudad'))
 
