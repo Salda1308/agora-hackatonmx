@@ -94,6 +94,7 @@ export function crearHandler(
   fetcher: typeof fetch = fetch,
   emitirSeguimiento?: (pagoId: string) => Promise<string>,
   claveOrigen?: (req: Request) => Promise<string | null>,
+  autenticar?: (req: Request) => Promise<string>,
 ) {
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") {
@@ -103,6 +104,8 @@ export function crearHandler(
       return responder({ error: { codigo: "METODO_NO_PERMITIDO" } }, 405);
     }
     try {
+      if (!autenticar) throw new ErrorCobro(401, "SESION_REQUERIDA", "Inicia sesión para donar.");
+      const donanteId = await autenticar(req);
       const origen = (await claveOrigen?.(req)) ?? undefined;
       const entrada = validarEntrada(await leerJson(req));
       if (entrada.metodo === "link") {
@@ -111,7 +114,7 @@ export function crearHandler(
       }
       const reserva = await almacen.reservar(entrada, (ref) => {
         config.cuenta(ref, entrada.metodo);
-      }, origen);
+      }, origen, donanteId);
       const resumen = {
         pagoId: reserva.id,
         ...(emitirSeguimiento

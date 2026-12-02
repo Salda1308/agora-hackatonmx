@@ -299,12 +299,12 @@ function Tienda({ tiendaId }: { tiendaId: string }) {
 function Comprobantes() {
   const [total] = useState(() => readStoredPayments().length)
   return (
-    <Seccion titulo="Causas que sigues">
+    <Seccion titulo="Mis donaciones">
       <Card href={paths.following} className="cta-row">
         <div className="cta-row__copy">
-          <strong>Mis comprobantes</strong>
+          <strong>Mis donaciones</strong>
           <span className="cta-muted">
-            {total === 0 ? 'Aún no hay comprobantes en este dispositivo.'
+            {total === 0 ? 'Consulta las donaciones asociadas a tu cuenta.'
               : `${total} ${total === 1 ? 'comprobante' : 'comprobantes'} en este dispositivo.`}
           </span>
         </div>
@@ -335,7 +335,7 @@ function Comprador() {
   return (
     <>
       <Card className="cta-hero">
-        <p>Para donar no necesitas cuenta. Tus comprobantes se guardan en este dispositivo.</p>
+        <p>Para donar e inscribirte necesitas una cuenta con correo confirmado.</p>
         {authEnabled ? (
           <div className="cta-shortcuts">
             <Button href={registroPaths.entrar}>Entrar</Button>

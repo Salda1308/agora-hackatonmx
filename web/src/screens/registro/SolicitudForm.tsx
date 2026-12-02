@@ -4,7 +4,7 @@ import { camposDeRol, categoriasFundacion, formularioVacio, LIMITES, validarSoli
 import type { CampoAlta, FormularioAlta } from '../../auth/alta-validacion'
 import { registroPaths } from '../../auth/registro-routes'
 import { roleLabels } from '../../auth/roles'
-import type { ProfileRole } from '../../auth/roles'
+import type { OrganizationRole } from '../../auth/roles'
 import { useSession } from '../../auth/useSession'
 import { LegalLinks } from '../../components/LegalLinks'
 import { Button } from '../../components/ui/Button'
@@ -16,19 +16,19 @@ import { Campo, EstadoSesion } from './comun'
 import { alta, useMiSolicitud } from './datos'
 import { MiRegistro } from './MiRegistro'
 
-const textos: Record<ProfileRole, { titulo: string; lead: string }> = {
+const textos: Record<OrganizationRole, { titulo: string; lead: string }> = {
   fundacion: { titulo: 'Registra tu fundación', lead: 'Con estos datos verificamos que la organización existe antes de publicar sus solicitudes.' },
   tienda: { titulo: 'Registra tu tienda', lead: 'Con estos datos verificamos el negocio que recibirá los pedidos pagados.' },
 }
 
 /** `#/registro/:rol`: formulario de solicitud de alta para una cuenta sin perfil. */
-export function SolicitudForm({ rol }: { rol: ProfileRole }) {
+export function SolicitudForm({ rol }: { rol: OrganizationRole }) {
   return <EstadoSesion><Puerta rol={rol} /></EstadoSesion>
 }
 
-function Puerta({ rol }: { rol: ProfileRole }) {
+function Puerta({ rol }: { rol: OrganizationRole }) {
   const { status, user, role } = useSession()
-  const sinPerfil = status === 'ready' && user && role === 'comprador'
+  const sinPerfil = status === 'ready' && user && (role === 'comprador' || role === 'donante')
   const lectura = useMiSolicitud(sinPerfil ? user.id : null)
   // Sin sesión, con perfil o con una solicitud pendiente o aprobada: lo resuelve la vista general.
   if (status === 'loading' || (sinPerfil && lectura.carga === 'cargando')) {
@@ -45,7 +45,7 @@ function Puerta({ rol }: { rol: ProfileRole }) {
   )
 }
 
-function Formulario({ rol, motivo, orgNombre }: { rol: ProfileRole; motivo: string | null; orgNombre: string | null }) {
+function Formulario({ rol, motivo, orgNombre }: { rol: OrganizationRole; motivo: string | null; orgNombre: string | null }) {
   const [form, setForm] = useState<FormularioAlta>({ ...formularioVacio, orgNombre: orgNombre ?? '' })
   const [errores, setErrores] = useState<Partial<Record<CampoAlta, string>>>({})
   const [acepto, setAcepto] = useState(false)

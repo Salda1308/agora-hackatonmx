@@ -1,4 +1,4 @@
-import type { ProfileRole } from './roles.ts'
+import type { OrganizationRole } from './roles.ts'
 
 /* Rutas hash de inicio de sesión y registro por rol (T23). */
 
@@ -6,14 +6,14 @@ export type RegistroRoute =
   | { name: 'entrar' }
   | { name: 'crear-cuenta' }
   | { name: 'registro' }
-  | { name: 'registro-rol'; rol: ProfileRole }
+  | { name: 'registro-rol'; rol: OrganizationRole }
   | { name: 'auth-callback' }
 
 export const registroPaths = {
   entrar: '#/entrar',
   crearCuenta: '#/crear-cuenta',
   registro: '#/registro',
-  registroRol: (rol: ProfileRole) => `#/registro/${rol}`,
+  registroRol: (rol: OrganizationRole) => `#/registro/${rol}`,
 }
 
 export function parseRegistroPath(path: string): RegistroRoute | null {
@@ -21,7 +21,7 @@ export function parseRegistroPath(path: string): RegistroRoute | null {
   if (path === '/crear-cuenta') return { name: 'crear-cuenta' }
   if (path === '/registro') return { name: 'registro' }
   const rol = /^\/registro\/(fundacion|tienda)$/.exec(path)
-  if (rol) return { name: 'registro-rol', rol: rol[1] as ProfileRole }
+  if (rol) return { name: 'registro-rol', rol: rol[1] as OrganizationRole }
   // Regreso del enlace de confirmación: supabase-js lee y limpia el hash.
   if (/^(access_token|error|error_code)=/.test(path)) return { name: 'auth-callback' }
   return null

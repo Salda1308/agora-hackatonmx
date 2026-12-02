@@ -1,7 +1,7 @@
 import type { Role } from './roles.ts'
 
 export const demoAccounts: ReadonlyArray<{ role: Role; label: string; email: string }> = [
-  { role: 'comprador', label: 'Comprador', email: 'comprador@demo.agora.test' },
+  { role: 'donante', label: 'Donante', email: 'comprador@demo.agora.test' },
   { role: 'fundacion', label: 'Fundación', email: 'fundacion@demo.agora.test' },
   { role: 'tienda', label: 'Tienda', email: 'tienda@demo.agora.test' },
 ]

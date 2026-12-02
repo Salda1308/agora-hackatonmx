@@ -105,6 +105,7 @@ export interface Almacen {
     entrada: Entrada,
     validarConfiguracion: (ref: string) => void,
     origen?: string,
+    donanteId?: string,
   ): Promise<Reserva>;
   guardarResultado(reserva: Reserva, resultado: ResultadoPey): Promise<void>;
   marcarIntento(

@@ -1,3 +1,4 @@
+import { useSession } from '../../auth/useSession'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { LegalLinks } from '../../components/LegalLinks'
@@ -12,6 +13,7 @@ import { readPayment, saveReceipt, type StoredCharge } from './receipt-storage'
 type Method = 'qr' | 'push' | 'link'
 
 export function Donation({ request }: { request: PublicRequest }) {
+  const { user, role, status } = useSession()
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [method, setMethod] = useState<Method>('qr')
   const [phone, setPhone] = useState('')
@@ -220,6 +222,10 @@ export function Donation({ request }: { request: PublicRequest }) {
     setUncertain(false)
     locked.current = false
   }
+
+  if (status !== 'ready') return <p role="status">Comprobando tu cuenta…</p>
+  if (!user || !user.email_confirmed_at) return <Card><p>Para donar necesitas una cuenta con correo confirmado.</p><Button href="#/entrar">Entrar</Button><Button variant="outline" href="#/crear-cuenta">Crear cuenta</Button></Card>
+  if (role !== 'donante') return <p>Para donar utiliza una cuenta de donante.</p>
 
   if (charge || uncertain)
     return confirmed ? (

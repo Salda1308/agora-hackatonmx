@@ -6,10 +6,14 @@ import {
   ResultadoPey,
   validarEntrada,
 } from "./domain.ts";
-import { crearClaveOrigen, crearHandler, ipDe } from "./handler.ts";
+import { crearClaveOrigen, crearHandler as crearHandlerReal, ipDe } from "./handler.ts";
 import { Configuracion, leerCuenta } from "./pey.ts";
 import { assert, igual } from "./test_helpers.ts";
 
+const crearHandler = (...args: Parameters<typeof crearHandlerReal>) => {
+  args[5] ??= async () => "77000000-0000-0000-0000-000000000001";
+  return crearHandlerReal(...args);
+};
 const SOL = "10000000-0000-4000-8000-000000000001";
 const ART = "20000000-0000-4000-8000-000000000001";
 const base = (metodo: Metodo = "qr") => ({

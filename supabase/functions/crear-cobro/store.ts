@@ -23,8 +23,11 @@ export function crearAlmacen(
   maximoCentavos: number,
 ): Almacen {
   return {
-    async reservar(entrada, validarConfiguracion, origen) {
-      if (origen) {
+    async reservar(entrada, validarConfiguracion, origen, donanteId) {
+      if (!donanteId) throw new ErrorCobro(401, "SESION_REQUERIDA", "Inicia sesión para donar.");
+      const [usuario] = await sql`select privado.cuenta_activa(${donanteId}::uuid) as activa`;
+      if (!usuario.activa) throw new ErrorCobro(403, "CUENTA_INHABILITADA", "Tu cuenta no puede donar.");
+      for (const clave of [`cuenta:${donanteId}`, ...(origen ? [origen] : [])]) {
         // Cuenta en su propia transacción: los intentos rechazados también suman.
         const [cuenta] = await sql.begin(async (tx) => {
           await tx`set local statement_timeout = '5s'`;
@@ -35,7 +38,7 @@ export function crearAlmacen(
           `;
           return await tx`
             insert into privado.limites_cobro (clave, ventana, intentos)
-            values (${origen}, to_timestamp(
+            values (${clave}, to_timestamp(
               floor(extract(epoch from now()) / ${VENTANA_ORIGEN_SEGUNDOS}) * ${VENTANA_ORIGEN_SEGUNDOS}
             ), 1)
             on conflict (clave, ventana)
@@ -150,8 +153,8 @@ export function crearAlmacen(
           );
         }
         const [pago] = await tx`
-          insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo)
-          values (${entrada.solicitudId}, ${solicitud.tienda_id}, ${montoCentavos}, ${entrada.metodo}) returning id, num_ref
+          insert into public.pagos (solicitud_id, tienda_id, monto_centavos, metodo, donante_id)
+          values (${entrada.solicitudId}, ${solicitud.tienda_id}, ${montoCentavos}, ${entrada.metodo}, ${donanteId}) returning id, num_ref
         `;
         const concept = `Agora ${
           entrada.solicitudId.slice(0, 8)

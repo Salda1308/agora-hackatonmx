@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { SolicitudAltaArgs } from './alta-validacion.ts'
-import type { ProfileRole } from './roles.ts'
+import type { OrganizationRole } from './roles.ts'
 
 /*
  * Acceso a la solicitud de alta (contrato de T22): `solicitar_alta` y
@@ -11,7 +11,7 @@ export type EstadoAlta = 'pendiente' | 'aprobada' | 'rechazada'
 
 export interface MiSolicitudAlta {
   id: string
-  rol: ProfileRole
+  rol: OrganizationRole
   estado: EstadoAlta
   motivo: string | null
   org_nombre: string | null
@@ -48,7 +48,7 @@ export function parseMiSolicitud(data: unknown): MiSolicitudAlta | null {
   ) throw new Error('Respuesta de solicitud inválida.')
   return {
     id: row.id,
-    rol: row.rol as ProfileRole,
+    rol: row.rol as OrganizationRole,
     estado: row.estado as EstadoAlta,
     motivo: typeof row.motivo === 'string' && row.motivo.trim() ? row.motivo : null,
     org_nombre: typeof row.org_nombre === 'string' ? row.org_nombre : null,

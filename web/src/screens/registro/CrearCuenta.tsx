@@ -67,7 +67,7 @@ function FormularioCrear() {
     <Marco>
       <div>
         <h1 className="page-title">Crear cuenta</h1>
-        <p className="page-lead">Para registrar tu fundación, tu tienda o sumarte como repartidor. El equipo revisa cada solicitud.</p>
+        <p className="page-lead">Confirma tu correo para donar o inscribirte a jornadas. Las fundaciones y tiendas piden su alta después.</p>
       </div>
       <Card>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>

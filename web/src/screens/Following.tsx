@@ -1,159 +1,37 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSession } from '../auth/useSession'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { EmptyState } from '../components/ui/EmptyState'
-import { paths } from '../lib/router'
 import { supabase } from '../lib/supabase'
 import { formatMXN } from '../features/requests/data'
-import type { Receipt } from '../features/requests/PaymentStatus'
-import { readStoredPayments, type StoredCharge } from '../features/requests/receipt-storage'
-import '../features/requests/donation.css'
-
-type ReceiptState =
-  | { status: 'loading' }
-  | { status: 'confirmed'; receipt: Receipt }
-  | { status: 'pending'; label: string }
-  | { status: 'error'; label: string }
-
-/** Comprobantes y seguimientos que pertenecen únicamente a esta pestaña. */
+interface Donacion {
+ id: string; solicitud_id: string; solicitud_titulo: string; folio: string; estado: string
+ monto_centavos: number; creado_en: string; pagado_en: string | null
+ articulos: {nombre: string; unidades: number}[]
+}
 export function Following() {
-  const attempts = useMemo(() => readStoredPayments(), [])
-  const [states, setStates] = useState<Record<string, ReceiptState>>(() =>
-    Object.fromEntries(
-      attempts.map((attempt) =>
-        attempt.comprobante
-          ? [attempt.pagoId, { status: 'confirmed', receipt: attempt.comprobante }]
-          : [attempt.pagoId, { status: 'loading' }],
-      ),
-    ),
-  )
-
-  useEffect(() => {
-    let active = true
-    const load = async (attempt: StoredCharge & { requestId: string }) => {
-      if (attempt.comprobante) return
-      if (!attempt.seguimientoToken || !supabase) {
-        if (active) {
-          setStates((current) => ({
-            ...current,
-            [attempt.pagoId]: {
-              status: 'pending',
-              label: 'El comprobante se consulta desde la solicitud.',
-            },
-          }))
-        }
-        return
-      }
-      try {
-        const { data, error } = await supabase.functions.invoke('estado-pago', {
-          body: { token: attempt.seguimientoToken },
-        })
-        if (!active) return
-        if (error || !data?.estado) {
-          setStates((current) => ({
-            ...current,
-            [attempt.pagoId]: {
-              status: 'error',
-              label: 'No pudimos consultar este comprobante.',
-            },
-          }))
-        } else if (data.estado === 'pagado' && data.comprobante) {
-          setStates((current) => ({
-            ...current,
-            [attempt.pagoId]: { status: 'confirmed', receipt: data.comprobante },
-          }))
-        } else {
-          setStates((current) => ({
-            ...current,
-            [attempt.pagoId]: {
-              status: 'pending',
-              label:
-                data.estado === 'expirado'
-                  ? 'El seguimiento expiró.'
-                  : data.estado === 'fallido'
-                    ? 'El cobro no fue confirmado.'
-                    : 'Pago pendiente de confirmación.',
-            },
-          }))
-        }
-      } catch {
-        if (active) {
-          setStates((current) => ({
-            ...current,
-            [attempt.pagoId]: {
-              status: 'error',
-              label: 'No pudimos consultar este comprobante.',
-            },
-          }))
-        }
-      }
-    }
-    attempts.forEach((attempt) => void load(attempt))
-    return () => {
-      active = false
-    }
-  }, [attempts])
-
-  return (
-    <main className="screen">
-      <div className="screen__body screen__body--top">
-        <div className="topbar">
-          <span className="brand brand--ink">Ágora</span>
-        </div>
-        <h1 className="page-title">
-          Mis <span className="highlight highlight--lime">comprobantes</span>
-        </h1>
-        {attempts.length ? (
-          <>
-            <p>
-              Pagos y seguimientos guardados en este dispositivo. Los tokens
-              existentes se consultan sin ponerlos en la URL.
-            </p>
-            <div className="stack receipt-list">
-              {attempts.map((attempt) => {
-                const state = states[attempt.pagoId]
-                return (
-                  <div className="receipt-list__item" key={attempt.pagoId}>
-                    <Card href={paths.request(attempt.requestId)}>
-                      Consultar pago · referencia {attempt.numRef}
-                    </Card>
-                    <div className="receipt-list__detail">
-                      {state?.status === 'confirmed' ? (
-                        <>
-                          <div className="receipt-list__line">
-                            <strong>{state.receipt.folio}</strong>
-                            <strong>{formatMXN(state.receipt.montoCentavos / 100)}</strong>
-                          </div>
-                          <p>{new Date(state.receipt.pagadoEn).toLocaleString('es-MX')}</p>
-                          <ul>
-                            {state.receipt.articulos.map((item) => (
-                              <li key={item.solicitudArticuloId}>
-                                {item.unidades} × {item.nombre}
-                              </li>
-                            ))}
-                          </ul>
-                        </>
-                      ) : (
-                        <p role={state?.status === 'error' ? 'alert' : 'status'}>
-                          {state?.status === 'loading'
-                            ? 'Consultando comprobante…'
-                            : state?.label ?? 'Consultando comprobante…'}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        ) : (
-          <EmptyState
-            title="Aún no tienes comprobantes aquí"
-            description="Cuando completes un pago, su comprobante aparecerá en este dispositivo."
-            action={<Button href={paths.directory}>Explorar solicitudes</Button>}
-          />
-        )}
-      </div>
-    </main>
-  )
+ const { user, status } = useSession()
+ const [lectura, setLectura] = useState<{usuario: string; filas: Donacion[]; error: boolean} | null>(null)
+ const [intento,setIntento] = useState(0)
+ useEffect(() => {
+  let vigente=true
+  if (user && supabase) supabase.rpc('mis_donaciones').then(({data,error}) => {
+   if(vigente) setLectura({usuario:user.id,filas:error ? [] : data ?? [],error:Boolean(error)})
+  })
+  return () => { vigente=false }
+ },[user?.id,intento])
+ const resultado=lectura?.usuario===user?.id ? lectura : null
+ return <main className="screen"><div className="screen__body screen__body--top">
+  <h1 className="page-title">Mis donaciones</h1>
+  {status !== 'ready' ? <p>Comprobando sesión…</p> : !user ? <><p>Entra para consultar tus donaciones.</p><Button href="#/entrar">Entrar</Button></>
+  : !resultado ? <p>Cargando donaciones…</p> : resultado.error ? <p role="alert">No se pudieron consultar tus donaciones.</p>
+  : resultado.filas.length===0 ? <p>Aún no tienes donaciones asociadas a esta cuenta.</p>
+  : resultado.filas.map(p => <Card key={p.id}>
+   <h2>{p.solicitud_titulo}</h2><p>Referencia {p.folio} · {p.estado} · {formatMXN(p.monto_centavos/100)}</p>
+   {p.pagado_en ? <p>Comprobante de pago confirmado: {new Date(p.pagado_en).toLocaleString('es-MX')}</p> : <p>Este intento aún no es un comprobante de pago.</p>}
+   <ul>{p.articulos.map((a,i)=><li key={i}>{a.unidades} × {a.nombre}</li>)}</ul>
+   <a href={`#/solicitud/${p.solicitud_id}`}>Ver solicitud</a>
+  </Card>)}
+  {user ? <Button variant="ghost" onClick={()=>setIntento(n=>n+1)}>Actualizar</Button> : null}
+ </div></main>
 }

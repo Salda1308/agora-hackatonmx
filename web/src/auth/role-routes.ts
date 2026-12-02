@@ -1,7 +1,7 @@
 import { roleNavigation } from './roles.ts'
-import type { ProfileRole } from './roles.ts'
+import type { OrganizationRole } from './roles.ts'
 
-export type RoleRoute = { name: 'role'; role: ProfileRole; page: string }
+export type RoleRoute = { name: 'role'; role: OrganizationRole; page: string }
 
 export function parseRolePath(path: string): RoleRoute | null {
   for (const role of ['fundacion', 'tienda'] as const) {

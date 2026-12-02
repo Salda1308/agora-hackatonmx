@@ -1,3 +1,4 @@
+import { useSession } from '../../auth/useSession'
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { LegalLinks } from '../../components/LegalLinks'
@@ -226,6 +227,7 @@ function FormularioInscripcion({
   onListo: (folio: string) => void
   onCupo: () => void
 }) {
+  const { user, status } = useSession()
   const [nombre, setNombre] = useState('')
   const [contacto, setContacto] = useState('')
   const [asistentes, setAsistentes] = useState(1)
@@ -246,6 +248,8 @@ function FormularioInscripcion({
     }
   }
 
+  if (status !== 'ready') return <p>Comprobando tu cuenta…</p>
+  if (!user || !user.email_confirmed_at) return <Card><p>Para inscribirte necesitas una cuenta con correo confirmado.</p><Button href="#/entrar">Entrar</Button><Button href="#/crear-cuenta" variant="outline">Crear cuenta</Button></Card>
   return (
     <form className="jor-form" onSubmit={(e) => void enviar(e)}>
       <h2 className="section-title">Inscríbete</h2>

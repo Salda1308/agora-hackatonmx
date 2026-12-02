@@ -1,4 +1,5 @@
-export type ProfileRole = 'fundacion' | 'tienda'
+export type OrganizationRole = 'fundacion' | 'tienda'
+export type ProfileRole = OrganizationRole | 'donante'
 export type Role = ProfileRole | 'comprador'
 
 export interface Profile {
@@ -15,9 +16,9 @@ export function parseProfile(value: unknown, userId: string): Profile | null {
   const row = value as Record<string, unknown>
   if (
     row.id !== userId ||
-    !['fundacion', 'tienda'].includes(String(row.rol)) ||
+    !['fundacion', 'tienda', 'donante'].includes(String(row.rol)) ||
     !(row.organizacion_id === null || typeof row.organizacion_id === 'string') ||
-    !row.organizacion_id ||
+    (row.rol === 'donante' ? row.organizacion_id !== null : !row.organizacion_id) ||
     !(row.nombre_visible === null || typeof row.nombre_visible === 'string')
   ) throw new Error('Perfil de sesión inválido.')
   return row as unknown as Profile
@@ -28,11 +29,16 @@ export function hasRole(role: Role | null, allowed: readonly Role[]): boolean {
 }
 
 export const roleLabels: Record<Role, string> = {
-  comprador: 'Comprador', fundacion: 'Fundación', tienda: 'Tienda',
+  comprador: 'Visitante', donante: 'Donante', fundacion: 'Fundación', tienda: 'Tienda',
 }
 
 // Destinos hash del diseño vigente; no impone estilos ni lógica de negocio.
 export const roleNavigation = {
+  donante: [
+    { id: 'home', label: 'Inicio', path: '/' },
+    { id: 'directory', label: 'Solicitudes', path: '/solicitudes' },
+    { id: 'following', label: 'Mis donaciones', path: '/siguiendo' },
+  ],
   comprador: [
     { id: 'home', label: 'Inicio', path: '/' },
     { id: 'directory', label: 'Solicitudes', path: '/solicitudes' },

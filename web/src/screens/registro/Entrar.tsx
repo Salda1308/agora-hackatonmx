@@ -65,7 +65,7 @@ function FormularioEntrar() {
     <Marco>
       <div>
         <h1 className="page-title">Entrar</h1>
-        <p className="page-lead">Para fundaciones, tiendas y repartidores. Para donar no necesitas cuenta.</p>
+        <p className="page-lead">Para donar, inscribirte a jornadas o gestionar tu organización.</p>
       </div>
       {retorno ? <p className="reg-error" role="alert">{retorno}</p> : null}
       <Card>

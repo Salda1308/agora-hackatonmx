@@ -1,4 +1,4 @@
-import type { ProfileRole } from './roles.ts'
+import type { OrganizationRole } from './roles.ts'
 
 /*
  * Validaciones de la cuenta y de la solicitud de alta (T23). Repiten las reglas
@@ -139,7 +139,7 @@ export const formularioVacio: FormularioAlta = {
 
 /** Argumentos de `public.solicitar_alta`, ya normalizados. */
 export interface SolicitudAltaArgs {
-  p_rol: ProfileRole
+  p_rol: OrganizationRole
   p_nombre_contacto: string
   p_telefono: string
   p_ciudad: string
@@ -150,12 +150,12 @@ export interface SolicitudAltaArgs {
   p_enlace: string | null
 }
 
-export function camposDeRol(rol: ProfileRole): CampoAlta[] {
+export function camposDeRol(rol: OrganizationRole): CampoAlta[] {
   if (rol === 'tienda') return ['orgNombre', 'ciudad', 'rfc', 'nombreContacto', 'telefono', 'enlace']
   return ['orgNombre', 'orgCategoria', 'orgDescripcion', 'enlace', 'ciudad', 'nombreContacto', 'telefono', 'rfc']
 }
 
-export function validarSolicitud(rol: ProfileRole, form: FormularioAlta): {
+export function validarSolicitud(rol: OrganizationRole, form: FormularioAlta): {
   errores: Partial<Record<CampoAlta, string>>
   args: SolicitudAltaArgs | null
 } {

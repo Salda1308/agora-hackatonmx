@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { MiSolicitudAlta } from '../../auth/alta-api'
 import { registroPaths } from '../../auth/registro-routes'
 import { roleLabels, roleNavigation } from '../../auth/roles'
-import type { ProfileRole } from '../../auth/roles'
+import type { OrganizationRole } from '../../auth/roles'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -20,12 +20,12 @@ export function MiRegistro() {
 
 function Contenido() {
   const { status, user, role, retry } = useSession()
-  const sinPerfil = status === 'ready' && user && role === 'comprador'
+  const sinPerfil = status === 'ready' && user && (role === 'comprador' || role === 'donante')
   const lectura = useMiSolicitud(sinPerfil ? user.id : null)
   // Tras la aprobación: recargar el perfil y, si ya existe, ir al panel del rol.
   const [pidioPanel, setPidioPanel] = useState(false)
   useEffect(() => {
-    if (pidioPanel && status === 'ready' && role && role !== 'comprador') window.location.hash = `#${roleNavigation[role][0].path}`
+    if (pidioPanel && status === 'ready' && role && role !== 'comprador' && role !== 'donante') window.location.hash = `#${roleNavigation[role][0].path}`
   }, [pidioPanel, status, role])
   const entrarAlPanel = () => {
     setPidioPanel(true)
@@ -34,7 +34,7 @@ function Contenido() {
 
   if (status === 'loading') return <Marco><CocoLoading title={pidioPanel ? 'Activando tu acceso…' : 'Cargando sesión…'} size={88} /></Marco>
   if (!user) return <Bienvenida />
-  if (role && role !== 'comprador') return <ConAcceso rol={role} />
+  if (role && role !== 'comprador' && role !== 'donante') return <ConAcceso rol={role} />
   if (lectura.carga === 'cargando') return <Marco><CocoLoading title="Buscando tu solicitud…" size={88} /></Marco>
   if (lectura.carga === 'error') {
     return (
@@ -48,7 +48,7 @@ function Contenido() {
   return <EstadoSolicitud solicitud={lectura.solicitud} onEntrar={entrarAlPanel} sinPerfil={pidioPanel} />
 }
 
-const opciones: ReadonlyArray<{ rol: ProfileRole; titulo: string; texto: string }> = [
+const opciones: ReadonlyArray<{ rol: OrganizationRole; titulo: string; texto: string }> = [
   { rol: 'fundacion', titulo: 'Fundación', texto: 'Albergue, asilo, refugio o colectivo que pide insumos para su gente.' },
   { rol: 'tienda', titulo: 'Tienda', texto: 'Negocio que recibe pedidos pagados y los prepara para recoger.' },
 ]
@@ -64,12 +64,12 @@ function Bienvenida() {
         <Button size="lg" block href={registroPaths.crearCuenta}>Crear cuenta</Button>
         <Button variant="outline" size="lg" block href={registroPaths.entrar}>Ya tengo cuenta, entrar</Button>
       </div>
-      <div className="reg-links"><a href={paths.home}>Solo quiero donar, no necesito cuenta</a></div>
+      <div className="reg-links"><a href={paths.home}>Explorar solicitudes</a></div>
     </Marco>
   )
 }
 
-function ConAcceso({ rol }: { rol: ProfileRole }) {
+function ConAcceso({ rol }: { rol: OrganizationRole }) {
   return (
     <Marco>
       <EmptyState pose="pulgar-arriba" title={`Tu cuenta es de ${roleLabels[rol].toLowerCase()}`}
@@ -98,7 +98,7 @@ export function ElegirRol() {
         <li>
           <Card href={paths.home} className="reg-role">
             <span className="reg-role__title">Solo quiero donar</span>
-            <span className="reg-role__text">No necesitas cuenta. Elige una solicitud y paga desde tu banco.</span>
+            <span className="reg-role__text">Tu cuenta confirmada permite donar y consultar tus comprobantes.</span>
           </Card>
         </li>
       </ul>
