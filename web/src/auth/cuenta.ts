@@ -48,12 +48,20 @@ export function createCuentaApi(client: CuentaClient | null) {
     return client
   }
   return {
+    async recuperar(email: string, redirectTo: string, captchaToken: string) {
+      const { error } = await cliente().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo, captchaToken })
+      if (error && !['user_not_found','email_not_found'].includes(error.code ?? '')) throw new Error(esLimite(error) ? demasiados : 'No se pudo solicitar el enlace. Reintenta.')
+    },
+    async cambiarContrasena(password: string) {
+      const { error } = await cliente().auth.updateUser({password})
+      if(error) throw new Error(error.code === 'weak_password' ? 'Usa una contraseña más segura.' : 'El enlace no es válido o venció. Solicita uno nuevo.')
+    },
     /** Devuelve `confirmar: true` si hay que revisar el correo antes de entrar. */
-    async crearCuenta(email: string, password: string, redirectTo?: string): Promise<{ confirmar: boolean }> {
+    async crearCuenta(email: string, password: string, redirectTo?: string, captchaToken?: string): Promise<{ confirmar: boolean }> {
       const { data, error } = await cliente().auth.signUp({
         email: email.trim().toLowerCase(),
         password,
-        options: redirectTo ? { emailRedirectTo: redirectTo } : undefined,
+        options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), ...(captchaToken ? { captchaToken } : {}) },
       })
       if (error) {
         const mensaje = mensajeRegistro(error)
@@ -62,11 +70,11 @@ export function createCuentaApi(client: CuentaClient | null) {
       }
       return { confirmar: !data.session }
     },
-    async reenviarConfirmacion(email: string, redirectTo?: string) {
+    async reenviarConfirmacion(email: string, redirectTo?: string, captchaToken?: string) {
       const { error } = await cliente().auth.resend({
         type: 'signup',
         email: email.trim().toLowerCase(),
-        options: redirectTo ? { emailRedirectTo: redirectTo } : undefined,
+        options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), ...(captchaToken ? { captchaToken } : {}) },
       })
       if (error) throw new Error(esLimite(error) ? demasiados : esRed(error) ? sinConexion : 'No pudimos reenviar el correo. Vuelve a intentar.')
     },

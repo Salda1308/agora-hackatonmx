@@ -1,3 +1,4 @@
+import { Captcha } from '../../auth/Captcha'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validarContrasena, validarCorreo } from '../../auth/alta-validacion'
@@ -22,6 +23,8 @@ export function CrearCuenta() {
 function FormularioCrear() {
   const { user, status } = useSession()
   const [correo, setCorreo] = useState('')
+  const [captcha,setCaptcha]=useState('')
+  const [captchaRevision,setCaptchaRevision]=useState(0)
   const [contrasena, setContrasena] = useState('')
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
   const [fallo, setFallo] = useState<string | null>(null)
@@ -49,15 +52,17 @@ function FormularioCrear() {
     setErrores(siguientes)
     setFallo(null)
     if (siguientes.correo || siguientes.contrasena) return
+    if(!captcha){setFallo('Completa la verificación antiabuso.');return}
     enCurso.current = true
     setEnviando(true)
     try {
-      const { confirmar } = await cuenta.crearCuenta(correo, contrasena, urlDeRegreso(window.location))
+      const { confirmar } = await cuenta.crearCuenta(correo, contrasena, urlDeRegreso(window.location), captcha)
       if (confirmar) setEnviadoA(correo.trim().toLowerCase())
       else window.location.hash = registroPaths.registro
     } catch (err) {
       setFallo(err instanceof Error ? err.message : 'No pudimos crear la cuenta. Vuelve a intentar.')
     } finally {
+      setCaptcha('');setCaptchaRevision(n=>n+1)
       enCurso.current = false
       setEnviando(false)
     }
@@ -78,7 +83,8 @@ function FormularioCrear() {
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena}
             autoComplete="new-password" conMedidor />
           <LegalLinks className="reg-muted" lead="Al crear tu cuenta, lees y aceptas el" />
-          <Button type="submit" size="lg" block disabled={enviando}>
+          <Captcha key={captchaRevision} onToken={setCaptcha}/>
+          <Button type="submit" size="lg" block disabled={enviando || !captcha}>
             {enviando ? 'Creando…' : 'Crear cuenta'}
           </Button>
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
@@ -90,6 +96,8 @@ function FormularioCrear() {
 }
 
 function RevisaTuCorreo({ correo }: { correo: string }) {
+  const [captcha,setCaptcha]=useState('')
+  const [captchaRevision,setCaptchaRevision]=useState(0)
   const [espera, setEspera] = useState(ESPERA_REENVIO_S)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -104,13 +112,13 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
     setEnviando(true)
     setAviso(null)
     try {
-      await cuenta.reenviarConfirmacion(correo, urlDeRegreso(window.location))
+      await cuenta.reenviarConfirmacion(correo, urlDeRegreso(window.location), captcha)
       setAviso({ tipo: 'ok', texto: 'Listo. Si el correo es válido, te llegará otro enlace.' })
       setEspera(ESPERA_REENVIO_S)
     } catch (err) {
       setAviso({ tipo: 'error', texto: err instanceof Error ? err.message : 'No pudimos reenviar el correo.' })
     } finally {
-      setEnviando(false)
+      setEnviando(false);setCaptcha('');setCaptchaRevision(n=>n+1)
     }
   }
 
@@ -129,7 +137,8 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
       </div>
       <div className="reg-stack">
         <Button variant="ink" size="lg" block href={registroPaths.entrar}>Ya confirmé, entrar</Button>
-        <Button variant="outline" block disabled={enviando || espera > 0} onClick={() => void reenviar()}>
+        <Captcha key={captchaRevision} onToken={setCaptcha}/>
+        <Button variant="outline" block disabled={enviando || espera > 0 || !captcha} onClick={() => void reenviar()}>
           {espera > 0 ? `Reenviar correo en ${espera} s` : enviando ? 'Reenviando…' : 'Reenviar correo'}
         </Button>
         {aviso ? <p className={aviso.tipo === 'error' ? 'reg-error' : 'reg-muted'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>{aviso.texto}</p> : null}

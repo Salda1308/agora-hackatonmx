@@ -79,6 +79,8 @@ function App() {
         </Suspense>
       )
       break
+    case 'recuperar':
+    case 'restablecer':
     case 'entrar':
     case 'crear-cuenta':
     case 'registro':

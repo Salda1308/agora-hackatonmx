@@ -4,6 +4,8 @@ import type { OrganizationRole } from './roles.ts'
 
 export type RegistroRoute =
   | { name: 'entrar' }
+  | { name: 'recuperar' }
+  | { name: 'restablecer' }
   | { name: 'crear-cuenta' }
   | { name: 'registro' }
   | { name: 'registro-rol'; rol: OrganizationRole }
@@ -17,6 +19,8 @@ export const registroPaths = {
 }
 
 export function parseRegistroPath(path: string): RegistroRoute | null {
+  if (path === '/recuperar') return { name: 'recuperar' }
+  if (path === '/restablecer') return { name: 'restablecer' }
   if (path === '/entrar') return { name: 'entrar' }
   if (path === '/crear-cuenta') return { name: 'crear-cuenta' }
   if (path === '/registro') return { name: 'registro' }

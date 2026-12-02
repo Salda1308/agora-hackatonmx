@@ -1,3 +1,4 @@
+import { Captcha } from '../../auth/Captcha'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validarCorreo } from '../../auth/alta-validacion'
@@ -17,6 +18,8 @@ export function Entrar() {
 function FormularioEntrar() {
   const { user, role, status, signIn, signOut } = useSession()
   const [correo, setCorreo] = useState('')
+  const [captcha,setCaptcha]=useState('')
+  const [captchaRevision,setCaptchaRevision]=useState(0)
   const [contrasena, setContrasena] = useState('')
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
   const [fallo, setFallo] = useState<string | null>(null)
@@ -47,14 +50,16 @@ function FormularioEntrar() {
     setErrores(siguientes)
     setFallo(null)
     if (siguientes.correo || siguientes.contrasena) return
+    if(!captcha){setFallo('Completa la verificación antiabuso.');return}
     enCurso.current = true
     setEnviando(true)
     try {
-      const perfil = await signIn(correo, contrasena)
+      const perfil = await signIn(correo, contrasena, captcha)
       window.location.hash = perfil ? `#${roleNavigation[perfil.rol][0].path}` : registroPaths.registro
     } catch (err) {
       setFallo(err instanceof Error ? err.message : 'No pudimos entrar. Vuelve a intentar.')
     } finally {
+      setCaptcha('');setCaptchaRevision(n=>n+1)
       enCurso.current = false
       setEnviando(false)
     }
@@ -75,10 +80,12 @@ function FormularioEntrar() {
               onChange={(e) => setCorreo(e.target.value)} maxLength={254} required />}
           </Campo>
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena} autoComplete="current-password" />
-          <Button type="submit" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
+          <Captcha key={captchaRevision} onToken={setCaptcha}/>
+          <Button type="submit" size="lg" block disabled={enviando || !captcha}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
         </form>
       </Card>
+      <a href="#/recuperar">Olvidé mi contraseña</a>
       <EnlacesCuenta actual="entrar" />
     </Marco>
   )

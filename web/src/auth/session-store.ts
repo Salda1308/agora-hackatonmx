@@ -129,14 +129,14 @@ export function createSessionStore(client: SessionClient | null, demoEnabled = f
       }
     },
     /** Inicio de sesión con correo y contraseña reales (T23). Devuelve el perfil resuelto. */
-    async signIn(email: string, password: string): Promise<Profile | null> {
+    async signIn(email: string, password: string, captchaToken?: string): Promise<Profile | null> {
       if (!client) throw new Error('El acceso no está disponible por ahora.')
       if (changingAccount) throw new Error('Ya hay un cambio de sesión en curso.')
       changingAccount = true
       const operationRevision = ++revision
       publish({ ...loadingState, session: state.session })
       try {
-        const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+        const { data, error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password, ...(captchaToken ? { options: { captchaToken } } : {}) })
         if (error) {
           // Un intento fallido no cambia la cuenta: restaurar la sesión vigente.
           const message = mensajeEntrada(error)

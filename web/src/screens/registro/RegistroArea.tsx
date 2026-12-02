@@ -1,3 +1,4 @@
+import { Recuperar } from './Recuperar'
 import type { RegistroRoute } from '../../auth/registro-routes'
 import { errorDeRetorno } from '../../auth/registro-routes'
 import { CocoLoading } from '../../components/ui/CocoLoading'
@@ -14,6 +15,9 @@ import './registro.css'
  */
 export default function RegistroArea({ route }: { route: RegistroRoute }) {
   switch (route.name) {
+    case 'recuperar':
+    case 'restablecer':
+      return <Recuperar restablecer={route.name==='restablecer'} />
     case 'entrar':
       return <Entrar />
     case 'crear-cuenta':
