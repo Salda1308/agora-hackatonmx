@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 export interface AltaPendiente {
   id: string
-  rol: 'fundacion' | 'tienda' | 'repartidor'
+  rol: 'fundacion' | 'tienda'
   org_nombre: string | null
   org_categoria: string | null
   nombre_contacto: string
@@ -20,6 +20,8 @@ export interface AltaPendiente {
   creada_en: string
   rechazos_previos: number
 }
+
+export interface ContactoAlta { nombre_contacto: string; telefono: string; ciudad: string; rfc: string | null; correo: string }
 
 export interface ComentarioReportado {
   id: string
@@ -86,6 +88,7 @@ export function createModeracionApi(client: ModeracionClient) {
   }
 
   return {
+    contacto: (id: string) => llamar<ContactoAlta>('moderacion_contacto', { p_id: id }),
     pendientes: async () => (await llamar<AltaPendiente[] | null>('moderacion_pendientes')) ?? [],
     aprobar: (id: string) => llamar<null>('moderacion_aprobar', { p_id: id }),
     rechazar: (id: string, motivo: string) =>
