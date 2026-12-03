@@ -46,6 +46,9 @@ insert into public.pedido_articulos (pedido_id, solicitud_articulo_id, unidades)
   ('ea500000-0000-0000-0000-000000000001', 'ea400000-0000-0000-0000-000000000001', 2),
   ('ea500000-0000-0000-0000-000000000002', 'ea400000-0000-0000-0000-000000000001', 1);
 
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada.
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id = 'ea300000-0000-0000-0000-000000000001';
 update public.pedidos set estado = 'listo'
 where id in ('ea500000-0000-0000-0000-000000000001', 'ea500000-0000-0000-0000-000000000002');
 

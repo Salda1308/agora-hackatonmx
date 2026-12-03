@@ -61,6 +61,9 @@ insert into public.tareas (pedido_id, repartidor_id, estado)
 select 'e9500000-0000-0000-0000-000000000005', 'e9000000-0000-0000-0000-0000000000b3', 'entregada'
 from generate_series(1, 3);
 
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada.
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id = 'e9300000-0000-0000-0000-000000000001';
 update public.pedidos set estado = 'listo'
 where id in ('e9500000-0000-0000-0000-000000000001', 'e9500000-0000-0000-0000-000000000002',
              'e9500000-0000-0000-0000-000000000003');

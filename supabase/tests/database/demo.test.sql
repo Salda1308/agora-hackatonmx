@@ -23,6 +23,11 @@ insert into public.organizaciones (id, tipo, nombre, slug) values
 insert into public.solicitudes (id, organizacion_id, tienda_id, titulo) values
   ('f3000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000001',
    'f2000000-0000-0000-0000-000000000002', 'Borrador privado');
+-- Un borrador aparte que se queda en borrador: sirve para comprobar abajo que un
+-- comprador no ve borradores. f3…01 se cierra más adelante (lleva un pedido listo).
+insert into public.solicitudes (id, organizacion_id, tienda_id, titulo, estado) values
+  ('f3000000-0000-0000-0000-000000000009', 'f2000000-0000-0000-0000-000000000001',
+   'f2000000-0000-0000-0000-000000000002', 'Borrador que no se ve', 'borrador');
 insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('f4000000-0000-0000-0000-000000000001', 'f3000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002'),
   ('f4000000-0000-0000-0000-000000000002', 'f3000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000003');
@@ -36,6 +41,9 @@ insert into public.solicitud_articulos (id, solicitud_id, articulo_id, cantidad,
    'f6000000-0000-0000-0000-000000000001', 1, 1);
 insert into public.pedido_articulos (pedido_id, solicitud_articulo_id, unidades) values
   ('f4000000-0000-0000-0000-000000000001', 'f6100000-0000-0000-0000-000000000001', 1);
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada (meta cumplida).
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'meta'
+where id = 'f3000000-0000-0000-0000-000000000001';
 
 -- Visitante y comprador autenticado.
 set local role anon;
@@ -50,7 +58,7 @@ select set_config('request.jwt.claims',
   '{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated","user_metadata":{"rol":"fundacion"}}', true);
 select is((select count(*)::int from public.perfiles), 0, 'comprador no ve perfiles ajenos');
 select is((select privado.mi_rol()::text), null::text, 'metadata no otorga rol de fundación');
-select is((select count(*)::int from public.solicitudes where id = 'f3000000-0000-0000-0000-000000000001'),
+select is((select count(*)::int from public.solicitudes where id = 'f3000000-0000-0000-0000-000000000009'),
   0, 'comprador no ve borradores');
 select is((select count(*)::int from public.pedidos), 0, 'comprador no ve pedidos privados');
 select is((select count(*)::int from public.tareas), 0, 'comprador no ve tareas');

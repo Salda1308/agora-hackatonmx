@@ -38,6 +38,12 @@ export function NuevaSolicitud({ organizacionId, onClose, onPublicada }: {
   const [cantidades, setCantidades] = useState<Record<string, number>>({})
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
+  // Fecha límite (AGO-76): la fundación la fija al publicar; máximo 20 días. Por defecto,
+  // el tope de 20 días; el input no deja elegir antes de mañana ni después del tope.
+  // useState lazy para leer el "ahora" una sola vez, fuera del render (como Cuenta.tsx).
+  const [mananaISO] = useState(() => new Date(Date.now() + 86400000).toLocaleDateString('en-CA'))
+  const [topeISO] = useState(() => new Date(Date.now() + 20 * 86400000).toLocaleDateString('en-CA'))
+  const [fechaLimite, setFechaLimite] = useState(topeISO)
   const [imagen, setImagen] = useState<File | null>(null)
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const vistaPrevia = useMemo(() => (imagen ? URL.createObjectURL(imagen) : null), [imagen])
@@ -124,6 +130,7 @@ export function NuevaSolicitud({ organizacionId, onClose, onPublicada }: {
         descripcion: descripcion.trim(),
         articulos: elegidos.map((a) => ({ articulo_id: a.id, cantidad: cantidades[a.id] })),
         imagen,
+        fechaLimite,
       })
       setPublicadaId(id)
       onPublicada()
@@ -296,6 +303,21 @@ export function NuevaSolicitud({ organizacionId, onClose, onPublicada }: {
                 rows={3}
                 maxLength={1000}
                 onChange={(e) => setDescripcion(e.target.value)}
+              />
+            </Field>
+            <Field
+              id="fund-fecha-limite"
+              label="Fecha límite"
+              hint="Hasta cuándo recibe donaciones. Máximo 20 días. Al vencer, la tienda prepara solo lo pagado."
+            >
+              <input
+                {...describe('fund-fecha-limite', 'ayuda')}
+                type="date"
+                value={fechaLimite}
+                min={mananaISO}
+                max={topeISO}
+                required
+                onChange={(e) => setFechaLimite(e.target.value)}
               />
             </Field>
             <Field

@@ -30,14 +30,16 @@ insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos, a
   ('06300000-0000-0000-0000-000000000005', '06200000-0000-0000-0000-000000000003', 'De suspendida', 50, true);
 
 -- Borradores (las altas con id fijo las hace el fixture; el cliente no escribe id).
-insert into public.solicitudes (id, organizacion_id, tienda_id, titulo) values
+-- AGO-76: fecha límite válida en los borradores que luego se publican, para que el
+-- trigger de fecha límite no enmascare la validación bajo prueba.
+insert into public.solicitudes (id, organizacion_id, tienda_id, titulo, fecha_limite) values
   ('06400000-0000-0000-0000-00000000000c', '06100000-0000-0000-0000-00000000000c',
-   '06200000-0000-0000-0000-000000000001', 'Borrador');
+   '06200000-0000-0000-0000-000000000001', 'Borrador', current_date + 10);
 insert into public.solicitud_articulos (solicitud_id, articulo_id, cantidad) values
   ('06400000-0000-0000-0000-00000000000c', '06300000-0000-0000-0000-000000000001', 1);
-insert into public.solicitudes (id, organizacion_id, tienda_id, titulo) values
+insert into public.solicitudes (id, organizacion_id, tienda_id, titulo, fecha_limite) values
   ('06400000-0000-0000-0000-00000000000a', '06100000-0000-0000-0000-00000000000a',
-   '06200000-0000-0000-0000-000000000001', 'Borrador con leche');
+   '06200000-0000-0000-0000-000000000001', 'Borrador con leche', current_date + 10);
 insert into public.solicitud_articulos (solicitud_id, articulo_id, cantidad) values
   ('06400000-0000-0000-0000-00000000000a', '06300000-0000-0000-0000-000000000002', 3);
 
@@ -86,7 +88,7 @@ select lives_ok(
     '06200000-0000-0000-0000-000000000001', '  Pañales y leche  ',
     '[{"articulo_id":"06300000-0000-0000-0000-000000000001","cantidad":10},
       {"articulo_id":"06300000-0000-0000-0000-000000000002","cantidad":4}]',
-    'Para noviembre')::text, true)$$,
+    'Para noviembre', null, (current_date + 15))::text, true)$$,
   'una fundación verificada publica desde el catálogo');
 
 select is(
