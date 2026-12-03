@@ -1,5 +1,16 @@
 # Moderación (equipo, con service_role)
 
+## Nada se borra, se inhabilita (AGO-76 bloque B)
+
+Para poder auditar (decisión AGO-25 D10), las cuentas de fundación y tienda no borran lo que debe conservarse. La migración `20261115030000_inhabilitar_no_borrar.sql` cerró el borrado de `publicaciones`, `publicacion_medios` y `jornadas` para `authenticated`; `pagos`, `pedidos`, `acciones_moderacion`, `entregas` e `inscripciones_jornada` nunca tuvieron permiso de borrado para el cliente. Un intento de borrado desde la app falla con `42501`.
+
+En vez de borrar:
+- Publicación: moderación la retira con `update public.publicaciones set retirada = true` (deja de verse; se conserva con sus reportes). El cliente no escribe `retirada`.
+- Jornada: moderación la cancela o retira (service_role), conservando las inscripciones de los voluntarios.
+- Solicitud: se cierra (`meta`/`vencimiento`) o se cancela (`cancelada`), nunca se borra (AGO-76 bloque A).
+
+El único borrado real por consola es el retiro único de datos demo (AGO-43) y la cancelación ARCO (sección de más abajo), ambos deliberados y registrados en `acciones_moderacion`.
+
 Sin panel en el fin de semana. Moderación verifica a una fundación o tienda solo al darla de alta y puede suspenderla. Ningún cliente (`anon`, `authenticated`) puede escribir `verificada`, `verificada_en` ni `suspendida`: no tienen GRANT de esas columnas.
 
 Correr en el SQL Editor del proyecto o con `psql` como `postgres` (o un backend con la llave service_role). Registrar cada acción en `acciones_moderacion`.

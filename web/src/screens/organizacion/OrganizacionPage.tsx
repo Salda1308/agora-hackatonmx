@@ -114,7 +114,9 @@ function Page({ slug, organizationId, own = false }: { slug?: string; organizati
       if (media.length) { const result = await client.from('publicacion_medios').insert(media); if (result.error) throw new Error('No pudimos guardar los medios.') }
       form.reset(); setComposing(false); setNotice('Tu actualización ya está publicada.'); refresh(n => n + 1)
     } catch (failure) {
-      if (postId) await client.from('publicaciones').delete().eq('id', postId)
+      // AGO-76 (bloque B): una publicación no se borra ni la retira el cliente (eso es de
+      // moderación). Si la creación falló tras insertarse, se limpia solo la imagen subida;
+      // la publicación a medias la retira moderación si hace falta.
       if (imagePath) await client.storage.from('publicaciones').remove([imagePath])
       setNotice(failure instanceof Error ? failure.message : 'No pudimos publicar.')
     } finally { setBusy(false) }
