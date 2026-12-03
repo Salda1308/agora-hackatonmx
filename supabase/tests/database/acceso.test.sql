@@ -52,6 +52,9 @@ insert into public.pedidos (id, solicitud_id, tienda_id) values
 -- T08: marcar listo exige unidades pagadas en el pedido.
 insert into public.pedido_articulos (pedido_id, solicitud_articulo_id, unidades) values
   ('70000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 1);
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada.
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id = '40000000-0000-0000-0000-000000000001';
 
 insert into public.jornadas (id, organizacion_id, titulo, inicia_en, termina_en, cupos) values
   ('80000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-00000000000a',
