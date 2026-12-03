@@ -2,6 +2,19 @@
 
 La vía normal es `#/moderacion`. El equipo de Ágora revisa altas de fundaciones y tiendas, consulta el contacto de cada solicitud cuando hace falta y bloquea o desbloquea cuentas. Los criterios están en [VERIFICACION-ALTAS.md](VERIFICACION-ALTAS.md).
 
+## Nada se borra, se inhabilita (AGO-76 bloque B)
+
+Para poder auditar (decisión AGO-25 D10), las cuentas de fundación y tienda no borran lo que debe conservarse. La migración `20261115030000_inhabilitar_no_borrar.sql` cerró el borrado de `publicaciones`, `publicacion_medios` y `jornadas` para `authenticated`; `pagos`, `pedidos`, `acciones_moderacion` e `inscripciones_jornada` nunca tuvieron permiso de borrado para el cliente. Un intento de borrado desde la app falla con `42501`.
+
+En vez de borrar:
+- Publicación: moderación la retira con `update public.publicaciones set retirada = true` (deja de verse; se conserva con sus reportes). El cliente no escribe `retirada`.
+- Jornada: moderación la cancela o retira (service_role), conservando las inscripciones de los voluntarios.
+- Solicitud: se cierra (`meta`/`vencimiento`) o se cancela (`cancelada`), nunca se borra (AGO-76 bloque A).
+
+El retiro único de datos demo (AGO-43) se ejecuta por administración con registro. La baja de cuenta y ARCO siguen la inhabilitación de P1, sin borrar cuentas ni historial. Toda acción nueva necesita un actor moderador identificable.
+
+El panel y la exigencia de MFA de P1 se conservan. El cliente no escribe directamente verificada, verificada_en ni suspendida.
+
 ## Requisitos del equipo
 
 1. Una o dos personas del equipo con cuentas confirmadas. Una fundación no revisa altas.

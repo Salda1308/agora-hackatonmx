@@ -92,16 +92,18 @@ test('rechaza antes de tocar el servidor: sin texto, sin consentimiento, video i
   }
 })
 
-test('si falla la subida de la segunda imagen se borra la publicación y la imagen ya subida', async () => {
+test('si falla la subida de la segunda imagen se conserva la publicación y se limpia la imagen ya subida', async () => {
   const { client, llamadas } = simulado({ subida: 2 })
   await assert.rejects(publicarNovedad(client, { ...base, imagenes: [foto('1.jpg'), foto('2.jpg')] }, limpiar), /No pudimos subir la imagen/)
-  assert.deepEqual(llamadas.slice(-2), ['delete publicaciones id=p1', 'remove publicaciones org/img1.jpg'])
+  assert.equal(llamadas.at(-1), 'remove publicaciones org/img1.jpg')
+  assert.ok(llamadas.every((l) => !l.startsWith('delete ')))
 })
 
-test('si fallan los medios se limpia todo; si falla la publicación no hay nada que limpiar', async () => {
+test('si fallan los medios se limpian los archivos sin borrar la publicación; si falla la publicación no hay nada que limpiar', async () => {
   const a = simulado({ medios: true })
   await assert.rejects(publicarNovedad(a.client, { ...base, imagenes: [foto()] }, limpiar), /No pudimos guardar los medios/)
-  assert.deepEqual(a.llamadas.slice(-2), ['delete publicaciones id=p1', 'remove publicaciones org/img1.jpg'])
+  assert.equal(a.llamadas.at(-1), 'remove publicaciones org/img1.jpg')
+  assert.ok(a.llamadas.every((l) => !l.startsWith('delete ')))
   const b = simulado({ insertPost: true })
   await assert.rejects(publicarNovedad(b.client, base, limpiar), /No pudimos publicar/)
   assert.equal(b.llamadas.length, 1)

@@ -53,7 +53,7 @@ export async function publicarNovedad(client: SupabaseClient, entrada: NovedadPa
       if (guardado.error) throw new Error('No pudimos guardar los medios.')
     }
   } catch (failure) {
-    if (postId) await client.from('publicaciones').delete().eq('id', postId)
+    // AGO-76: conservar la publicación para auditoría; moderación puede retirarla.
     if (rutas.length) await client.storage.from('publicaciones').remove(rutas)
     throw failure instanceof Error ? failure : new Error('No pudimos publicar.')
   }
