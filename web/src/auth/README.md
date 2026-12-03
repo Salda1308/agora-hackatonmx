@@ -12,4 +12,6 @@ El enlace de recuperación devuelve una sesión temporal de Auth y abre el formu
 
 El estado de sesión se limpia durante un cambio de cuenta. Los intentos de cobro en el navegador se separan por cuenta; el historial de donaciones se consulta en servidor con la sesión titular. Los bloqueos se aplican en base incluso si el navegador conserva un JWT anterior.
 
+Mi cuenta ofrece baja lógica con dos pasos: abrir la sección y escribir `ELIMINAR`. La base impide operar con un JWT anterior a la baja. Cuentas del equipo y cuentas demo se gestionan fuera de ese flujo. Una organización con operaciones abiertas debe terminarlas o escribir al canal ARCO.
+
 Procedimientos, configuración de retorno y límites de la verificación local: [MODERACION.md](../../../supabase/MODERACION.md).

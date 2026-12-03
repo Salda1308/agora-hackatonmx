@@ -141,6 +141,8 @@ Donar e inscribirse exige una cuenta con correo confirmado. La fundación recoge
 
 El equipo de Ágora revisa altas en `#/moderacion`, con TOTP obligatorio y `aal2` verificado en la base. Hay como máximo dos moderadores en una tabla privada; no son un rol del perfil. Cada consulta de contacto y acción queda registrada. Bloquear una cuenta detiene también la actividad con sesiones previas.
 
+Mi cuenta permite solicitar la baja lógica con confirmación en dos pasos. Se inhabilita el acceso y se ocultan o desvinculan datos de contacto, mientras los pagos y pedidos se conservan. Una organización con operaciones abiertas debe resolverlas antes o acudir al canal ARCO.
+
 Antes de ejecutar los formularios de Auth, configurar hCaptcha: `VITE_CAPTCHA_SITE_KEY` pública en web y el secreto únicamente en Auth o en el proceso local. Sin configuración los formularios quedan cerrados. Recuperación de contraseña en `#/recuperar`. Los atajos de acceso demo deben permanecer desactivados con captcha; se pueden probar las cuentas ficticias locales desde el formulario normal.
 
 Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Estas instrucciones no significan que las migraciones o la configuración se hayan aplicado al alojado.

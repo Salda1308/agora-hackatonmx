@@ -22,6 +22,7 @@ import { useMiSolicitud } from '../registro/datos'
 import { cargarCatalogo, cargarMiTienda, cargarPedidos } from '../tienda/api'
 import type { Articulo, MiTienda, Pedido } from '../tienda/api'
 import { atajosCuenta, vistaCuenta } from './vista'
+import { BajaCuenta } from './BajaCuenta'
 import type { VistaCuenta } from './vista'
 import './cuenta.css'
 
@@ -57,7 +58,7 @@ export default function Cuenta() {
         {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} email={user.email ?? null} /> : null}
         {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}
         {vista === 'tienda' && organizationId ? <Tienda tiendaId={organizationId} /> : null}
-        {user ? <><p className="cta-muted">Identificador de cuenta: <code>{user.id}</code></p><Button variant="ghost" href="#/moderacion">Área del equipo de Ágora</Button><Salir /></> : null}
+        {user ? <><p className="cta-muted">Identificador de cuenta: <code>{user.id}</code></p><Button variant="ghost" href="#/moderacion">Área del equipo de Ágora</Button><BajaCuenta /><Salir /></> : null}
       </div>
     </main>
   )

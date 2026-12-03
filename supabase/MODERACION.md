@@ -43,7 +43,7 @@ La moderación de comentarios heredada de AGO-35 queda fuera del núcleo: sus RP
 
 Usar el UUID de la cuenta y un motivo. La persona puede consultar su identificador en Mi cuenta para una atención de soporte. El bloqueo agrega su registro y fija `auth.users.banned_until`; corta el acceso futuro de Auth. Las políticas, funciones y disparadores consultan el estado de cuenta para cortar actividad con sesiones ya emitidas: donar, inscribirse, publicar y operar el catálogo o los pedidos. No revierte pagos confirmados ni borra datos.
 
-No se puede bloquear o desbloquear otra cuenta del equipo. Desbloquear una cuenta ordinaria retira el bloqueo y limpia su prohibición de acceso. En este paquete no existe una baja personal adicional que el desbloqueo pueda revertir.
+No se puede bloquear o desbloquear otra cuenta del equipo. Desbloquear una cuenta ordinaria retira el bloqueo y limpia su prohibición de acceso. Una baja propia queda separada en `cuentas_baja` y no se revierte con `moderacion_desbloquear`.
 
 ## Contactos de jornadas
 
@@ -67,7 +67,7 @@ Antes de aplicar el retiro, el usuario debe respaldar y vaciar el bucket de foto
 
 Aplicar en orden las migraciones pendientes, incluida la heredada `20261123120000_panel_moderacion.sql` y las nuevas de `20261202`. Nunca reescribir las migraciones ya aplicadas. Coordinar la actualización del endpoint `crear-cobro` y el build de web con esas migraciones: desde ese momento las donaciones nuevas exigen una cuenta confirmada y se guardan con `donante_id`. Los pagos anteriores quedan sin titular; no se reconstruye esa relación por suposición.
 
-Las contraseñas se recuperan desde `#/recuperar`. Para solicitar una baja, usar el canal ARCO publicado en el aviso de privacidad. La baja propia opcional no se implementó en este paquete; no ejecutar borrados de `auth.users`, pagos ni pedidos para atenderla. El tratamiento y los plazos de ARCO siguen pendientes de validación legal.
+Las contraseñas se recuperan desde `#/recuperar`. La persona puede iniciar la baja lógica desde Mi cuenta y confirmarla escribiendo `ELIMINAR`. La función `dar_de_baja_mi_cuenta` registra fecha y motivo, inhabilita Auth, oculta nombre y comentarios, desvincula datos de contacto en solicitudes de alta e inscripciones, y rechaza inscripciones futuras. Conserva pagos y pedidos. Si una fundación o tienda tiene operaciones abiertas, se impide la baja con un aviso para resolverlas o acudir al canal ARCO. Las cuentas del equipo y las de demostración no se dan de baja desde la app. No ejecutar borrados de `auth.users`, pagos ni pedidos para atenderla. El tratamiento y los plazos de ARCO siguen pendientes de validación legal.
 
 ## Verificación local
 
