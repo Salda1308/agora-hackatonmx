@@ -6,9 +6,10 @@
 
 export const SAMPLE_DATA_NOTICE = 'Datos de ejemplo: organizaciones y montos ficticios.'
 
-export type Category = 'Agua' | 'Higiene' | 'Alimentos' | 'Herramientas' | 'Escolar'
-
-export const CATEGORIES: Category[] = ['Agua', 'Higiene', 'Alimentos', 'Herramientas', 'Escolar']
+// Fuente única de las categorías (AGO-76 bloque D): se definen en lib/category.ts.
+import type { Category } from '../lib/category'
+export type { Category } from '../lib/category'
+export { CATEGORIES, categoryFor } from '../lib/category'
 
 export type RequestItem = {
   name: string
