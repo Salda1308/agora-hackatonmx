@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-export type Category =
-  'Agua' | 'Higiene' | 'Alimentos' | 'Herramientas' | 'Escolar'
-export const CATEGORIES: Category[] = [
-  'Agua',
-  'Higiene',
-  'Alimentos',
-  'Herramientas',
-  'Escolar',
-]
+import { categoryFor } from '../../lib/category'
+import type { Category } from '../../lib/category'
+export type { Category } from '../../lib/category'
+export { CATEGORIES, categoryFor } from '../../lib/category'
 
 export type PublicRequest = {
   id: string
@@ -62,13 +57,6 @@ export function requestTotals(request: Pick<PublicRequest, 'items'>) {
       amountTotal: 0,
     },
   )
-}
-export function categoryFor(names: string): Category {
-  if (/agua|garraf[oó]n/i.test(names)) return 'Agua'
-  if (/pa[ñn]al|jab[oó]n|higiene|toall/i.test(names)) return 'Higiene'
-  if (/pala|guante|herramienta/i.test(names)) return 'Herramientas'
-  if (/cuaderno|escolar|l[aá]piz/i.test(names)) return 'Escolar'
-  return 'Alimentos'
 }
 export function useRequests(id?: string) {
   const [requests, setRequests] = useState<PublicRequest[]>([])
