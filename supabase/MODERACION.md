@@ -15,6 +15,39 @@ El retiro único de datos demo (AGO-43) se ejecuta por administración con regis
 
 El panel y la exigencia de MFA de P1 se conservan. El cliente no escribe directamente verificada, verificada_en ni suspendida.
 
+## Fotos: límites y plazos de conservación (AGO-76 bloque E)
+
+**Límites al subir (MD6, automáticos en servidor).** La migración `20261115040000_limite_fotos.sql` rechaza la 5ª foto de una publicación (`Máximo 4 fotos por publicación`) y la 11ª del día de una organización (`Máximo 10 fotos por organización al día`). Los videos son enlaces incrustados, no cuentan. El tope diario se cuenta por `publicacion_medios.creada_en` desde el inicio del día.
+
+**Revisión del espacio.** El plan gratis de Supabase Storage da 1 GB. Revisar una vez por semana el uso del bucket `publicaciones` desde el panel de Storage o con la API de `service_role`. Si se acerca al límite, adelantar el borrado de los archivos ya vencidos según los plazos de abajo.
+
+**Plazos de borrado del archivo (confirmar con la revisión legal, AGO-45).** La fila de `publicacion_medios` o la imagen de la solicitud se inhabilita primero (deja de servirse) y el archivo se borra después, según el motivo:
+
+| Caso | Cuándo borrar el archivo |
+| --- | --- |
+| Portada de una solicitud ya entregada | 1 semana después de entregado el pedido |
+| Foto retirada por consentimiento o reporte | 30 días después de retirarla |
+| Foto inhabilitada por otro motivo | 12 meses después |
+
+Procedimiento, como `postgres` o `service_role` y registrando en `acciones_moderacion`:
+
+```sql
+-- 1. Ver la ruta del archivo antes de borrarlo (de la solicitud o del medio).
+select id, imagen_ruta from public.solicitudes where id = '<solicitud_id>';
+select id, url from public.publicacion_medios where publicacion_id = '<publicacion_id>' and tipo = 'imagen';
+-- 2. Inhabilitar primero: quitar el enlace (solicitud) o la publicación (retirada).
+update public.solicitudes set imagen_ruta = null where id = '<solicitud_id>';
+-- 3. Borrar el archivo `publicaciones/<ruta>` desde el panel de Storage o con la API de
+--    service_role. No borrar la fila de storage.objects con SQL: deja el archivo huérfano.
+-- 4. Registrar.
+insert into public.acciones_moderacion (actor_id, moderador, accion, objetivo_tabla, objetivo_id, motivo)
+values ('<UUID del moderador registrado>', '<quien>', 'borrar_foto_vencida', 'publicacion_medios', '<id>', 'Plazo cumplido');
+```
+
+Las URLs firmadas ya entregadas caducan en una hora, así que un enlace viejo deja de abrir el archivo aunque siga unos minutos en Storage.
+
+
+
 ## Requisitos del equipo
 
 1. Una o dos personas del equipo con cuentas confirmadas. Una fundación no revisa altas.
