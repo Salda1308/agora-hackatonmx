@@ -39,6 +39,11 @@ try:
     psql = [bindir/'psql', '-X', '-A', '-t', '-h', work, '-p', port, '-U', 'postgres', '-d', 'ago75', '-v', 'ON_ERROR_STOP=1']
     run(psql + ['-f', root/'supabase/tests/local/bootstrap.sql'], 'bootstrap.log')
     migrations = sorted((root/'supabase/migrations').glob('*.sql'))
+    def preparar_storage_local(migration):
+        if migration.stem == '20261202090000_recogida_fundacion':
+            # El bootstrap no tiene API de Storage: simular solo aquí el retiro
+            # externo que debe hacerse antes de aplicar la migración alojada.
+            run(psql + ['-c', "delete from storage.objects where bucket_id='entregas'; delete from storage.buckets where id='entregas';"], 'storage-retirado-local.log')
     if args.upgrade_from_ref:
         names = subprocess.check_output(['git','ls-tree','-r','--name-only',args.upgrade_from_ref,'--','supabase/migrations'],cwd=root,text=True).splitlines()
         for name in names:
@@ -53,6 +58,7 @@ try:
         before = run(psql + ['-c', snapshot], 'antes.log')
         for migration in migrations:
             if str(migration.relative_to(root)) not in names:
+                preparar_storage_local(migration)
                 run(psql + ['-f', migration], migration.stem+'.log')
         after = run(psql + ['-c', snapshot], 'despues.log')
         if before != after:
@@ -60,6 +66,7 @@ try:
         print('Actualización: pagos y pedidos históricos conservados',flush=True)
     else:
         for migration in migrations:
+            preparar_storage_local(migration)
             run(psql + ['-f', migration], migration.stem+'.log')
         run(psql + ['-f', root/'supabase/seed.sql'], 'seed.log')
     total = 0

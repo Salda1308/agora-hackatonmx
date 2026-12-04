@@ -1,13 +1,15 @@
 -- AGO-75 A: la fundación recoge directamente. Migración nueva.
--- Antes de aplicar en el alojado, vaciar el bucket con la API de Storage.
+-- Antes de aplicar, retirar objetos y bucket mediante la API de Storage.
 do $$ begin
   if exists (select 1 from storage.objects where bucket_id = 'entregas') then
     raise exception 'Vacía el bucket entregas con la API de Storage antes de aplicar AGO-75';
   end if;
+  if exists (select 1 from storage.buckets where id = 'entregas') then
+    raise exception 'Retira el bucket entregas con la API de Storage antes de aplicar AGO-75';
+  end if;
 end $$;
 drop policy "T10 repartidor sube la foto de su entrega" on storage.objects;
 drop policy "T10 fotos de entrega para repartidor y receptora" on storage.objects;
-delete from storage.buckets where id = 'entregas';
 drop trigger pedidos_crear_tarea on public.pedidos;
 drop function public.confirmar_recogida(uuid, text);
 drop function public.pedidos_de_mi_tienda();

@@ -63,7 +63,7 @@ URLs locales: puerto 5173, con retornos permitidos para `127.0.0.1` y `localhost
 
 ## Aplicación de migraciones y Storage
 
-Antes de aplicar el retiro, el usuario debe respaldar y vaciar el bucket de fotos de entrega mediante la API de Storage o su panel, con confirmación del retiro de datos de prueba. No borrar filas de `storage.objects` con SQL: dejaría archivos huérfanos. La migración rechaza el bucket no vacío. Después retira el bucket, las tablas de reparto y sus funciones. No borra pagos ni pedidos.
+Antes de aplicar el retiro, respaldar las fotos y borrar tanto los objetos como el bucket `entregas` mediante la API de Storage o su panel. No borrar filas de `storage.objects` ni de `storage.buckets` con SQL: Supabase protege esas tablas y los archivos podrían quedar huérfanos. La migración rechaza un bucket que aún exista; después retira las tablas de reparto y sus funciones. No borra pagos ni pedidos.
 
 Aplicar en orden las migraciones pendientes, incluida la heredada `20261123120000_panel_moderacion.sql` y las nuevas de `20261202`. Nunca reescribir las migraciones ya aplicadas. Coordinar la actualización del endpoint `crear-cobro` y el build de web con esas migraciones: desde ese momento las donaciones nuevas exigen una cuenta confirmada y se guardan con `donante_id`. Los pagos anteriores quedan sin titular; no se reconstruye esa relación por suposición.
 
