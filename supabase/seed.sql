@@ -201,6 +201,12 @@ where pa.solicitud_articulo_id = sa.id and pa.pago_id in
 update public.pagos set estado = 'pagado', pagado_en = now()
 where id in ('f9400000-0000-0000-0000-000000000001', 'f9400000-0000-0000-0000-000000000002')
   and estado = 'creado';
+-- AGO-76 (bloque A): la tienda solo marca "listo" con la solicitud cerrada. Esta solicitud
+-- de ejemplo no cumple la meta (pago parcial), así que se cierra por vencimiento y la tienda
+-- entrega solo lo pagado. Fecha límite en el pasado y cierre explícito, como el cron.
+update public.solicitudes
+set fecha_limite = current_date - 1, estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id = 'f9200000-0000-0000-0000-000000000001' and estado = 'publicada';
 -- Como la tienda al marcar listo: genera el código y la tarea abierta (T09).
 update public.pedidos set estado = 'listo'
 where solicitud_id = 'f9200000-0000-0000-0000-000000000001' and estado = 'preparando';

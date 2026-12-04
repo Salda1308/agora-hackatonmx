@@ -21,19 +21,21 @@ insert into storage.objects (bucket_id, name) values
   ('publicaciones', '25100000-0000-0000-0000-00000000000b/00000000-0000-0000-0000-0000000000b1.jpg');
 
 select has_column('public', 'solicitudes', 'imagen_ruta', 'solicitudes tiene imagen_ruta');
-select ok(not has_function_privilege('anon', 'public.publicar_solicitud(uuid, text, jsonb, text, text)', 'execute'),
+select ok(not has_function_privilege('anon', 'public.publicar_solicitud(uuid, text, jsonb, text, text, date)', 'execute'),
   'anónimo no ejecuta publicar_solicitud');
-select ok(has_function_privilege('authenticated', 'public.publicar_solicitud(uuid, text, jsonb, text, text)', 'execute'),
+select ok(has_function_privilege('authenticated', 'public.publicar_solicitud(uuid, text, jsonb, text, text, date)', 'execute'),
   'authenticated ejecuta publicar_solicitud');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"25000000-0000-0000-0000-0000000000f1","role":"authenticated"}', true);
 
 select lives_ok($$select public.publicar_solicitud('25200000-0000-0000-0000-000000000001', 'Sin imagen',
-  '[{"articulo_id":"25300000-0000-0000-0000-000000000001","cantidad":1}]')$$, 'publica sin imagen (firma previa)');
+  '[{"articulo_id":"25300000-0000-0000-0000-000000000001","cantidad":1}]', null, null,
+  (current_date + 15))$$, 'publica sin imagen (firma previa)');
 select lives_ok($$select public.publicar_solicitud('25200000-0000-0000-0000-000000000001', 'Con imagen',
   '[{"articulo_id":"25300000-0000-0000-0000-000000000001","cantidad":1}]', 'Texto',
-  '25100000-0000-0000-0000-00000000000a/00000000-0000-0000-0000-0000000000a1.jpg')$$, 'publica con imagen propia');
+  '25100000-0000-0000-0000-00000000000a/00000000-0000-0000-0000-0000000000a1.jpg',
+  (current_date + 15))$$, 'publica con imagen propia');
 select is((select imagen_ruta from public.solicitudes where titulo = 'Con imagen'),
   '25100000-0000-0000-0000-00000000000a/00000000-0000-0000-0000-0000000000a1.jpg', 'guarda la ruta');
 select is((select imagen_ruta from public.solicitudes where titulo = 'Sin imagen'), null, 'sin imagen queda nula');

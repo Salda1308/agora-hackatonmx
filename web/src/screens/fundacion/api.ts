@@ -96,6 +96,8 @@ export async function publicarSolicitud(input: {
   descripcion: string
   articulos: { articulo_id: string; cantidad: number }[]
   imagen?: File | null
+  /** Fecha límite (YYYY-MM-DD) que fija la fundación al publicar; máximo 20 días (AGO-76). */
+  fechaLimite: string
 }): Promise<string> {
   // T25: mismo flujo que las publicaciones (T17): se redibuja sin metadatos y
   // t17-imagen la valida y guarda en la carpeta de la organización.
@@ -111,6 +113,7 @@ export async function publicarSolicitud(input: {
     p_titulo: input.titulo,
     p_articulos: input.articulos,
     p_descripcion: input.descripcion,
+    p_fecha_limite: input.fechaLimite,
     ...(imagen ? { p_imagen: imagen } : {}),
   })
   if (error) {
@@ -129,6 +132,9 @@ function mensajeError(message: string) {
     'El artículo no está activo en el catálogo de la tienda de la solicitud',
     'Hay artículos que ya no están en el catálogo de la tienda',
     'La imagen no pertenece a tu organización',
+    'La solicitud necesita una fecha límite',
+    'La fecha límite debe ser futura',
+    'La fecha límite no puede pasar de 20 días',
   ]
   return conocidos.find((m) => message.includes(m)) ?? 'No se pudo publicar. Vuelve a intentar.'
 }

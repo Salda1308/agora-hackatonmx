@@ -29,6 +29,9 @@ insert into public.pago_articulos (pago_id, solicitud_articulo_id, unidades)
 values ('b1200000-0000-0000-0000-000000000006', 'b1200000-0000-0000-0000-000000000005', 2);
 update public.pagos set estado = 'pagado', pagado_en = now()
 where id = 'b1200000-0000-0000-0000-000000000006';
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada.
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id = 'b1200000-0000-0000-0000-000000000004';
 update public.pedidos set estado = 'listo'
 where pago_id = 'b1200000-0000-0000-0000-000000000006';
 

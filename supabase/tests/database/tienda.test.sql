@@ -78,6 +78,12 @@ insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('e8600000-0000-0000-0000-000000000003', 'e8300000-0000-0000-0000-000000000001',
    'e8100000-0000-0000-0000-000000000002');
 
+-- AGO-76 (bloque A): la tienda solo marca listo con la solicitud cerrada. Se cierran
+-- por vencimiento (pago parcial) para que los casos de abajo prueben las validaciones
+-- de pago y suspensión, no el estado de la solicitud.
+update public.solicitudes set estado = 'cerrada', cerrada_en = now(), cerrada_motivo = 'vencimiento'
+where id in ('e8300000-0000-0000-0000-000000000001', 'e8300000-0000-0000-0000-000000000002');
+
 set local role authenticated;
 
 -- Tienda dos: no ve los de la tienda uno y no puede marcar su pedido sin pagar.
