@@ -6,7 +6,7 @@ La vía normal es `#/moderacion`. El equipo de Ágora revisa altas de fundacione
 
 1. Una o dos personas del equipo con cuentas confirmadas. Una fundación no revisa altas.
 2. Administración agrega sus UUID a `privado.moderadores`. No hay rol moderador en `perfiles`, ni se confía en metadata editable.
-3. TOTP configurado con una app autenticadora. `auth.mfa.totp.enroll_enabled` y `verify_enabled` están activos en la configuración local. El usuario debe activarlos también en el proyecto alojado.
+3. TOTP configurado con una app autenticadora. `auth.mfa.totp.enroll_enabled` y `verify_enabled` están activos en la configuración local y en el proyecto alojado. Cada persona del equipo debe completar su propio enrolamiento.
 4. La base exige el claim `aal2` en cada operación de moderación. Con `aal1` no se consultan contactos ni se aprueba, rechaza, bloquea o desbloquea.
 
 Administración puede agregar una cuenta desde SQL, después de comprobar su UUID y confirmación de correo:
@@ -55,11 +55,11 @@ Los folios históricos sin titular no se vinculan a una persona inventada. La fu
 
 Supabase admite captcha en Free con hCaptcha o Turnstile. Esta implementación usa hCaptcha y la verificación está activada en `supabase/config.toml`. El backend obtiene el secreto de `AGORA_CAPTCHA_SECRET`, nunca de un archivo versionado. El frontend recibe solo `VITE_CAPTCHA_SITE_KEY`, que es pública. Registro, acceso, reenvío de confirmación y recuperación envían `captchaToken`. Sin sitekey la web cierra esos formularios con un aviso, para no ofrecer una vía sin verificación.
 
-El usuario debe crear el widget para sus dominios y configurar el secreto en Auth, Settings, Bot and Abuse Protection del proyecto alojado. También debe configurar la sitekey en el build web. El agente no realizó esos pasos ni usó secretos. Para un stack local, exportar la variable del proveedor en el proceso que arranca Supabase; usar solo las claves de prueba publicadas por el proveedor cuando corresponda a pruebas locales.
+Al 7 de diciembre de 2026, el widget para `agora-hackatonmx.onrender.com`, su secreto en Auth alojado y la sitekey pública en Render están configurados; el secreto no figura en este repositorio. Para un stack local, exportar la variable del proveedor en el proceso que arranca Supabase; usar solo claves de prueba cuando corresponda a pruebas locales.
 
 Los atajos demo que llaman Auth sin un captcha no sirven con esta protección activa. Mantener `VITE_DEMO_AUTH_ENABLED=false`; si se necesita comprobar una cuenta demo local, entrar desde el formulario normal completando el captcha. El seed conserva únicamente cuentas ficticias y nunca debe cargarse en producción.
 
-URLs locales: puerto 5173, con retornos permitidos para `127.0.0.1` y `localhost`. En el alojado, el usuario debe agregar la URL HTTPS real a Site URL y Redirect URLs. Recuperación usa el enlace de Auth y abre `#/restablecer`; no se cambió SMTP. Probar el correo en el buzón local antes del piloto. Los mensajes de recuperación no revelan si el correo existe.
+URLs locales: puerto 5173, con retornos permitidos para `127.0.0.1` y `localhost`. En el alojado, Site URL y Redirect URLs apuntan a `https://agora-hackatonmx.onrender.com/`. Recuperación usa el enlace de Auth y abre `#/restablecer`; no se cambió SMTP. Probar el correo en un buzón real antes del piloto. Los mensajes de recuperación no revelan si el correo existe.
 
 ## Aplicación de migraciones y Storage
 

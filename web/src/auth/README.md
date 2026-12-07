@@ -6,7 +6,7 @@ La cuenta confirma su correo antes de donar o inscribirse. El rol donante se cre
 
 Rutas: `#/entrar`, `#/crear-cuenta`, `#/registro`, `#/registro/fundacion`, `#/registro/tienda`, `#/recuperar`, `#/restablecer` y `#/moderacion`. Las rutas del rol retirado no existen.
 
-Los formularios de Auth usan hCaptcha. Configurar `VITE_CAPTCHA_SITE_KEY` pública en el build y el secreto solo en Auth o en el proceso local de Supabase. Sin sitekey los formularios quedan cerrados con un aviso. No se configuró SMTP ni el alojado. Mantener los atajos demo desactivados porque no completan captcha; las cuentas demo locales siguen disponibles mediante el formulario normal.
+Los formularios de Auth usan hCaptcha. Configurar `VITE_CAPTCHA_SITE_KEY` pública en el build y el secreto solo en Auth o en el proceso local de Supabase. Sin sitekey los formularios quedan cerrados con un aviso. Al 7 de diciembre de 2026, hCaptcha está activo en el alojado y Render tiene la sitekey; no se configuró SMTP propio. Mantener los atajos demo desactivados porque no completan captcha; las cuentas demo locales se prueban con el captcha local desactivado o mediante el formulario normal con un captcha de prueba.
 
 El enlace de recuperación devuelve una sesión temporal de Auth y abre el formulario para guardar una contraseña nueva. Tras guardarla se cierra la sesión. Los mensajes no revelan si el correo está registrado.
 
