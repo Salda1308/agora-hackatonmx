@@ -101,7 +101,7 @@ export function EnlacesCuenta({ actual }: { actual: 'entrar' | 'crear-cuenta' })
       {actual === 'entrar'
         ? <a href={registroPaths.crearCuenta}>¿No tienes cuenta? Crear cuenta</a>
         : <a href={registroPaths.entrar}>¿Ya tienes cuenta? Entrar</a>}
-      <a href={paths.home}>Solo quiero donar, no necesito cuenta</a>
+      <a href={paths.home}>Explorar Ágora</a>
     </div>
   )
 }
