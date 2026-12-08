@@ -145,4 +145,4 @@ Mi cuenta permite solicitar la baja lógica con confirmación en dos pasos. Se i
 
 Antes de ejecutar los formularios de Auth, configurar hCaptcha: `VITE_CAPTCHA_SITE_KEY` pública en web y el secreto únicamente en Auth o en el proceso local. Sin configuración los formularios quedan cerrados. Recuperación de contraseña en `#/recuperar`. Los atajos de acceso demo deben permanecer desactivados con captcha; se pueden probar las cuentas ficticias locales desde el formulario normal.
 
-Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Las migraciones AGO-75 y la configuración de Auth se aplicaron al proyecto alojado en diciembre de 2026; la asignación de la cuenta moderadora y el recorrido con cuentas reales siguen pendientes.
+Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Las migraciones AGO-75 y la configuración de Auth se aplicaron al proyecto alojado en diciembre de 2026; se asignó una cuenta moderadora. Su TOTP y el recorrido con cuentas reales siguen pendientes.
