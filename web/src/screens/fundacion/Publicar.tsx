@@ -1,14 +1,14 @@
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { Coco } from '../../components/ui/Coco'
-import { IconHeart, IconPin } from '../../components/ui/icons'
+import { IconComment, IconHeart, IconPin } from '../../components/ui/icons'
 import { paths } from '../../lib/router'
 import { cargarMiOrganizacion } from './api'
 import { Encabezado, Pagina } from './Pagina'
 import { useLectura } from './useLectura'
 import './tablero.css'
 
-/** Hub de publicación: dos caminos, lado a lado, cada uno con su proceso propio. */
+/** Hub de publicación: tres caminos, lado a lado, cada uno con su proceso propio. */
 export function Publicar({ organizacionId }: { organizacionId: string }) {
   const org = useLectura(() => cargarMiOrganizacion(organizacionId), [organizacionId])
   const bloqueada = org.dato ? !org.dato.verificada || org.dato.suspendida : false
@@ -39,6 +39,14 @@ export function Publicar({ organizacionId }: { organizacionId: string }) {
           </div>
           <div className="pub-opcion__arte pub-opcion__arte--fondo" aria-hidden="true"><Coco pose="pulgar-arriba" size={190} /></div>
           <Button variant="accent" href={paths.fundacionVoluntariado} icon={<IconPin />} {...bloqueo}>Convocar voluntariado</Button>
+        </section>
+        <section className="pub-opcion pub-opcion--novedad" aria-labelledby="pub-novedad">
+          <div className="pub-opcion__texto">
+            <h2 id="pub-novedad">Compartir una novedad</h2>
+            <p>Cuenta cómo avanza tu labor con texto, fotos o un video. Aparece en el feed y en tu página.</p>
+          </div>
+          <div className="pub-opcion__arte pub-opcion__arte--fondo" aria-hidden="true"><Coco pose="saludando" size={190} /></div>
+          <Button variant="accent" href={paths.fundacionNovedad} icon={<IconComment />} {...bloqueo}>Compartir novedad</Button>
         </section>
       </div>
     </Pagina>

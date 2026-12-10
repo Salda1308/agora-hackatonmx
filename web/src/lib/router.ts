@@ -24,6 +24,7 @@ export type Route =
   | { name: 'fundacion-publicar' }
   | { name: 'fundacion-donacion' }
   | { name: 'fundacion-voluntariado' }
+  | { name: 'fundacion-novedad' }
   | { name: 'jornadas' }
   | { name: 'jornada'; id: string }
   | { name: 'folio'; id: string }
@@ -43,6 +44,7 @@ export const paths = {
   fundacionPublicar: '#/fundacion/publicar',
   fundacionDonacion: '#/fundacion/publicar/donacion',
   fundacionVoluntariado: '#/fundacion/publicar/voluntariado',
+  fundacionNovedad: '#/fundacion/publicar/novedad',
   tiendas: '#/tiendas',
   tienda: (slug: string) => `#/tiendas/${encodeURIComponent(slug)}`,
   jornadas: '#/jornadas',
@@ -66,6 +68,7 @@ export function parseHash(hash: string): Route {
   if (path === '/fundacion/publicar') return { name: 'fundacion-publicar' }
   if (path === '/fundacion/publicar/donacion') return { name: 'fundacion-donacion' }
   if (path === '/fundacion/publicar/voluntariado') return { name: 'fundacion-voluntariado' }
+  if (path === '/fundacion/publicar/novedad') return { name: 'fundacion-novedad' }
   if (path === '/moderacion') return { name: 'moderacion', vista: 'resumen' }
   if (path === '/moderacion/altas') return { name: 'moderacion', vista: 'altas' }
   if (path === '/moderacion/bloqueos') return { name: 'moderacion', vista: 'bloqueos' }

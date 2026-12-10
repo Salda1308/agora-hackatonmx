@@ -21,7 +21,7 @@ function claveActiva(route: Route, role: Role, moderador: boolean): string {
   if (role === 'fundacion' || role === 'tienda') {
     if (route.name === 'role' && route.role === role) return route.page
     if (route.name === 'fundacion') return 'panel'
-    return ['fundacion-publicar', 'fundacion-donacion', 'fundacion-voluntariado'].includes(route.name) ? 'publicar' : route.name
+    return ['fundacion-publicar', 'fundacion-donacion', 'fundacion-voluntariado', 'fundacion-novedad'].includes(route.name) ? 'publicar' : route.name
   }
   if (route.name === 'request') return 'directory'
   return ['jornada', 'folio'].includes(route.name) ? 'jornadas' : route.name

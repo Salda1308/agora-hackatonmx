@@ -300,9 +300,11 @@ test('todos los destinos del dock resuelven a su ruta pública o protegida', () 
   assert.deepEqual(parseHash('#/fundacion/no-existe'), { name: 'not-found' })
 })
 
-test('Publicar tiene una ruta por proceso y Tiendas es una ruta protegida de la fundación', () => {
+test('Publicar tiene una ruta por proceso (donación, voluntariado y novedad) y Tiendas es una ruta protegida de la fundación', () => {
   assert.deepEqual(parseHash('#/fundacion/publicar/donacion'), { name: 'fundacion-donacion' })
   assert.deepEqual(parseHash('#/fundacion/publicar/voluntariado'), { name: 'fundacion-voluntariado' })
+  assert.deepEqual(parseHash('#/fundacion/publicar/novedad'), { name: 'fundacion-novedad' })
+  assert.equal(paths.fundacionNovedad, '#/fundacion/publicar/novedad')
   assert.deepEqual(parseHash('#/tiendas'), { name: 'role', role: 'fundacion', page: 'tiendas' })
   assert.deepEqual(parseHash('#/fundacion/jornadas'), { name: 'role', role: 'fundacion', page: 'jornadas' })
   assert.deepEqual(parseHash('#/tiendas/tienda-demo'), { name: 'role', role: 'fundacion', page: 'tiendas', slug: 'tienda-demo' })
@@ -353,7 +355,7 @@ test('cada cuenta solo abre las pantallas de su rol y el logo lleva a su inicio'
   assert.equal(inicioDe('donante', true), '/moderacion')
   assert.equal(inicioDe('fundacion', false), '/fundacion')
   // Publicar (hub y procesos), Tiendas y jornadas son solo de la fundación.
-  const deFundacion = [{ name: 'fundacion-publicar' }, { name: 'fundacion-donacion' }, { name: 'fundacion-voluntariado' },
+  const deFundacion = [{ name: 'fundacion-publicar' }, { name: 'fundacion-donacion' }, { name: 'fundacion-voluntariado' }, { name: 'fundacion-novedad' },
     { name: 'role', role: 'fundacion' }, { name: 'role', role: 'fundacion', page: 'tiendas', slug: 'tienda-demo' }]
   for (const ruta of deFundacion) {
     assert.equal(rutaPermitida(ruta, 'fundacion', false), true)

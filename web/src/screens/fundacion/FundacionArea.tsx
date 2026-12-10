@@ -7,11 +7,12 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { Marco } from './Marco'
 import { NuevaJornada } from '../jornadas/NuevaJornada'
+import { NuevaPublicacion } from '../organizacion/NuevaPublicacion'
 import { PanelFundacion } from './PanelFundacion'
 import { Publicar } from './Publicar'
 import './fundacion.css'
 
-export type VistaFundacion = 'panel' | 'publicar' | 'voluntariado'
+export type VistaFundacion = 'panel' | 'publicar' | 'voluntariado' | 'novedad'
 
 /**
  * Área de la fundación. Se carga aparte (lazy) para que la web pública no dependa de
@@ -95,10 +96,11 @@ function Puerta({ vista }: { vista: VistaFundacion }) {
 }
 
 /**
- * Hub de publicación. La donación empieza en el directorio de tiendas (#/tiendas) y el voluntariado
- * es una página propia, paso a paso.
+ * Hub de publicación. La donación empieza en el directorio de tiendas (#/tiendas); el voluntariado
+ * y la novedad son páginas propias, paso a paso.
  */
-function Publicacion({ vista, organizacionId }: { vista: 'publicar' | 'voluntariado'; organizacionId: string }) {
+function Publicacion({ vista, organizacionId }: { vista: 'publicar' | 'voluntariado' | 'novedad'; organizacionId: string }) {
   if (vista === 'voluntariado') return <NuevaJornada organizacionId={organizacionId} />
+  if (vista === 'novedad') return <NuevaPublicacion organizacionId={organizacionId} />
   return <Publicar organizacionId={organizacionId} />
 }

@@ -15,7 +15,8 @@ import { supabase } from '../../lib/supabase'
 import { paths } from '../../lib/router'
 import { requestVisual } from '../../lib/request-visuals'
 import { categoryFrom } from '../../features/feed/presentation'
-import { cleanImage, videoEmbed } from './media'
+import { videoEmbed } from './media'
+import { publicarNovedad } from './publicar-novedad'
 import { PerfilPublico } from './PerfilPublico'
 import './organizacion.css'
 
@@ -94,31 +95,17 @@ function Page({ slug, organizationId, own = false, ownerRole, embedded = false }
     const client = supabase
     if (!client || !org || busy) return
     setBusy(true); setNotice('')
-    let postId: string | undefined
-    let imagePath: string | undefined
     try {
-      const text = String(values.get('texto') ?? '').trim()
-      const video = String(values.get('video') ?? '').trim()
-      const image = values.get('imagen') as File
-      if (!text || text.length > 5000 || !values.get('consentimiento')) throw new Error('Escribe una actualización y confirma el consentimiento.')
-      if (video && !videoEmbed(video)) throw new Error('Usa un enlace HTTPS de YouTube o Vimeo.')
-      const blob = image?.size ? await cleanImage(image) : null
-      const result = await client.from('publicaciones').insert({ organizacion_id: org.id, texto: text, consentimiento: true }).select('id').single()
-      if (result.error) throw new Error('No pudimos publicar. Verifica el acceso de tu organización.')
-      postId = result.data.id
-      const media: { publicacion_id: string; tipo: string; url: string; orden: number }[] = []
-      if (blob) {
-        const upload = await client.functions.invoke('t17-imagen', { body: blob, headers: { 'Content-Type': 'image/jpeg' } })
-        if (upload.error || !upload.data?.path) throw new Error('No pudimos subir la imagen. Intenta nuevamente.')
-        imagePath = String(upload.data.path)
-        media.push({ publicacion_id: postId!, tipo: 'imagen', url: imagePath, orden: 0 })
-      }
-      if (video) media.push({ publicacion_id: postId!, tipo: 'video', url: video, orden: 1 })
-      if (media.length) { const result = await client.from('publicacion_medios').insert(media); if (result.error) throw new Error('No pudimos guardar los medios.') }
+      const image = values.get('imagen')
+      await publicarNovedad(client, {
+        organizacionId: org.id,
+        texto: String(values.get('texto') ?? ''),
+        video: String(values.get('video') ?? ''),
+        imagenes: image instanceof File ? [image] : [],
+        consentimiento: Boolean(values.get('consentimiento')),
+      })
       form.reset(); setComposing(false); setNotice('Tu actualización ya está publicada.'); refresh(n => n + 1)
     } catch (failure) {
-      if (postId) await client.from('publicaciones').delete().eq('id', postId)
-      if (imagePath) await client.storage.from('publicaciones').remove([imagePath])
       setNotice(failure instanceof Error ? failure.message : 'No pudimos publicar.')
     } finally { setBusy(false) }
   }
@@ -157,7 +144,9 @@ function Page({ slug, organizationId, own = false, ownerRole, embedded = false }
     {!(own && ownerRole === 'tienda') && <section className="stack"><h2 className="section-title">Necesidades abiertas</h2>
       {needs.length ? needs.map(n => <Card href={paths.request(n.id)} key={n.id} className="org-need"><img src={requestVisual(categoryFrom(n.titulo))} alt="" width="72" height="72" loading="lazy" /><span className="org-need__copy">{n.es_ejemplo && <SampleBadge />}<h3>{n.titulo}</h3><span>Ver unidades y ayudar <span aria-hidden="true">→</span></span></span></Card>) : <p className="org-muted">Por ahora no hay necesidades abiertas.</p>}
     </section>}
-    {own && <Button size="lg" block onClick={() => { setNotice(''); setComposing(true) }}>Comparte una actualización</Button>}
+    {own && (ownerRole === 'fundacion'
+      ? <Button size="lg" block href={paths.fundacionNovedad}>Comparte una actualización</Button>
+      : <Button size="lg" block onClick={() => { setNotice(''); setComposing(true) }}>Comparte una actualización</Button>)}
     {/* D8: publicar y editar en FormModal; misma lógica y llamadas. */}
     <FormModal open={composing} onClose={() => setComposing(false)} title="Comparte una actualización" description="Se publica en tu página y en el feed."
       submitLabel="Publicar actualización" submittingLabel="Publicando…" submitting={busy} formId="org-publicar">

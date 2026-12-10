@@ -46,6 +46,7 @@ const vistasFundacion = {
   fundacion: 'panel',
   'fundacion-publicar': 'publicar',
   'fundacion-voluntariado': 'voluntariado',
+  'fundacion-novedad': 'novedad',
 } as const
 
 // Publicar y sus dos procesos comparten pantalla (el hub queda debajo del modal): no se remonta.
@@ -133,6 +134,7 @@ function App() {
     case 'fundacion':
     case 'fundacion-publicar':
     case 'fundacion-voluntariado':
+    case 'fundacion-novedad':
       screen = (
         <Suspense fallback={<CocoLoading />}>
           <FundacionArea vista={vistasFundacion[route.name]} />

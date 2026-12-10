@@ -9,8 +9,9 @@ export interface RutaBasica { name: string; role?: string }
 const soloDonante = ['home', 'directory', 'request', 'following', 'panel', 'jornadas', 'jornada', 'folio']
 // "Tiendas" (#/tiendas), el menú de una tienda (#/tiendas/<slug>) y las pantallas de jornadas y Mi página
 // de la fundación son rutas de rol (name 'role'), así que se resuelven por `route.role` más abajo.
+// #/fundacion/publicar/novedad es la publicación libre (texto, fotos o video) en pasos.
 // #/fundacion/publicar/donacion solo redirige al directorio de tiendas, que es el paso 1 de la solicitud.
-const soloFundacion = ['fundacion', 'fundacion-publicar', 'fundacion-donacion', 'fundacion-voluntariado']
+const soloFundacion = ['fundacion', 'fundacion-publicar', 'fundacion-donacion', 'fundacion-voluntariado', 'fundacion-novedad']
 const soloModeracion = ['moderacion']
 
 export type Tipo = 'donante' | 'fundacion' | 'tienda' | 'moderacion'

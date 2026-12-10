@@ -1,6 +1,6 @@
 /*
  * Panel y Publicar de la fundación. Se apoya en el kit dash-* (components/dash) y solo
- * agrega la composición propia: banner, lista y riel; y las dos opciones de publicar.
+ * agrega la composición propia: banner, lista y riel; y las tres opciones de publicar.
  */
 
 /* ---------- Panel ---------- */
@@ -76,7 +76,7 @@
 
 /* ---------- Publicar ---------- */
 .pub { display: grid; gap: var(--space-5); }
-@media (min-width: 760px) { .pub { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } }
+@media (min-width: 960px) { .pub { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; } }
 
 .pub-opcion {
   position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: space-between; gap: var(--space-5);
@@ -84,6 +84,9 @@
 }
 .pub-opcion--donar { background: var(--color-accent); color: var(--color-on-accent); }
 .pub-opcion--voluntariado { background: var(--color-ink); color: var(--color-on-ink); }
+.pub-opcion--novedad { background: var(--color-blue); color: var(--color-on-blue); }
+.pub-opcion--novedad p { color: var(--color-on-blue); }
+.pub-opcion--novedad .pub-opcion__arte--fondo::before { background: var(--color-accent); }
 .pub-opcion__texto { display: grid; gap: var(--space-3); max-width: 24ch; position: relative; z-index: 1; }
 .pub-opcion h2 { font-size: var(--text-2xl); line-height: var(--leading-snug); text-wrap: balance; }
 .pub-opcion p { margin: 0; text-wrap: pretty; }
@@ -97,8 +100,16 @@
 .pub-opcion__arte--ilustracion img { width: clamp(96px, 20vw, 150px); }
 .pub-opcion .ui-button { justify-self: start; position: relative; z-index: 1; }
 .pub-opcion--donar .ui-button--ink { background: var(--color-ink); color: var(--color-on-ink); }
-.pub-opcion--voluntariado .ui-button--accent { background: var(--color-accent); color: var(--color-on-accent); }
+.pub-opcion--voluntariado .ui-button--accent, .pub-opcion--novedad .ui-button--accent { background: var(--color-accent); color: var(--color-on-accent); }
 .pub-opcion__nota { font-size: var(--text-sm); }
+/* Tres columnas: tarjetas más altas y Coco más pequeño para que nunca pise el texto. */
+@media (min-width: 960px) {
+  .pub-opcion { min-height: 370px; padding: var(--space-5); }
+  .pub-opcion__texto { max-width: none; }
+  .pub-opcion__texto p { max-width: 20ch; }
+  .pub-opcion__arte img { width: 132px; }
+  .pub-opcion__arte--fondo::before { width: 170px; height: 170px; }
+}
 @media (max-width: 520px) {
   .pub-opcion { min-height: 0; padding: var(--space-5); padding-bottom: calc(var(--space-5) + 56px); }
   .pub-opcion__texto { max-width: 18ch; }
