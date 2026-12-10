@@ -41,10 +41,12 @@
   max-width: 31rem;
   margin-inline: auto;
   overflow: hidden;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-surface-2);
   box-shadow: var(--shadow-md);
+  /* Capa propia: bordes redondeados limpios sobre el fondo amarillo. */
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .reg-dual__overlay {
   position: relative;
@@ -61,8 +63,7 @@
   color: var(--palette-white);
   text-align: center;
 }
-.reg-dual__overlay::before,
-.reg-dual__overlay::after {
+.reg-dual__overlay::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -71,7 +72,6 @@
 }
 /* Discos grandes recortados por el borde, como en la portada. */
 .reg-dual__overlay::before { left: -10%; bottom: -46%; width: 36%; background: var(--color-accent); opacity: .95; }
-.reg-dual__overlay::after { right: -8%; top: -30%; width: 30%; background: var(--color-lime); opacity: 1; }
 /* Anillos y manchas suaves sobre el degradado rojo. */
 .reg-dual__overlay {
   background:
@@ -143,7 +143,6 @@ body:has(.reg-dual) {
 @keyframes reg-dual-in { from { opacity: 0; transform: translateY(.7rem); } to { opacity: 1; transform: translateY(0); } }
 @media (min-width: 760px) {
   .reg-dual__overlay::before { left: -22%; bottom: -34%; width: 78%; }
-  .reg-dual__overlay::after { right: -16%; top: -18%; width: 46%; }
   .screen:has(.reg-dual) { max-width: 1120px; }
   .reg-dual {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -170,8 +169,8 @@ body:has(.reg-dual) {
   .reg-dual__pane > .reg-error { width: min(100%, 28rem); margin: 0 auto; }
   .reg-dual__overlay {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: -1px;
+    bottom: -1px;
     left: 0;
     z-index: 2;
     grid-row: auto;
@@ -523,3 +522,13 @@ body:has(.reg-dual) {
 .reg-totp-qr img { border-radius: var(--radius-md); background: #fff; padding: var(--space-2); }
 .reg-totp-qr code { overflow-wrap: anywhere; }
 button.reg-forgot { justify-self: center; margin-block: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: var(--font-weight-bold); color: inherit; text-decoration: underline; cursor: pointer; }
+
+/* Barra de navegación blanca sobre el fondo amarillo del acceso. */
+.app:has(.reg-dual) .public-nav {
+  width: min(calc(100% - 2rem), 1200px);
+  margin: var(--space-3) auto 0;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--palette-white);
+  box-shadow: var(--shadow-md);
+}
