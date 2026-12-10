@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { esRutaDeRol, inicioDe, rutaPermitida } from './auth/acceso-por-rol'
 import { RoleDock } from './auth/RoleDock'
 import { RoleScreen } from './auth/RoleScreen'
 import { SessionControls } from './auth/SessionControls'
 import { useSession } from './auth/useSession'
+import { useDockSession } from './auth/useDockSession'
 import { useEquipo } from './auth/useEquipo'
 import { requiereSesion } from './auth/access-routes'
 import { PublicLanding } from './screens/PublicLanding'
@@ -22,6 +24,8 @@ import { SystemGallery } from './screens/SystemGallery'
 const FundacionArea = lazy(() => import('./screens/fundacion/FundacionArea'))
 // Área de tienda (T08): pedidos y catálogo; "Mi tienda" sigue en RoleScreen.
 const TiendaArea = lazy(() => import('./screens/tienda/TiendaArea'))
+// Directorio de tiendas para fundaciones (AGO-75).
+const TiendasArea = lazy(() => import('./screens/tiendas/TiendasArea'))
 
 const OrganizacionPage = lazy(() => import('./screens/organizacion/OrganizacionPage'))
 // Jornadas de voluntariado (T18): pública y de la fundación, también aparte.
@@ -38,12 +42,35 @@ const SegundoFactor = lazy(() => import('./screens/registro/SegundoFactor'))
 // Rutas de recuperación de contraseña: no se bloquean con el segundo factor.
 const rutasSinSegundoFactor = ['restablecer', 'auth-callback']
 
+const vistasFundacion = {
+  fundacion: 'panel',
+  'fundacion-publicar': 'publicar',
+  'fundacion-donacion': 'donacion',
+  'fundacion-voluntariado': 'voluntariado',
+} as const
+
+// Publicar y sus dos procesos comparten pantalla (el hub queda debajo del modal): no se remonta.
+const claveDePantalla = (nombre: string) => (nombre === 'crear-cuenta' ? 'entrar' : nombre.startsWith('fundacion-') ? 'fundacion-publicar' : nombre)
+
 function App() {
   const current = useRoute()
   const route = current.name === 'system' && !import.meta.env.DEV ? { name: 'not-found' as const } : current
   const { user, status, retry } = useSession()
   useTrasConfirmar()
   const { fase, refrescar } = useEquipo()
+  const sesion = useDockSession()
+  // UX, no seguridad (eso es RLS): cada cuenta solo pinta las pantallas de su rol y el resto
+  // la devuelve a su inicio, sin mostrar ni un instante la pantalla ajena.
+  const bloqueada = Boolean(user && sesion && !rutaPermitida(route, sesion.role, sesion.moderador))
+  const inicio = sesion ? inicioDe(sesion.role, sesion.moderador) : null
+  useEffect(() => {
+    if (bloqueada && inicio) window.location.replace(`#${inicio}`)
+  }, [bloqueada, inicio])
+  // La ruta de Mi página/Mi tienda ya no existe como pantalla: la cuenta reúne todo.
+  const aCuenta = route.name === 'role' && route.page === 'organizacion'
+  useEffect(() => {
+    if (aCuenta && user) window.location.replace(paths.cuenta)
+  }, [aCuenta, user])
   const temaEquipo = fase === 'listo'
   // El tema oscuro del equipo cubre toda la página (Cuenta incluida), no solo moderación.
   useEffect(() => {
@@ -71,6 +98,11 @@ function App() {
     if (fase === 'segundo-factor') return <div className="app"><Suspense fallback={<CocoLoading />}><SegundoFactor onListo={refrescar} /></Suspense></div>
   }
 
+  // Sin saber el tipo de cuenta no se pinta ninguna pantalla de rol; con error de sesión no se espera.
+  if (user && esRutaDeRol(route) && (bloqueada || aCuenta || (!sesion && status !== 'error'))) {
+    return <div className="app"><CocoLoading title="Abriendo tu página…" /></div>
+  }
+
   let screen
   switch (route.name) {
     case 'organization':
@@ -96,9 +128,11 @@ function App() {
       break
     case 'fundacion':
     case 'fundacion-publicar':
+    case 'fundacion-donacion':
+    case 'fundacion-voluntariado':
       screen = (
         <Suspense fallback={<CocoLoading />}>
-          <FundacionArea vista={route.name === 'fundacion' ? 'lista' : 'publicar'} />
+          <FundacionArea vista={vistasFundacion[route.name]} />
         </Suspense>
       )
       break
@@ -130,7 +164,9 @@ function App() {
       break
     case 'role':
       if (route.page === 'organizacion' && (route.role === 'fundacion' || route.role === 'tienda')) {
-        screen = <Suspense fallback={<CocoLoading />}><OrganizacionPage own ownerRole={route.role} /></Suspense>
+        screen = <CocoLoading title="Abriendo tu cuenta…" />
+      } else if (route.role === 'fundacion' && route.page === 'tiendas') {
+        screen = <Suspense fallback={<CocoLoading />}><TiendasArea /></Suspense>
       } else if (route.role === 'tienda' && (route.page === 'pedidos' || route.page === 'catalogo')) {
         screen = (
           <Suspense fallback={<CocoLoading />}>
@@ -164,10 +200,10 @@ function App() {
   return (
     <div className="app">
       <SessionControls />
-      <div key={route.name === 'crear-cuenta' ? 'entrar' : route.name} className="coco-screen">{screen}</div>
+      <div key={claveDePantalla(route.name)} className="coco-screen">{screen}</div>
       {/* Una sola barra por rol (donante, fundación, tienda o moderación), igual en todas las pantallas. */}
       {!user || ['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
-        : <RoleDock route={route} />}
+        : <RoleDock route={route} sesion={sesion} />}
     </div>
   )
 }

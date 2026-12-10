@@ -18,10 +18,12 @@ type DockProps = {
   actions?: ReactNode
   /** Control de sesión (Tu sesión), siempre visible: extremo derecho en escritorio, al lado de la barra en móvil. */
   session?: ReactNode
+  /** Destino del logo: el inicio propio de cada tipo de cuenta. */
+  homeHref?: string
 }
 
 /** Navegación flotante; admite una acción central explícita si el flujo la necesita. */
-export function Dock({ start, end, action, activeKey, label = 'Navegación principal', actions, session }: DockProps) {
+export function Dock({ start, end, action, activeKey, label = 'Navegación principal', actions, session, homeHref = '#/' }: DockProps) {
   const renderItem = (item: DockItem) => {
     const active = item.key === activeKey
     return (
@@ -40,7 +42,7 @@ export function Dock({ start, end, action, activeKey, label = 'Navegación princ
 
   return (
     <nav className={`ui-dock${session ? ' ui-dock--session' : ''}`} aria-label={label}>
-      <a className="ui-dock__brand" href="#/" aria-label="Ágora, inicio">
+      <a className="ui-dock__brand" href={homeHref} aria-label="Ágora, inicio">
         <img src="/coco-portrait.svg" alt="" width="40" height="44" /><span className="ui-dock__brand-text">ágora<span className="brand-dot">.</span></span>
       </a>
       <ul className="ui-dock__list">

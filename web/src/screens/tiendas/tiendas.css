@@ -1,0 +1,62 @@
+/* Directorio de tiendas para fundaciones (AGO-75). Solo tokens semánticos. */
+
+.tnd-buscar { display: grid; gap: var(--space-2); }
+.tnd-buscar__campo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.tnd-buscar__campo:focus-within { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.tnd-buscar__campo svg { width: 20px; height: 20px; flex: none; color: var(--color-text-muted); }
+.tnd-buscar__campo input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+.tnd-buscar__campo input:focus { outline: none; }
+.tnd-buscar__cuenta { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.tnd-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 720px) { .tnd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .tnd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.tnd-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.tnd-card__head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.tnd-card__id { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+.tnd-card__nombre { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.tnd-card__zona { display: flex; align-items: center; gap: var(--space-1); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.tnd-card__zona svg { width: 16px; height: 16px; flex: none; }
+.tnd-card__desc {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tnd-card__desc--vacia { color: var(--color-text-muted); font-style: italic; }
+.tnd-card .ui-button { justify-self: stretch; }

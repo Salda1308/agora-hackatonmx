@@ -45,24 +45,32 @@ export const roleNavigation = {
     { id: 'following', label: 'Siguiendo', path: '/siguiendo' },
   ],
   fundacion: [
-    { id: 'solicitudes', label: 'Solicitudes', path: '/fundacion' },
+    { id: 'panel', label: 'Panel', path: '/fundacion' },
     { id: 'publicar', label: 'Publicar', path: '/fundacion/publicar', primary: true },
-    { id: 'organizacion', label: 'Mi página', path: '/fundacion/organizacion' },
+    { id: 'tiendas', label: 'Tiendas', path: '/tiendas' },
+    // Gestión de inscripciones: se abre desde "Mis jornadas" del Panel, no desde la barra.
     { id: 'jornadas', label: 'Jornadas', path: '/fundacion/jornadas' },
+    // Ruta heredada: Mi página vive dentro de Cuenta; la app redirige a #/cuenta.
+    { id: 'organizacion', label: 'Mi página', path: '/fundacion/organizacion' },
   ],
   tienda: [
     { id: 'pedidos', label: 'Pedidos', path: '/tienda' },
     { id: 'catalogo', label: 'Catálogo', path: '/tienda/catalogo' },
+    // Ruta heredada: Mi tienda vive dentro de Cuenta; la app redirige a #/cuenta.
     { id: 'organizacion', label: 'Mi tienda', path: '/tienda/organizacion' },
   ],
 } as const
 
 export interface DockEntry { id: string; label: string; path: string }
 
-const cuentaEntry: DockEntry = { id: 'cuenta', label: 'Cuenta', path: '/cuenta' }
+// Entradas de roleNavigation que se muestran en la barra de cada rol.
+const enBarra: Record<OrganizationRole, readonly string[]> = {
+  fundacion: ['panel', 'publicar', 'tiendas'],
+  tienda: ['pedidos', 'catalogo'],
+}
 
 /**
- * Barra de navegación por rol, la misma en todas las pantallas autenticadas (incluida Cuenta).
+ * Barra de navegación por rol, la misma en todas las pantallas autenticadas (Cuenta se abre desde el menú Tu sesión, no desde la barra).
  * El moderador es un equipo aparte, no un rol de perfil: si lo es, su barra manda sobre el rol.
  */
 export function dockNavigation(role: Role, moderador: boolean): readonly DockEntry[] {
@@ -70,14 +78,12 @@ export function dockNavigation(role: Role, moderador: boolean): readonly DockEnt
     { id: 'moderacion', label: 'Resumen', path: '/moderacion' },
     { id: 'altas', label: 'Altas', path: '/moderacion/altas' },
     { id: 'bloqueos', label: 'Bloqueos', path: '/moderacion/bloqueos' },
-    cuentaEntry,
   ]
-  if (role === 'fundacion' || role === 'tienda') return [...roleNavigation[role], cuentaEntry]
+  if (role === 'fundacion' || role === 'tienda') return roleNavigation[role].filter((entry) => enBarra[role].includes(entry.id))
   return [
     { id: 'home', label: 'Inicio', path: '/' },
     { id: 'directory', label: 'Solicitudes', path: '/solicitudes' },
     { id: 'jornadas', label: 'Voluntariado', path: '/jornadas' },
     { id: 'following', label: 'Siguiendo', path: '/siguiendo' },
-    cuentaEntry,
   ]
 }

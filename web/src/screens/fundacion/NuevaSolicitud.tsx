@@ -146,7 +146,7 @@ export function NuevaSolicitud({ organizacionId, onClose, onPublicada }: {
           <p className="page-lead">Ya aparece en el directorio. Te avisamos cuando lleguen donaciones.</p>
           <div className="stack">
             <Button size="lg" block href={paths.request(publicadaId)}>Ver solicitud</Button>
-            <Button variant="ghost" block onClick={onClose}>Mis solicitudes</Button>
+            <Button variant="ghost" block onClick={onClose}>Ir a mi panel</Button>
           </div>
         </div>
       </FormModal>
@@ -165,7 +165,7 @@ export function NuevaSolicitud({ organizacionId, onClose, onPublicada }: {
           <EmptyState
             title={org?.suspendida ? 'Tu fundación está suspendida' : 'Verificación pendiente'}
             description="Podrás publicar cuando el equipo de Ágora la active."
-            action={<Button variant="ink" onClick={onClose}>Mis solicitudes</Button>}
+            action={<Button variant="ink" onClick={onClose}>Ir a mi panel</Button>}
           />
         )}
       </FormModal>

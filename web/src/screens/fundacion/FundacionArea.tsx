@@ -6,10 +6,13 @@ import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { Marco } from './Marco'
-import { MisSolicitudes } from './MisSolicitudes'
+import { NuevaJornada } from '../jornadas/NuevaJornada'
+import { NuevaSolicitud } from './NuevaSolicitud'
+import { PanelFundacion } from './PanelFundacion'
+import { Publicar } from './Publicar'
 import './fundacion.css'
 
-export type VistaFundacion = 'lista' | 'publicar'
+export type VistaFundacion = 'panel' | 'publicar' | 'donacion' | 'voluntariado'
 
 /**
  * Área de la fundación. Se carga aparte (lazy) para que la web pública no dependa de
@@ -88,6 +91,27 @@ function Puerta({ vista }: { vista: VistaFundacion }) {
     )
   }
 
-  // D8: la nueva solicitud se abre en modal sobre la lista; #/fundacion/publicar la abre.
-  return <MisSolicitudes organizacionId={organizationId} nueva={vista === 'publicar'} />
+  if (vista === 'panel') return <PanelFundacion organizacionId={organizationId} />
+  return <Publicacion vista={vista} organizacionId={organizationId} />
+}
+
+/**
+ * Hub de publicación. La donación y el voluntariado son rutas propias: se abren en modal
+ * (D8) sobre el hub. Cancelar vuelve al hub; al publicar, el modal lleva al panel.
+ */
+function Publicacion({ vista, organizacionId }: { vista: 'publicar' | 'donacion' | 'voluntariado'; organizacionId: string }) {
+  const [publicada, setPublicada] = useState(false)
+  const ir = (hash: string) => { window.location.hash = hash }
+  const cerrar = () => ir(publicada ? paths.fundacion : paths.fundacionPublicar)
+  return (
+    <>
+      <Publicar organizacionId={organizacionId} />
+      {vista === 'donacion' ? (
+        <NuevaSolicitud organizacionId={organizacionId} onClose={cerrar} onPublicada={() => setPublicada(true)} />
+      ) : null}
+      {vista === 'voluntariado' ? (
+        <NuevaJornada organizacionId={organizacionId} onCancelar={cerrar} onCreada={() => ir(paths.fundacion)} />
+      ) : null}
+    </>
+  )
 }

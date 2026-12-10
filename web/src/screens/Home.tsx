@@ -70,7 +70,7 @@ function FeedTimeline() {
     </header>
     <div className="social-home__layout">
       <section className="feed-timeline" aria-labelledby="feed-title">
-        <div className="feed-timeline__heading"><div><span className="portada-pill">En comunidad</span><h2 id="feed-title">Lo más reciente</h2></div><a className="feed-text-button" href={paths.panel}>Ver el impacto <span aria-hidden="true">↗</span></a></div>
+        <div className="feed-timeline__heading"><div><span className="portada-pill">En comunidad</span><h2 id="feed-title">Lo más reciente</h2></div></div>
         <div className="chip-row feed-filters" role="group" aria-label="Filtrar publicaciones">
           {filters.map(f => <Chip key={f.label} selected={filter === f.type} onClick={() => setFilter(f.type)}>{f.label}</Chip>)}
         </div>

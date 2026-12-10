@@ -22,6 +22,8 @@ export type Route =
   | { name: 'cuenta' }
   | { name: 'fundacion' }
   | { name: 'fundacion-publicar' }
+  | { name: 'fundacion-donacion' }
+  | { name: 'fundacion-voluntariado' }
   | { name: 'jornadas' }
   | { name: 'jornada'; id: string }
   | { name: 'folio'; id: string }
@@ -39,6 +41,9 @@ export const paths = {
   cuenta: '#/cuenta',
   fundacion: '#/fundacion',
   fundacionPublicar: '#/fundacion/publicar',
+  fundacionDonacion: '#/fundacion/publicar/donacion',
+  fundacionVoluntariado: '#/fundacion/publicar/voluntariado',
+  tiendas: '#/tiendas',
   jornadas: '#/jornadas',
   jornada: (id: string) => `#/jornadas/${encodeURIComponent(id)}`,
   folio: (id: string) => `#/jornadas/folio/${encodeURIComponent(id)}`,
@@ -58,6 +63,8 @@ export function parseHash(hash: string): Route {
   if (path === '/cuenta') return { name: 'cuenta' }
   if (path === '/fundacion') return { name: 'fundacion' }
   if (path === '/fundacion/publicar') return { name: 'fundacion-publicar' }
+  if (path === '/fundacion/publicar/donacion') return { name: 'fundacion-donacion' }
+  if (path === '/fundacion/publicar/voluntariado') return { name: 'fundacion-voluntariado' }
   if (path === '/moderacion') return { name: 'moderacion', vista: 'resumen' }
   if (path === '/moderacion/altas') return { name: 'moderacion', vista: 'altas' }
   if (path === '/moderacion/bloqueos') return { name: 'moderacion', vista: 'bloqueos' }

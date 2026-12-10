@@ -300,14 +300,22 @@ test('todos los destinos del dock resuelven a su ruta pública o protegida', () 
   assert.deepEqual(parseHash('#/fundacion/no-existe'), { name: 'not-found' })
 })
 
-test('la barra de navegación depende solo del rol y de moderación, y siempre cierra con Cuenta', () => {
+test('Publicar tiene una ruta por proceso y Tiendas es una ruta protegida de la fundación', () => {
+  assert.deepEqual(parseHash('#/fundacion/publicar/donacion'), { name: 'fundacion-donacion' })
+  assert.deepEqual(parseHash('#/fundacion/publicar/voluntariado'), { name: 'fundacion-voluntariado' })
+  assert.deepEqual(parseHash('#/tiendas'), { name: 'role', role: 'fundacion', page: 'tiendas' })
+  assert.deepEqual(parseHash('#/fundacion/jornadas'), { name: 'role', role: 'fundacion', page: 'jornadas' })
+  assert.deepEqual(parseHash('#/fundacion/publicar/otra'), { name: 'not-found' })
+})
+
+test('la barra de navegación depende solo del rol y de moderación, y no incluye Cuenta (va en el menú Tu sesión)', () => {
   const ids = (role: Parameters<typeof dockNavigation>[0], moderador = false) => dockNavigation(role, moderador).map((entry) => entry.id)
-  assert.deepEqual(ids('donante'), ['home', 'directory', 'jornadas', 'following', 'cuenta'])
+  assert.deepEqual(ids('donante'), ['home', 'directory', 'jornadas', 'following'])
   assert.deepEqual(ids('comprador'), ids('donante'))
-  assert.deepEqual(ids('tienda'), ['pedidos', 'catalogo', 'organizacion', 'cuenta'])
-  assert.deepEqual(ids('fundacion'), ['solicitudes', 'publicar', 'organizacion', 'jornadas', 'cuenta'])
+  assert.deepEqual(ids('tienda'), ['pedidos', 'catalogo'])
+  assert.deepEqual(ids('fundacion'), ['panel', 'publicar', 'tiendas'])
   for (const role of ['donante', 'fundacion', 'tienda'] as const) {
-    assert.deepEqual(ids(role, true), ['moderacion', 'altas', 'bloqueos', 'cuenta'])
+    assert.deepEqual(ids(role, true), ['moderacion', 'altas', 'bloqueos'])
   }
   // La tienda no ve solicitudes ni voluntariado públicos.
   const rutasTienda = dockNavigation('tienda', false).map((entry) => entry.path)
@@ -315,4 +323,56 @@ test('la barra de navegación depende solo del rol y de moderación, y siempre c
   // Las rutas del moderador y de Cuenta existen.
   assert.deepEqual(parseHash('#/moderacion'), { name: 'moderacion', vista: 'resumen' })
   assert.deepEqual(parseHash('#/cuenta'), { name: 'cuenta' })
+})
+
+test('cada cuenta solo abre las pantallas de su rol y el logo lleva a su inicio', async () => {
+  const { rutaPermitida, inicioDe } = await import('../../src/auth/acceso-por-rol.ts')
+  const feed = { name: 'home' }
+  const solicitudes = { name: 'directory' }
+  assert.equal(rutaPermitida(feed, 'donante', false), true)
+  assert.equal(rutaPermitida(feed, 'fundacion', false), false)
+  assert.equal(rutaPermitida(feed, 'tienda', false), false)
+  assert.equal(rutaPermitida(feed, 'donante', true), false)
+  assert.equal(rutaPermitida(solicitudes, 'tienda', false), false)
+  assert.equal(rutaPermitida({ name: 'jornadas' }, 'fundacion', false), false)
+  assert.equal(rutaPermitida({ name: 'fundacion' }, 'donante', false), false)
+  assert.equal(rutaPermitida({ name: 'fundacion' }, 'fundacion', false), true)
+  assert.equal(rutaPermitida({ name: 'role', role: 'tienda' }, 'fundacion', false), false)
+  assert.equal(rutaPermitida({ name: 'role', role: 'tienda' }, 'tienda', false), true)
+  assert.equal(rutaPermitida({ name: 'moderacion' }, 'donante', false), false)
+  assert.equal(rutaPermitida({ name: 'moderacion' }, 'donante', true), true)
+  for (const comun of [{ name: 'cuenta' }, { name: 'organization' }, { name: 'not-found' }]) {
+    for (const role of ['donante', 'fundacion', 'tienda'] as const) assert.equal(rutaPermitida(comun, role, false), true)
+  }
+  assert.equal(inicioDe('donante', false), '/')
+  assert.equal(inicioDe('tienda', false), '/tienda')
+  assert.equal(inicioDe('donante', true), '/moderacion')
+  assert.equal(inicioDe('fundacion', false), '/fundacion')
+  // Publicar (hub y procesos), Tiendas y jornadas son solo de la fundación.
+  const deFundacion = [{ name: 'fundacion-publicar' }, { name: 'fundacion-donacion' }, { name: 'fundacion-voluntariado' },
+    { name: 'role', role: 'fundacion' }]
+  for (const ruta of deFundacion) {
+    assert.equal(rutaPermitida(ruta, 'fundacion', false), true)
+    for (const role of ['donante', 'comprador', 'tienda'] as const) assert.equal(rutaPermitida(ruta, role, false), false)
+    assert.equal(rutaPermitida(ruta, 'fundacion', true), false)
+  }
+})
+
+test('el inicio de cada cuenta es una ruta que esa misma cuenta puede abrir', async () => {
+  const { rutaPermitida, inicioDe, esRutaDeRol } = await import('../../src/auth/acceso-por-rol.ts')
+  const cuentas = [['donante', false], ['comprador', false], ['fundacion', false], ['tienda', false], ['donante', true], ['fundacion', true]] as const
+  for (const [role, moderador] of cuentas) {
+    const ruta = parseHash(`#${inicioDe(role, moderador)}`)
+    assert.notEqual(ruta.name, 'not-found')
+    assert.equal(rutaPermitida(ruta, role, moderador), true, `${role} moderador=${moderador}`)
+  }
+  // Cada destino del dock de una cuenta también es suyo, y ninguno cae en pantallas ajenas.
+  for (const [role, moderador] of cuentas) {
+    for (const entry of dockNavigation(role, moderador)) {
+      assert.equal(rutaPermitida(parseHash(`#${entry.path}`), role, moderador), true, `${role} ${entry.path}`)
+    }
+  }
+  // Mientras no se conozca la cuenta, estas pantallas no se pintan; las comunes sí.
+  for (const nombre of ['home', 'fundacion', 'moderacion', 'role']) assert.equal(esRutaDeRol({ name: nombre }), true)
+  for (const nombre of ['cuenta', 'organization', 'entrar', 'not-found']) assert.equal(esRutaDeRol({ name: nombre }), false)
 })
