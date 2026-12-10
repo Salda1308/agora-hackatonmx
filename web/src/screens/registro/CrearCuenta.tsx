@@ -67,9 +67,10 @@ function FormularioCrear() {
   }
 
   return (
-    <Pantalla portada>
-      <CabeceraAcceso titulo="Crear cuenta" texto="Confirma tu correo para donar o inscribirte a jornadas. Las fundaciones y tiendas piden su alta después." />
+    <Pantalla portada modo="crear">
+      <CabeceraAcceso titulo="Comencemos juntos" texto="Crea tu cuenta para donar, participar y seguir las causas. Si representas una organización, después podrás pedir su alta." alterno="entrar" />
       <Card>
+        <div className="reg-auth__form-head"><span>Bienvenido a Ágora</span><h2>Crea tu cuenta</h2><p>Solo necesitamos tu correo y una contraseña. Tu nombre y foto se pueden añadir luego en Cuenta.</p></div>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
           <Campo etiqueta="Correo" error={errores.correo} pista="Te enviaremos un enlace para confirmarlo.">
             {(props) => <input {...props} type="email" inputMode="email" autoComplete="email" value={correo}

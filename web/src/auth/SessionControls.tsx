@@ -8,6 +8,7 @@ import { registroPaths } from './registro-routes'
 import { roleLabels, roleNavigation } from './roles'
 import type { Role } from './roles'
 import { useSession } from './useSession'
+import { paths } from '../lib/router'
 import './session.css'
 
 export function SessionControls() {
@@ -46,6 +47,11 @@ export function SessionControls() {
     return () => { vigente = false }
   }, [userId, status, demoEnabled])
   if (!demoEnabled && !authEnabled && !user && status !== 'error') return null
+
+  if (!demoEnabled && !user && status === 'ready') return <nav className="public-nav" aria-label="Navegación principal">
+    <a className="public-nav__brand" href={paths.home}>ágora<span>.</span></a>
+    <div className="public-nav__links"><a href={paths.home}>Inicio</a><a className="public-nav__login" href={registroPaths.entrar}>Iniciar sesión</a></div>
+  </nav>
 
   function cerrar() {
     if (details.current) details.current.open = false

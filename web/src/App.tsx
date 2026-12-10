@@ -4,6 +4,9 @@ import { SiteDock } from './components/SiteDock'
 import { CuentaDock } from './screens/cuenta/CuentaDock'
 import { RoleScreen } from './auth/RoleScreen'
 import { SessionControls } from './auth/SessionControls'
+import { useSession } from './auth/useSession'
+import { requiereSesion } from './auth/access-routes'
+import { PublicLanding } from './screens/PublicLanding'
 import { useTrasConfirmar } from './auth/useTrasConfirmar'
 import { EmptyState } from './components/ui/EmptyState'
 import { CocoLoading } from './components/ui/CocoLoading'
@@ -35,7 +38,18 @@ const ModeracionArea = lazy(() => import('./screens/moderacion/ModeracionArea'))
 function App() {
   const current = useRoute()
   const route = current.name === 'system' && !import.meta.env.DEV ? { name: 'not-found' as const } : current
+  const { user, status, retry } = useSession()
   useTrasConfirmar()
+
+  const needsSession = requiereSesion(route)
+  if (status === 'loading') return <div className="app"><CocoLoading title="Comprobando tu sesión…" /></div>
+  if (needsSession && (!user || status !== 'ready')) {
+    return <div className="app"><SessionControls /><main className="screen"><div className="screen__body">
+      <EmptyState title={status === 'error' ? 'No pudimos comprobar tu sesión' : 'Entra para continuar'}
+        description={status === 'error' ? 'Reintenta la conexión para abrir esta sección.' : 'Las solicitudes, jornadas, comunidad y cuenta están disponibles al entrar.'}
+        action={<div className="reg-actions">{status === 'error' ? <Button onClick={() => void retry()}>Reintentar</Button> : <Button href="#/entrar">Iniciar sesión</Button>}<Button variant="outline" href={paths.home}>Ir al inicio</Button></div>} />
+    </div></main></div>
+  }
 
   let screen
   switch (route.name) {
@@ -43,7 +57,7 @@ function App() {
       screen = <Suspense fallback={<CocoLoading />}><OrganizacionPage slug={route.slug} /></Suspense>
       break
     case 'home':
-      screen = <Home />
+      screen = user ? <Home /> : <PublicLanding />
       break
     case 'directory':
       screen = <Directory />
@@ -132,7 +146,7 @@ function App() {
       <SessionControls />
       <div key={route.name} className="coco-screen">{screen}</div>
       {/* Las áreas de rol conservan su navegación interna; lo público usa el dock social. */}
-      {['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
+      {!user || ['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
         : ['role', 'fundacion', 'fundacion-publicar'].includes(route.name) ? <RoleDock route={route} />
         : route.name === 'cuenta' ? <CuentaDock route={route} /> : <SiteDock route={route} />}
     </div>

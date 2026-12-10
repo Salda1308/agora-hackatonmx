@@ -1,0 +1,22 @@
+.public-landing { max-width: 1200px; margin: auto; padding: 1rem 1rem 5rem; }
+.public-landing__hero { display: grid; overflow: hidden; border-radius: 2rem; background: var(--color-primary-strong); color: var(--palette-white); min-height: 34rem; }
+.public-landing__copy { position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; gap: 1.5rem; padding: clamp(2rem, 6vw, 5rem); }
+.public-landing__eyebrow { margin: 0; font-size: .8rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.public-landing h1 { max-width: 12ch; margin: 0; font-size: clamp(3rem, 7vw, 6.3rem); line-height: .98; letter-spacing: -.065em; }
+.public-landing h1 span { color: var(--color-accent); }
+.public-landing__copy > p { max-width: 36ch; margin: 0; font-size: clamp(1.1rem, 2vw, 1.4rem); line-height: 1.5; }
+.public-landing__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.public-landing__actions a { display: inline-flex; align-items: center; justify-content: center; gap: 1rem; min-height: 3rem; padding: .7rem 1.3rem; border-radius: 999px; font-weight: 800; text-decoration: none; }
+.public-landing__primary { background: var(--color-accent); color: var(--color-ink); }
+.public-landing__secondary { border: 1px solid currentColor; color: inherit; }
+.public-landing__art { position: relative; display: grid; place-items: center; min-height: 16rem; background: var(--color-lime); }
+.public-landing__art .ui-coco { z-index: 1; max-width: 70%; height: auto; }
+.public-landing__sun { position: absolute; width: 20rem; aspect-ratio: 1; border-radius: 50%; background: var(--color-accent); transform: translate(25%, 20%); }
+.public-landing__steps { display: grid; gap: 1.5rem; padding: clamp(2rem, 6vw, 5rem) 0; }
+.public-landing__steps h2 { max-width: 16ch; margin: 0; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.05; }
+.public-landing__grid { display: grid; gap: 1rem; }
+.public-landing__grid article { padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 1.25rem; background: var(--color-surface-2); }
+.public-landing__grid article span { font-weight: 900; color: var(--color-primary-strong); }
+.public-landing__grid h3 { margin: 1.2rem 0 .5rem; }
+.public-landing__grid p { margin: 0; color: var(--color-text-muted); }
+@media (min-width: 760px) { .public-landing__hero { grid-template-columns: 1.2fr .8fr; } .public-landing__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

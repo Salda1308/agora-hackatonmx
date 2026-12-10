@@ -82,10 +82,11 @@ function FormularioEntrar() {
 
   const retorno = errorDeRetorno(window.location.hash)
   return (
-    <Pantalla portada>
-      <CabeceraAcceso titulo="Entrar" texto="Para donar, inscribirte a jornadas o gestionar tu organización." />
+    <Pantalla portada modo="entrar">
+      <CabeceraAcceso titulo="Qué bueno verte de nuevo" texto="Entra para continuar donde lo dejaste y seguir moviendo ayuda." alterno="crear" />
       {retorno ? <p className="reg-error" role="alert">{retorno}</p> : null}
       <Card>
+        <div className="reg-auth__form-head"><span>Tu cuenta</span><h2>Iniciar sesión</h2><p>Ingresa con tu correo y contraseña.</p></div>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
           <Campo etiqueta="Correo" error={errores.correo}>
             {(props) => <input {...props} type="email" inputMode="email" autoComplete="email" value={correo}

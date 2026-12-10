@@ -10,21 +10,24 @@ import { paths } from '../../lib/router'
 import { Marco } from '../fundacion/Marco'
 
 /** Marco de las pantallas de acceso y alta: una columna centrada, angosta para acceso y ancha para formularios largos. */
-export function Pantalla({ children, ancha = false, portada = false }: { children: ReactNode; ancha?: boolean; portada?: boolean }) {
+export function Pantalla({ children, ancha = false, portada = false, modo }: { children: ReactNode; ancha?: boolean; portada?: boolean; modo?: 'entrar' | 'crear' }) {
   return (
     <Marco>
-      <div className={['reg-auth', ancha ? 'reg-auth--ancha' : '', portada ? 'reg-auth--portada' : ''].filter(Boolean).join(' ')}>{children}</div>
+      <div className={['reg-auth', ancha ? 'reg-auth--ancha' : '', portada ? 'reg-auth--portada' : '', modo ? `reg-auth--${modo}` : ''].filter(Boolean).join(' ')}>{children}</div>
     </Marco>
   )
 }
 
 /** Cabecera centrada de una pantalla de acceso. */
-export function CabeceraAcceso({ titulo, texto }: { titulo: string; texto?: ReactNode }) {
+export function CabeceraAcceso({ titulo, texto, alterno }: { titulo: string; texto?: ReactNode; alterno?: 'entrar' | 'crear' }) {
   return (
     <header className="reg-auth__head">
       <span className="reg-auth__eyebrow">Tu espacio en Ágora</span>
       <h1 className="page-title">{titulo}</h1>
       {texto ? <p className="page-lead">{texto}</p> : null}
+      {alterno ? <a className="reg-auth__switch" href={alterno === 'entrar' ? registroPaths.entrar : registroPaths.crearCuenta}>
+        {alterno === 'entrar' ? 'Ya tengo cuenta' : 'Crear una cuenta'} <span aria-hidden="true">↗</span>
+      </a> : null}
     </header>
   )
 }
