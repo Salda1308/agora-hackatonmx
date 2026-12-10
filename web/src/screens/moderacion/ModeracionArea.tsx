@@ -11,12 +11,12 @@ import { Field, FormModal } from '../../components/ui/FormModal'
 import { describe } from '../../components/ui/describe'
 import { supabase } from '../../lib/supabase'
 import { Marco } from '../fundacion/Marco'
-import { createModeracionApi, validarMotivo } from './api'
+import { createModeracionApi, resumenModeracion, validarMotivo } from './api'
 import type { AltaPendiente, ContactoAlta, CuentaBloqueada } from './api'
 import { MfaModeracion } from './MfaModeracion'
 import './moderacion.css'
 
-type Pestana = 'altas' | 'bloqueos'
+type VistaPanel = 'todo' | 'altas' | 'bloqueos'
 
 interface DatosPanel {
   altas: AltaPendiente[]
@@ -93,7 +93,7 @@ function Panel() {
   const [datos, setDatos] = useState<DatosPanel | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
-  const [pestana, setPestana] = useState<Pestana>('altas')
+  const [vista, setVista] = useState<VistaPanel>('todo')
   const [detalle, setDetalle] = useState<{ id: string; contacto: ContactoAlta } | null>(null)
   const [consultandoId, setConsultandoId] = useState<string | null>(null)
   const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null)
@@ -199,13 +199,17 @@ function Panel() {
 
   const altas = datos?.altas ?? []
   const bloqueados = datos?.bloqueados ?? []
+  const resumen = resumenModeracion(altas, bloqueados)
+  const desgloseAltas = resumen.pendientes === 0
+    ? 'Sin solicitudes por revisar'
+    : `${resumen.fundaciones === 1 ? '1 fundación' : `${resumen.fundaciones} fundaciones`} · ${resumen.tiendas === 1 ? '1 tienda' : `${resumen.tiendas} tiendas`}`
 
   return (
     <div className="mod-panel">
       <div className="mod-header">
         <div className="mod-header__copy">
-          <h1 className="page-title">Moderación</h1>
-          <p className="page-lead">Altas y bloqueo de cuentas. Cada consulta de contacto y decisión queda registrada.</p>
+          <h1 className="page-title">Panel de moderación</h1>
+          <p className="page-lead">Resumen de altas pendientes y cuentas bloqueadas. Cada consulta de contacto y decisión queda registrada.</p>
         </div>
         <div className="mod-header__actions">
           <Button variant="ghost" disabled={ocupado} onClick={() => setRevision((n) => n + 1)}>
@@ -230,16 +234,44 @@ function Panel() {
         <CocoLoading title="Cargando moderación…" size={88} />
       ) : (
         <>
-          <div className="mod-tabs" role="group" aria-label="Secciones de moderación">
-            <Chip selected={pestana === 'altas'} onClick={() => setPestana('altas')}>
-              Altas pendientes · {altas.length}
+          <section className="mod-summary" aria-label="Resumen de moderación">
+            <Card className="mod-stat">
+              <div className="mod-stat__head">
+                <span className="mod-stat__label">Altas pendientes</span>
+                <Chip tone={resumen.pendientes > 0 ? 'yellow' : 'surface'}>
+                  {resumen.pendientes > 0 ? 'Por revisar' : 'Al día'}
+                </Chip>
+              </div>
+              <strong className="mod-stat__value">{resumen.pendientes}</strong>
+              <span className="mod-stat__detail">{desgloseAltas}</span>
+            </Card>
+            <Card className="mod-stat">
+              <div className="mod-stat__head">
+                <span className="mod-stat__label">Cuentas bloqueadas</span>
+                <Chip tone={resumen.bloqueadas > 0 ? 'red' : 'surface'}>
+                  {resumen.bloqueadas > 0 ? 'Restringidas' : 'Sin bloqueos'}
+                </Chip>
+              </div>
+              <strong className="mod-stat__value">{resumen.bloqueadas}</strong>
+              <span className="mod-stat__detail">
+                {resumen.bloqueadas === 0 ? 'Sin suspensiones activas' : 'Con actividad suspendida'}
+              </span>
+            </Card>
+          </section>
+
+          <div className="mod-tabs" role="group" aria-label="Filtrar secciones del panel">
+            <Chip selected={vista === 'todo'} onClick={() => setVista('todo')}>
+              Todo
             </Chip>
-            <Chip selected={pestana === 'bloqueos'} onClick={() => setPestana('bloqueos')}>
-              Bloqueo de cuentas · {bloqueados.length}
+            <Chip selected={vista === 'altas'} onClick={() => setVista('altas')}>
+              Altas pendientes · {resumen.pendientes}
+            </Chip>
+            <Chip selected={vista === 'bloqueos'} onClick={() => setVista('bloqueos')}>
+              Cuentas bloqueadas · {resumen.bloqueadas}
             </Chip>
           </div>
 
-          {pestana === 'altas' ? (
+          {vista === 'todo' || vista === 'altas' ? (
             <section className="mod-section-wrap" aria-labelledby="mod-altas-titulo">
               <div className="mod-section-head">
                 <h2 id="mod-altas-titulo" className="mod-section">Altas pendientes</h2>
@@ -258,31 +290,29 @@ function Panel() {
                 <ul className="mod-list">
                   {altas.map((a) => {
                     const abierta = detalle?.id === a.id
-                    const categoria = a.org_categoria ? CATEGORIAS[a.org_categoria] ?? a.org_categoria : null
+                    const categoria = a.org_categoria ? CATEGORIAS[a.org_categoria] ?? a.org_categoria : 'Sin categoría'
                     return (
                       <li key={a.id}>
-                        <Card className="mod-card">
-                          <div className="mod-stack">
+                        <Card className="mod-row">
+                          <div className="mod-row__main">
                             <div className="mod-head">
                               <div className="mod-copy">
                                 <h3 className="mod-title">{a.org_nombre ?? 'Organización sin nombre'}</h3>
                                 <span className="mod-muted">
-                                  {fecha.format(new Date(a.creada_en))}
-                                  {categoria ? ` · ${categoria}` : ''}
+                                  {categoria} · {fecha.format(new Date(a.creada_en))}
                                 </span>
                               </div>
-                              <Chip tone={a.rol === 'tienda' ? 'outline' : 'surface'}>
-                                {a.rol === 'tienda' ? 'Tienda' : 'Fundación'}
-                              </Chip>
-                            </div>
-
-                            {a.rechazos_previos > 0 ? (
                               <div className="mod-badges">
-                                <Chip tone="yellow">
-                                  {a.rechazos_previos === 1 ? '1 rechazo previo' : `${a.rechazos_previos} rechazos previos`}
+                                <Chip tone={a.rol === 'tienda' ? 'outline' : 'surface'}>
+                                  {a.rol === 'tienda' ? 'Tienda' : 'Fundación'}
                                 </Chip>
+                                {a.rechazos_previos > 0 ? (
+                                  <Chip tone="yellow">
+                                    {a.rechazos_previos === 1 ? '1 rechazo previo' : `${a.rechazos_previos} rechazos previos`}
+                                  </Chip>
+                                ) : null}
                               </div>
-                            ) : null}
+                            </div>
 
                             {a.org_descripcion ? <p className="mod-texto">{a.org_descripcion}</p> : null}
 
@@ -293,26 +323,16 @@ function Panel() {
                             ) : null}
                           </div>
 
-                          {!abierta ? (
-                            <Button variant="outline" block disabled={ocupado} onClick={() => void abrir(a.id)}>
-                              {consultandoId === a.id ? 'Consultando contacto…' : 'Abrir solicitud y consultar contacto'}
-                            </Button>
-                          ) : (
-                            <div className="mod-contact-box">
-                              <div className="mod-contact-box__head">
-                                <h4 className="mod-contact-box__title">Datos de contacto</h4>
-                                <Button variant="ghost" disabled={ocupado} onClick={() => setDetalle(null)}>
-                                  Ocultar
+                          <div className="mod-row__actions">
+                            {!abierta ? (
+                              <Button variant="outline" disabled={ocupado} onClick={() => void abrir(a.id)}>
+                                {consultandoId === a.id ? 'Consultando contacto…' : 'Consultar contacto'}
+                              </Button>
+                            ) : (
+                              <>
+                                <Button variant="outline" disabled={ocupado} onClick={() => setDetalle(null)}>
+                                  Ocultar contacto
                                 </Button>
-                              </div>
-                              <dl className="mod-datos">
-                                <dt>Contacto</dt><dd>{detalle.contacto.nombre_contacto}</dd>
-                                <dt>Correo</dt><dd>{detalle.contacto.correo}</dd>
-                                <dt>Teléfono</dt><dd>{detalle.contacto.telefono}</dd>
-                                <dt>Ciudad</dt><dd>{detalle.contacto.ciudad}</dd>
-                                {detalle.contacto.rfc ? <><dt>RFC</dt><dd>{detalle.contacto.rfc}</dd></> : null}
-                              </dl>
-                              <div className="mod-acciones mod-acciones--split">
                                 <Button
                                   variant="primary"
                                   disabled={ocupado}
@@ -321,15 +341,30 @@ function Panel() {
                                   Aprobar
                                 </Button>
                                 <Button
-                                  variant="outline"
+                                  variant="ghost"
                                   disabled={ocupado}
                                   onClick={() => setAccion({ tipo: 'rechazar', alta: a })}
                                 >
                                   Rechazar
                                 </Button>
+                              </>
+                            )}
+                          </div>
+
+                          {abierta ? (
+                            <div className="mod-contact-box mod-row__detail">
+                              <div className="mod-contact-box__head">
+                                <h4 className="mod-contact-box__title">Datos de contacto</h4>
                               </div>
+                              <dl className="mod-datos">
+                                <dt>Contacto</dt><dd>{detalle.contacto.nombre_contacto}</dd>
+                                <dt>Correo</dt><dd>{detalle.contacto.correo}</dd>
+                                <dt>Teléfono</dt><dd>{detalle.contacto.telefono}</dd>
+                                <dt>Ciudad</dt><dd>{detalle.contacto.ciudad}</dd>
+                                {detalle.contacto.rfc ? <><dt>RFC</dt><dd>{detalle.contacto.rfc}</dd></> : null}
+                              </dl>
                             </div>
-                          )}
+                          ) : null}
                         </Card>
                       </li>
                     )
@@ -337,8 +372,58 @@ function Panel() {
                 </ul>
               )}
             </section>
-          ) : (
+          ) : null}
+
+          {vista === 'todo' || vista === 'bloqueos' ? (
             <div className="mod-bloqueos">
+              <section className="mod-section-wrap" aria-labelledby="mod-bloqueados-titulo">
+                <div className="mod-section-head">
+                  <h2 id="mod-bloqueados-titulo" className="mod-section">Cuentas bloqueadas</h2>
+                  <span className="mod-muted">
+                    {bloqueados.length === 1 ? '1 cuenta bloqueada' : `${bloqueados.length} cuentas bloqueadas`}
+                  </span>
+                </div>
+
+                {bloqueados.length === 0 ? (
+                  <EmptyState
+                    pose="volando-garrafon"
+                    title="Sin cuentas bloqueadas"
+                    description="Cuando bloquees una cuenta, aparecerá aquí para poder revisarla o desbloquearla."
+                  />
+                ) : (
+                  <ul className="mod-list">
+                    {bloqueados.map((b) => (
+                      <li key={b.usuario_id}>
+                        <Card className="mod-row">
+                          <div className="mod-row__main">
+                            <div className="mod-head">
+                              <div className="mod-copy">
+                                <code className="mod-uuid">{b.usuario_id}</code>
+                                <span className="mod-muted">
+                                  {fecha.format(new Date(b.creado_en))}
+                                  {b.bloqueado_por ? ` · por ${b.bloqueado_por}` : ''}
+                                </span>
+                              </div>
+                              <Chip tone="red">Bloqueada</Chip>
+                            </div>
+                            <p className="mod-texto">{b.motivo ? `Motivo: ${b.motivo}` : 'Sin motivo registrado.'}</p>
+                          </div>
+                          <div className="mod-row__actions">
+                            <Button
+                              variant="outline"
+                              disabled={ocupado}
+                              onClick={() => void desbloquear(b.usuario_id)}
+                            >
+                              {desbloqueandoId === b.usuario_id ? 'Desbloqueando…' : 'Desbloquear'}
+                            </Button>
+                          </div>
+                        </Card>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
               <section className="mod-section-wrap" aria-labelledby="mod-bloquear-titulo">
                 <h2 id="mod-bloquear-titulo" className="mod-section">Bloquear una cuenta</h2>
                 <Card>
@@ -395,56 +480,8 @@ function Panel() {
                   </form>
                 </Card>
               </section>
-
-              <section className="mod-section-wrap" aria-labelledby="mod-bloqueados-titulo">
-                <div className="mod-section-head">
-                  <h2 id="mod-bloqueados-titulo" className="mod-section">Cuentas bloqueadas</h2>
-                  <span className="mod-muted">
-                    {bloqueados.length === 1 ? '1 cuenta bloqueada' : `${bloqueados.length} cuentas bloqueadas`}
-                  </span>
-                </div>
-
-                {bloqueados.length === 0 ? (
-                  <EmptyState
-                    pose="volando-garrafon"
-                    title="Sin cuentas bloqueadas"
-                    description="Cuando bloquees una cuenta, aparecerá aquí para poder revisarla o desbloquearla."
-                  />
-                ) : (
-                  <ul className="mod-list">
-                    {bloqueados.map((b) => (
-                      <li key={b.usuario_id}>
-                        <Card className="mod-card">
-                          <div className="mod-stack">
-                            <div className="mod-head">
-                              <div className="mod-copy">
-                                <code className="mod-uuid">{b.usuario_id}</code>
-                                <span className="mod-muted">
-                                  {fecha.format(new Date(b.creado_en))}
-                                  {b.bloqueado_por ? ` · por ${b.bloqueado_por}` : ''}
-                                </span>
-                              </div>
-                              <Chip tone="red">Bloqueada</Chip>
-                            </div>
-                            {b.motivo ? <p className="mod-texto">{b.motivo}</p> : null}
-                          </div>
-                          <div className="mod-acciones">
-                            <Button
-                              variant="outline"
-                              disabled={ocupado}
-                              onClick={() => void desbloquear(b.usuario_id)}
-                            >
-                              {desbloqueandoId === b.usuario_id ? 'Desbloqueando…' : 'Desbloquear'}
-                            </Button>
-                          </div>
-                        </Card>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
             </div>
-          )}
+          ) : null}
         </>
       )}
 

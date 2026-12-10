@@ -45,6 +45,32 @@ export interface CuentaBloqueada {
   creado_en: string
 }
 
+export interface ResumenModeracion {
+  pendientes: number
+  fundaciones: number
+  tiendas: number
+  bloqueadas: number
+}
+
+/** Calcula los conteos del dashboard a partir de las listas ya cargadas. */
+export function resumenModeracion(
+  altas: readonly Pick<AltaPendiente, 'rol'>[],
+  bloqueados: readonly Pick<CuentaBloqueada, 'usuario_id'>[],
+): ResumenModeracion {
+  let fundaciones = 0
+  let tiendas = 0
+  for (const alta of altas) {
+    if (alta.rol === 'tienda') tiendas += 1
+    else fundaciones += 1
+  }
+  return {
+    pendientes: altas.length,
+    fundaciones,
+    tiendas,
+    bloqueadas: bloqueados.length,
+  }
+}
+
 export type AccionComentario = 'ocultar' | 'restaurar' | 'borrar'
 
 type RpcError = { message?: string; code?: string }

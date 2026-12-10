@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { paths, parseHash } from '../../src/lib/router.ts'
-import { createModeracionApi, errorModeracion, validarMotivo } from '../../src/screens/moderacion/api.ts'
+import { createModeracionApi, errorModeracion, resumenModeracion, validarMotivo } from '../../src/screens/moderacion/api.ts'
 
 test('#/moderacion es una ruta propia', () => {
   assert.equal(paths.moderacion, '#/moderacion')
@@ -60,4 +60,25 @@ test('la api convierte el 42501 de la base en sin acceso', async () => {
     rpc: async () => ({ data: null, error: { code: '42501', message: 'Solo el equipo de moderación tiene acceso' } }),
   } as unknown as Parameters<typeof createModeracionApi>[0]
   await assert.rejects(createModeracionApi(client).pendientes(), (e: { sinAcceso?: boolean }) => e.sinAcceso === true)
+})
+
+test('resumenModeracion cuenta pendientes por rol y cuentas bloqueadas', () => {
+  assert.deepEqual(resumenModeracion([], []), {
+    pendientes: 0,
+    fundaciones: 0,
+    tiendas: 0,
+    bloqueadas: 0,
+  })
+  assert.deepEqual(
+    resumenModeracion(
+      [{ rol: 'fundacion' }, { rol: 'tienda' }, { rol: 'fundacion' }],
+      [{ usuario_id: 'u1' }, { usuario_id: 'u2' }],
+    ),
+    {
+      pendientes: 3,
+      fundaciones: 2,
+      tiendas: 1,
+      bloqueadas: 2,
+    },
+  )
 })

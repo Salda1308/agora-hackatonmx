@@ -1,7 +1,10 @@
 /* Panel de moderación y verificación TOTP (AGO-75). */
 
-.mod-gate,
-.mod-panel {
+/* La moderación usa tema oscuro en toda la página (fondo, barra, controles y modales),
+   no solo en su tarjeta. Se activa por :has para que regrese solo al salir de la ruta. */
+:root:has(.mod-gate),
+:root:has(.mod-panel) {
+  --color-bg: var(--palette-ink-900);
   --color-surface: var(--palette-ink-800);
   --color-surface-2: var(--palette-ink-700);
   --color-text: var(--palette-cream-50);
@@ -10,12 +13,74 @@
   --color-focus: var(--palette-yellow-400);
   --color-ink: var(--palette-cream-50);
   --color-on-ink: var(--palette-ink-900);
+  --color-dock: var(--palette-ink-800);
+  --color-track: rgb(255 250 241 / .14);
+  --color-status-pending: var(--palette-ink-500);
   --color-accent-soft: rgb(255 201 22 / .16);
   --color-lime-soft: rgb(189 220 27 / .18);
   --color-primary-soft: rgb(220 31 46 / .2);
-  --color-primary-strong: #ffb7bd;
-  color-scheme: dark;
+  --color-blue-soft: rgb(48 71 255 / .25);
+  --mod-error: #ffb7bd;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .3);
+  --shadow-md: 0 6px 24px rgb(0 0 0 / .4);
+  --shadow-dock: 0 10px 30px rgb(0 0 0 / .5);
+  background: var(--color-bg);
   color: var(--color-text);
+  color-scheme: dark;
+}
+
+:root:has(.mod-gate) body,
+:root:has(.mod-panel) body,
+:root:has(.mod-gate) .app,
+:root:has(.mod-panel) .app,
+:root:has(.mod-gate) .screen,
+:root:has(.mod-panel) .screen {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+:root:has(.mod-gate) .ui-modal::backdrop,
+:root:has(.mod-panel) .ui-modal::backdrop {
+  background: rgb(5 7 22 / .78);
+}
+
+:root:has(.mod-gate) .fm-field input:not([type='checkbox']):not([type='file']),
+:root:has(.mod-panel) .fm-field input:not([type='checkbox']):not([type='file']),
+:root:has(.mod-gate) .fm-field textarea,
+:root:has(.mod-panel) .fm-field textarea,
+:root:has(.mod-gate) .fm-field select,
+:root:has(.mod-panel) .fm-field select {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+:root:has(.mod-gate) .fm-field--error input,
+:root:has(.mod-panel) .fm-field--error input,
+:root:has(.mod-gate) .fm-field--error textarea,
+:root:has(.mod-panel) .fm-field--error textarea {
+  border-color: var(--mod-error);
+}
+
+:root:has(.mod-gate) .fm-error,
+:root:has(.mod-panel) .fm-error,
+:root:has(.mod-gate) .fm-alert,
+:root:has(.mod-panel) .fm-alert {
+  color: var(--mod-error);
+}
+
+:root:has(.mod-gate) .session-controls__error,
+:root:has(.mod-panel) .session-controls__error {
+  border-color: var(--mod-error);
+  color: var(--color-text);
+}
+
+.mod-gate,
+.mod-panel {
+  color: var(--color-text);
+}
+
+/* El acceso TOTP es una tarjeta sobre el fondo oscuro; el panel ocupa la página sin marco. */
+.mod-gate {
   background: radial-gradient(circle at 100% 0%, rgb(255 201 22 / .12), transparent 30%),
     linear-gradient(145deg, var(--palette-ink-900), var(--palette-ink-800));
   border: 1px solid var(--palette-ink-700);
@@ -64,6 +129,52 @@
   flex: none;
 }
 
+.mod-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.mod-stat {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.mod-stat__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mod-stat__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+}
+
+.mod-stat__value {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mod-stat__detail {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Sobre la tarjeta oscura el chip neutro igualaba su fondo; el borde lo separa. */
+.mod-row .ui-chip--surface,
+.mod-stat .ui-chip--surface {
+  border: 1px solid var(--color-border);
+}
+
 .mod-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -81,12 +192,14 @@
 
 .mod-banner--ok {
   background: var(--color-lime-soft);
+  border-color: rgb(189 220 27 / .45);
   color: var(--color-text);
 }
 
 .mod-banner--error {
   background: var(--color-primary-soft);
-  color: var(--color-primary-strong);
+  border-color: var(--mod-error);
+  color: var(--mod-error);
 }
 
 .mod-section-wrap {
@@ -126,18 +239,37 @@
   align-content: start;
 }
 
-.mod-card {
+.mod-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  align-content: start;
+  align-items: start;
+}
+
+.mod-row__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mod-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mod-row__detail {
+  grid-column: 1 / -1;
 }
 
 .mod-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 
 .mod-head > .ui-chip {
@@ -149,7 +281,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  flex: 1;
+  flex: 1 1 200px;
 }
 
 .mod-title {
@@ -298,6 +430,12 @@
   resize: vertical;
 }
 
+.mod-field input::placeholder,
+.mod-field textarea::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.75;
+}
+
 .mod-field input:focus-visible,
 .mod-field textarea:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -305,7 +443,7 @@
 }
 
 .mod-field [aria-invalid='true'] {
-  border-color: var(--color-primary-strong);
+  border-color: var(--mod-error);
 }
 
 .mod-field input.mod-mono-input {
@@ -331,7 +469,7 @@
 .mod-field__error,
 .mod-error {
   margin: 0;
-  color: var(--color-primary-strong);
+  color: var(--mod-error);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
@@ -367,8 +505,8 @@
 
 .mod-manual-key { display: grid; gap: var(--space-2); width: 100%; min-width: 0; text-align: left; }
 .mod-manual-key p { margin: 0; color: var(--color-text-muted); }
-.mod-manual-key code { display: block; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow-wrap: anywhere; user-select: all; font-size: var(--text-sm); }
-.mod-manual-key a { overflow-wrap: anywhere; font-weight: var(--font-weight-bold); }
+.mod-manual-key code { display: block; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-text); overflow-wrap: anywhere; user-select: all; font-size: var(--text-sm); }
+.mod-manual-key a { color: var(--color-text); overflow-wrap: anywhere; font-weight: var(--font-weight-bold); }
 
 .mod-links {
   display: flex;
@@ -392,22 +530,28 @@
   margin: 0;
 }
 
+@media (max-width: 419px) {
+  .mod-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 1024px) {
-  .screen .mod-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .screen .mod-summary {
+    gap: var(--space-4);
+  }
+
+  .screen .mod-row {
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
   }
 
-  .screen .mod-list > li > .ui-card {
-    height: 100%;
+  .screen .mod-row__actions {
+    justify-content: flex-end;
   }
 
   .screen .mod-bloqueos {
-    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-  }
-
-  .screen .mod-bloqueos .mod-list {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
   }
 
   .screen .mod-panel > .ui-empty,
