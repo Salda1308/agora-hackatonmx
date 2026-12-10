@@ -1,4 +1,5 @@
-/* Área de la tienda (T08). Solo tokens semánticos; móvil primero. */
+/* Área de la tienda (T08): tablero de pedidos y catálogo. Solo tokens semánticos; móvil primero.
+   La composición (banner, filtros, lista, riel) viene de components/dash; aquí solo lo propio de la tienda. */
 
 .tda-muted {
   color: var(--color-text-muted);
@@ -10,6 +11,7 @@
 .tda-error {
   color: var(--color-primary-strong);
   font-weight: var(--font-weight-bold);
+  font-size: var(--text-sm);
 }
 .tda-ok {
   font-weight: var(--font-weight-bold);
@@ -21,209 +23,60 @@
   font-size: var(--text-sm);
 }
 
-
-.tda-section {
-  font-size: var(--text-lg);
+/* El kit de tableros no da margen lateral en móvil; la tienda lo pone aquí (en escritorio lo da el ancho de .screen). */
+.dash:has(.tda-riel) {
+  padding-inline: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .dash:has(.tda-riel) {
+    padding-inline: 0;
+  }
+}
+.tda-monto {
+  white-space: nowrap;
+}
+/* Fundación y monto: en una línea cuando caben; en móvil, cada dato en la suya. */
+.tda-linea + .tda-linea::before {
+  content: ' · ';
+}
+@media (max-width: 560px) {
+  .tda-linea {
+    display: block;
+  }
+  .tda-linea + .tda-linea::before {
+    content: none;
+  }
 }
 
-.tda-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Al saltar desde el banner, la lista queda debajo de la barra fija. */
+.tda-ancla {
+  scroll-margin-top: 104px;
 }
-
-.tda-item {
+.tda-riel {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+  scroll-margin-top: 24px;
 }
-.tda-item__head {
+
+/* Aviso de tienda suspendida: una sola superficie con la etiqueta y el texto. */
+.tda-aviso {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: var(--space-3);
-}
-.tda-item__copy {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.tda-item__title {
-  font-size: var(--text-lg);
-  line-height: var(--leading-snug);
-  overflow-wrap: anywhere;
-}
-
-.tda-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.tda-lines li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  overflow-wrap: anywhere;
-}
-.tda-lines__total {
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-  font-weight: var(--font-weight-black);
-}
-
-.tda-code {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  text-align: center;
-}
-.tda-code__value {
-  font-size: var(--text-2xl);
-  font-weight: var(--font-weight-black);
-  letter-spacing: 0.2em;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
-}
-
-.tda-article {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-.tda-article--off {
-  opacity: 0.7;
-}
-.tda-article__head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.tda-article__name {
-  font-weight: var(--font-weight-bold);
-  overflow-wrap: anywhere;
-}
-
-.tda-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-end;
-}
-.tda-row > .tda-field {
-  flex: 1 1 8rem;
-}
-.tda-row__end {
-  flex: 1 1 auto;
-}
-
-.tda-field {
-  display: grid;
-  gap: var(--space-2);
-  font-weight: var(--font-weight-bold);
-}
-.tda-field input {
-  min-height: var(--tap-min);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: var(--font-weight-regular);
-}
-.tda-field input:focus-visible,
-.tda-file input:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 1px;
-}
-.tda-file input {
-  min-height: var(--tap-min);
-  width: 100%;
-  font: inherit;
-}
-
-/* Recogida con código (T21) */
-.tda-recogida {
-  display: grid;
-  gap: var(--space-3);
-}
-.tda-recogida__input {
-  font-size: var(--text-xl);
-  letter-spacing: 0.2em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-/* D8: acciones principales del catálogo, lado a lado cuando caben. */
-.tda-actions {
-  display: grid;
-  /* D11: 240 px evita que "Agregar artículo" se parta en dos líneas junto a "Subir CSV". */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-3);
-}
-.tda-item__img {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-  object-fit: cover;
-}
-.tda-item__head > .tda-item__copy { flex: 1; }
-.fm-field input.tda-recogida__input {
-  font-size: var(--text-xl);
-  letter-spacing: 0.2em;
-  text-align: center;
-}
-
-/* D11: aviso con un solo acento; los chips de estado no se estiran en la cabecera. */
-.tda-aviso {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
 }
 .tda-aviso p {
-  margin: 0;
-}
-.tda-item__head > .ui-chip,
-.tda-article__head > .ui-chip {
-  align-self: start;
-  flex-shrink: 0;
-}
-/* D11: en oscuro la tarjeta lima conserva su fondo; el texto atenuado se deriva de su tinta. */
-.ui-card--lime .tda-muted {
-  color: color-mix(in srgb, var(--color-on-lime) 78%, transparent);
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
 }
 
-/* Encabezado de Pedidos: título y tienda a la izquierda, "Actualizar" compacto a la derecha. */
-.tda-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  align-items: center;
-}
-.tda-head > .page-title,
-.tda-head > .page-lead {
-  grid-column: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tda-head > .tda-refresh {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-.tda-head:not(:has(> .page-lead)) > .tda-refresh {
-  grid-row: 1;
-}
+/* Botones compactos de fila y de "Actualizar": 40 px, con borde, sin ocupar el ancho. */
+.ui-button.tda-sm,
 .ui-button.tda-refresh {
   flex: none;
   width: auto;
@@ -231,3 +84,161 @@
   padding: 0 var(--space-4);
   font-size: var(--text-sm);
 }
+.tda-acciones {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.tda-precio {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Detalle de pedido bajo el monto: artículos y fecha, en dos líneas como máximo. */
+.tda-detalle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Resumen del riel: etiqueta a la izquierda, valor a la derecha, separadores finos. */
+.tda-resumen {
+  display: grid;
+  margin: 0;
+}
+.tda-resumen > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.tda-resumen > div:not(:first-child) {
+  border-top: 1px solid var(--color-border);
+}
+.tda-resumen dt {
+  color: var(--color-text-muted);
+}
+.tda-resumen dd {
+  margin: 0;
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+}
+.tda-resumen__total dt {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Recogidas en el riel: lista compacta, una fila por pedido listo. */
+.tda-compacta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.tda-compacta > li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.tda-compacta > li:not(:first-child) {
+  border-top: 1px solid var(--color-border);
+}
+.tda-compacta__txt {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Recogida con código (T21), dentro de la misma fila */
+.tda-recogida {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.tda-recogida--abierta {
+  justify-items: stretch;
+  gap: var(--space-3);
+}
+.tda-recogida__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.fm-field input.tda-recogida__input {
+  font-size: var(--text-xl);
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Formularios en el riel y dentro de una fila (sin modal). */
+.tda-form {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.tda-form__par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: var(--space-3);
+}
+.tda-form__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tda-form--fila {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border);
+}
+
+/* Carga: filas que respiran en lugar de un texto suelto. */
+.dash .dash-fila.tda-skel {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.tda-skel > span {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+}
+.tda-skel > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.tda-skel i {
+  display: block;
+  height: 12px;
+  width: 60%;
+  border-radius: var(--radius-pill);
+}
+.tda-skel i + i {
+  width: 38%;
+}
+.tda-skel > span,
+.tda-skel i {
+  background: var(--color-track);
+  animation: tda-pulso 1.2s ease-in-out infinite;
+}
+@keyframes tda-pulso {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tda-skel > span,
+  .tda-skel i { animation: none; }
+}
+
+/* Móvil: en cada fila, estado y acciones comparten una línea alineada a los lados. */
+@media (max-width: 560px) {
+  .tda-acciones {
+    margin-left: auto;
+  }
+}
+
+/* Fila en edición: el formulario manda y la miniatura queda arriba. */
+.dash .dash-fila:has(.tda-form) { align-items: flex-start; }
