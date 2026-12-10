@@ -18,6 +18,7 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null)
   const [error, setError] = useState(false)
   const [intento, setIntento] = useState(0)
+  const [actualizando, setActualizando] = useState(false)
   const [marcando, setMarcando] = useState<string | null>(null)
   const [fallo, setFallo] = useState<{ id: string; texto: string } | null>(null)
   const [recien, setRecien] = useState<string | null>(null)
@@ -30,8 +31,13 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
         setTienda(t)
         setPedidos(p)
         setError(false)
+        setActualizando(false)
       })
-      .catch(() => vigente && setError(true))
+      .catch(() => {
+        if (!vigente) return
+        setError(true)
+        setActualizando(false)
+      })
     return () => {
       vigente = false
     }
@@ -72,9 +78,13 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
 
   return (
     <Marco>
-      <div>
+      <div className="tda-head">
         <h1 className="page-title">Pedidos</h1>
         {tienda ? <p className="page-lead">{tienda.nombre}</p> : null}
+        <Button variant="outline" className="tda-refresh" disabled={actualizando}
+          onClick={() => { setActualizando(true); setIntento((n) => n + 1) }}>
+          {actualizando ? 'Actualizando…' : 'Actualizar'}
+        </Button>
       </div>
 
       {tienda?.suspendida ? (
@@ -102,7 +112,7 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
                   <li key={p.id}>
                     <Card className="tda-item">
                       <TarjetaPedido pedido={p} />
-                      <Button size="lg" block icon={<IconCheck />} disabled={marcando !== null}
+                      <Button block icon={<IconCheck />} disabled={marcando !== null}
                         onClick={() => void marcar(p.id)}>
                         {marcando === p.id ? 'Marcando…' : 'Marcar listo'}
                       </Button>
@@ -132,8 +142,6 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
           ) : null}
         </>
       )}
-
-      <Button variant="ghost" onClick={() => setIntento((n) => n + 1)}>Actualizar</Button>
     </Marco>
   )
 }

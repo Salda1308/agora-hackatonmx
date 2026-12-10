@@ -153,3 +153,65 @@
 .jor-item__body > .ui-chip--sample {
   justify-self: start;
 }
+
+/* Voluntariado público: contenedor centrado con ancho propio. En la lista se centran
+   encabezado y tarjetas; en detalle e inscripción queda una columna de lectura centrada. */
+.screen.jor-screen .screen__body {
+  width: 100%;
+  margin-inline: auto;
+}
+.screen.jor-screen--lista .screen__body {
+  max-width: 1000px;
+}
+.screen.jor-screen--columna .screen__body {
+  max-width: 640px;
+}
+.screen.jor-screen .screen__body > * {
+  min-width: 0;
+}
+.jor-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.jor-head .page-lead {
+  max-width: 48ch;
+  margin-inline: auto;
+}
+.jor-head .page-title {
+  overflow-wrap: anywhere;
+}
+.screen.jor-screen .screen__body > .ui-chip--sample {
+  justify-self: center;
+}
+.screen.jor-screen .screen__body > .ui-card,
+.screen.jor-screen .screen__body > .ui-empty,
+.screen.jor-screen .screen__body > .jor-form {
+  width: 100%;
+  justify-self: center;
+}
+.screen.jor-screen--lista .screen__body > .ui-card,
+.screen.jor-screen--lista .screen__body > .ui-empty {
+  max-width: 560px;
+}
+
+/* Lista: tarjetas contenidas que se reparten en filas y quedan centradas aunque sobre una. */
+.screen.jor-screen .screen__body > .jor-list:not(.jor-list--tight) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.screen.jor-screen .jor-list:not(.jor-list--tight) > li {
+  flex: 1 1 min(100%, 420px);
+  max-width: 480px;
+  min-width: 0;
+}
+.screen.jor-screen .jor-list:not(.jor-list--tight) > li > .ui-card {
+  height: 100%;
+}
+.jor-screen .jor-constancia {
+  width: 100%;
+}

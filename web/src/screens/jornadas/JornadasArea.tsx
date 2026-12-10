@@ -32,9 +32,9 @@ export default function JornadasArea({ vista }: { vista: VistaJornadas }) {
   return <Lista />
 }
 
-export function Pantalla({ children, atras }: { children: ReactNode; atras?: string }) {
+export function Pantalla({ children, atras, ancho = 'columna' }: { children: ReactNode; atras?: string; ancho?: 'lista' | 'columna' }) {
   return (
-    <main className="screen">
+    <main className={`screen jor-screen jor-screen--${ancho}`}>
       <div className="screen__body screen__body--top">
         <div className="topbar">
           {atras ? (
@@ -101,8 +101,8 @@ function Lista() {
   const [folios] = useState(leerFolios)
 
   return (
-    <Pantalla>
-      <div>
+    <Pantalla ancho="lista">
+      <div className="jor-head">
         <h1 className="page-title">Voluntariado</h1>
         <p className="page-lead">Dona tu tiempo: personas y empresas.</p>
       </div>
@@ -169,7 +169,7 @@ function Detalle({ id }: { id: string }) {
   return (
     <Pantalla atras={paths.jornadas}>
       {jornada.es_ejemplo ? <SampleBadge /> : null}
-      <div>
+      <div className="jor-head">
         <p className="jor-muted">{jornada.organizacion?.nombre}</p>
         <h1 className="page-title">{jornada.titulo}</h1>
       </div>

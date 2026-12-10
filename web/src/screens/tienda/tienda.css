@@ -202,3 +202,32 @@
 .ui-card--lime .tda-muted {
   color: color-mix(in srgb, var(--color-on-lime) 78%, transparent);
 }
+
+/* Encabezado de Pedidos: título y tienda a la izquierda, "Actualizar" compacto a la derecha. */
+.tda-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+.tda-head > .page-title,
+.tda-head > .page-lead {
+  grid-column: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tda-head > .tda-refresh {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.tda-head:not(:has(> .page-lead)) > .tda-refresh {
+  grid-row: 1;
+}
+.ui-button.tda-refresh {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}

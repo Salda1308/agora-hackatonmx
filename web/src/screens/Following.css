@@ -1,0 +1,66 @@
+/* Mis donaciones (#/siguiendo). Solo tokens semánticos; móvil primero. */
+
+/* Título a la izquierda y "Actualizar" a la derecha; en móvil estrecho el botón baja sin estirarse. */
+.fol-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.fol-head .page-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Botón secundario compacto, reutilizado por "Actualizar". */
+.ui-button.fol-refresh {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.fol-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.fol-item {
+  display: grid;
+  gap: var(--space-3);
+}
+.fol-item__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+.fol-item__meta,
+.fol-item__proof {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.fol-item__items {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+.fol-item__link {
+  justify-self: start;
+  font-weight: var(--font-weight-bold);
+}
+.fol-msg {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .fol-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
