@@ -1,4 +1,28 @@
-/* Panel de moderación y verificación TOTP (AGO-75). Solo tokens semánticos; móvil primero. */
+/* Panel de moderación y verificación TOTP (AGO-75). */
+
+.mod-gate,
+.mod-panel {
+  --color-surface: var(--palette-ink-800);
+  --color-surface-2: var(--palette-ink-700);
+  --color-text: var(--palette-cream-50);
+  --color-text-muted: #c5c9df;
+  --color-border: var(--palette-ink-500);
+  --color-focus: var(--palette-yellow-400);
+  --color-ink: var(--palette-cream-50);
+  --color-on-ink: var(--palette-ink-900);
+  --color-accent-soft: rgb(255 201 22 / .16);
+  --color-lime-soft: rgb(189 220 27 / .18);
+  --color-primary-soft: rgb(220 31 46 / .2);
+  --color-primary-strong: #ffb7bd;
+  color-scheme: dark;
+  color: var(--color-text);
+  background: radial-gradient(circle at 100% 0%, rgb(255 201 22 / .12), transparent 30%),
+    linear-gradient(145deg, var(--palette-ink-900), var(--palette-ink-800));
+  border: 1px solid var(--palette-ink-700);
+  border-radius: var(--radius-xl);
+  padding: clamp(var(--space-4), 3vw, var(--space-7));
+  box-shadow: var(--shadow-md);
+}
 
 .mod-gate {
   display: grid;
