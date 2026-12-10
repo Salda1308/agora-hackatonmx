@@ -7,12 +7,11 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { Marco } from './Marco'
 import { NuevaJornada } from '../jornadas/NuevaJornada'
-import { NuevaSolicitud } from './NuevaSolicitud'
 import { PanelFundacion } from './PanelFundacion'
 import { Publicar } from './Publicar'
 import './fundacion.css'
 
-export type VistaFundacion = 'panel' | 'publicar' | 'donacion' | 'voluntariado'
+export type VistaFundacion = 'panel' | 'publicar' | 'voluntariado'
 
 /**
  * Área de la fundación. Se carga aparte (lazy) para que la web pública no dependa de
@@ -96,22 +95,10 @@ function Puerta({ vista }: { vista: VistaFundacion }) {
 }
 
 /**
- * Hub de publicación. La donación y el voluntariado son rutas propias: se abren en modal
- * (D8) sobre el hub. Cancelar vuelve al hub; al publicar, el modal lleva al panel.
+ * Hub de publicación. La donación empieza en el directorio de tiendas (#/tiendas) y el voluntariado
+ * es una página propia, paso a paso.
  */
-function Publicacion({ vista, organizacionId }: { vista: 'publicar' | 'donacion' | 'voluntariado'; organizacionId: string }) {
-  const [publicada, setPublicada] = useState(false)
-  const ir = (hash: string) => { window.location.hash = hash }
-  const cerrar = () => ir(publicada ? paths.fundacion : paths.fundacionPublicar)
-  return (
-    <>
-      <Publicar organizacionId={organizacionId} />
-      {vista === 'donacion' ? (
-        <NuevaSolicitud organizacionId={organizacionId} onClose={cerrar} onPublicada={() => setPublicada(true)} />
-      ) : null}
-      {vista === 'voluntariado' ? (
-        <NuevaJornada organizacionId={organizacionId} onCancelar={cerrar} onCreada={() => ir(paths.fundacion)} />
-      ) : null}
-    </>
-  )
+function Publicacion({ vista, organizacionId }: { vista: 'publicar' | 'voluntariado'; organizacionId: string }) {
+  if (vista === 'voluntariado') return <NuevaJornada organizacionId={organizacionId} />
+  return <Publicar organizacionId={organizacionId} />
 }

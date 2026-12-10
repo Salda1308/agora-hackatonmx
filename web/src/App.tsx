@@ -45,7 +45,6 @@ const rutasSinSegundoFactor = ['restablecer', 'auth-callback']
 const vistasFundacion = {
   fundacion: 'panel',
   'fundacion-publicar': 'publicar',
-  'fundacion-donacion': 'donacion',
   'fundacion-voluntariado': 'voluntariado',
 } as const
 
@@ -71,6 +70,11 @@ function App() {
   useEffect(() => {
     if (aCuenta && user) window.location.replace(paths.cuenta)
   }, [aCuenta, user])
+  // La solicitud de donación ya no es un modal: empieza en el directorio de tiendas (paso 1).
+  const aTiendas = route.name === 'fundacion-donacion'
+  useEffect(() => {
+    if (aTiendas && user) window.location.replace(paths.tiendas)
+  }, [aTiendas, user])
   const temaEquipo = fase === 'listo'
   // El tema oscuro del equipo cubre toda la página (Cuenta incluida), no solo moderación.
   useEffect(() => {
@@ -99,7 +103,7 @@ function App() {
   }
 
   // Sin saber el tipo de cuenta no se pinta ninguna pantalla de rol; con error de sesión no se espera.
-  if (user && esRutaDeRol(route) && (bloqueada || aCuenta || (!sesion && status !== 'error'))) {
+  if (user && esRutaDeRol(route) && (bloqueada || aCuenta || aTiendas || (!sesion && status !== 'error'))) {
     return <div className="app"><CocoLoading title="Abriendo tu página…" /></div>
   }
 
@@ -128,7 +132,6 @@ function App() {
       break
     case 'fundacion':
     case 'fundacion-publicar':
-    case 'fundacion-donacion':
     case 'fundacion-voluntariado':
       screen = (
         <Suspense fallback={<CocoLoading />}>
@@ -166,7 +169,7 @@ function App() {
       if (route.page === 'organizacion' && (route.role === 'fundacion' || route.role === 'tienda')) {
         screen = <CocoLoading title="Abriendo tu cuenta…" />
       } else if (route.role === 'fundacion' && route.page === 'tiendas') {
-        screen = <Suspense fallback={<CocoLoading />}><TiendasArea /></Suspense>
+        screen = <Suspense fallback={<CocoLoading />}><TiendasArea slug={route.slug} /></Suspense>
       } else if (route.role === 'tienda' && (route.page === 'pedidos' || route.page === 'catalogo')) {
         screen = (
           <Suspense fallback={<CocoLoading />}>

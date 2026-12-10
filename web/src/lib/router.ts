@@ -44,6 +44,7 @@ export const paths = {
   fundacionDonacion: '#/fundacion/publicar/donacion',
   fundacionVoluntariado: '#/fundacion/publicar/voluntariado',
   tiendas: '#/tiendas',
+  tienda: (slug: string) => `#/tiendas/${encodeURIComponent(slug)}`,
   jornadas: '#/jornadas',
   jornada: (id: string) => `#/jornadas/${encodeURIComponent(id)}`,
   folio: (id: string) => `#/jornadas/folio/${encodeURIComponent(id)}`,

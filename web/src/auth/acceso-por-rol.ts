@@ -7,8 +7,9 @@ export interface RutaBasica { name: string; role?: string }
 // Pantallas propias de cada tipo de cuenta. Todo lo que no está aquí (cuenta, páginas públicas
 // de organizaciones, entrar, recuperar, 404) lo puede abrir cualquier sesión.
 const soloDonante = ['home', 'directory', 'request', 'following', 'panel', 'jornadas', 'jornada', 'folio']
-// "Tiendas" (#/tiendas) y las pantallas de jornadas y Mi página de la fundación son rutas de rol
-// (name 'role'), así que se resuelven por `route.role` más abajo.
+// "Tiendas" (#/tiendas), el menú de una tienda (#/tiendas/<slug>) y las pantallas de jornadas y Mi página
+// de la fundación son rutas de rol (name 'role'), así que se resuelven por `route.role` más abajo.
+// #/fundacion/publicar/donacion solo redirige al directorio de tiendas, que es el paso 1 de la solicitud.
 const soloFundacion = ['fundacion', 'fundacion-publicar', 'fundacion-donacion', 'fundacion-voluntariado']
 const soloModeracion = ['moderacion']
 

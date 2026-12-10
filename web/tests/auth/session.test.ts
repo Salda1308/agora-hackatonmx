@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createSessionStore } from '../../src/auth/session-store.ts'
 import { demoCredentials, isDemoEnabled } from '../../src/auth/demo.ts'
 import { dockNavigation, hasRole, parseProfile, roleNavigation } from '../../src/auth/roles.ts'
-import { parseHash } from '../../src/lib/router.ts'
+import { parseHash, paths } from '../../src/lib/router.ts'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -305,6 +305,10 @@ test('Publicar tiene una ruta por proceso y Tiendas es una ruta protegida de la 
   assert.deepEqual(parseHash('#/fundacion/publicar/voluntariado'), { name: 'fundacion-voluntariado' })
   assert.deepEqual(parseHash('#/tiendas'), { name: 'role', role: 'fundacion', page: 'tiendas' })
   assert.deepEqual(parseHash('#/fundacion/jornadas'), { name: 'role', role: 'fundacion', page: 'jornadas' })
+  assert.deepEqual(parseHash('#/tiendas/tienda-demo'), { name: 'role', role: 'fundacion', page: 'tiendas', slug: 'tienda-demo' })
+  assert.equal(paths.tienda('tienda-demo'), '#/tiendas/tienda-demo')
+  assert.deepEqual(parseHash('#/tiendas/Mal Slug'), { name: 'not-found' })
+  assert.deepEqual(parseHash('#/tiendas/a/b'), { name: 'not-found' })
   assert.deepEqual(parseHash('#/fundacion/publicar/otra'), { name: 'not-found' })
 })
 
@@ -350,7 +354,7 @@ test('cada cuenta solo abre las pantallas de su rol y el logo lleva a su inicio'
   assert.equal(inicioDe('fundacion', false), '/fundacion')
   // Publicar (hub y procesos), Tiendas y jornadas son solo de la fundación.
   const deFundacion = [{ name: 'fundacion-publicar' }, { name: 'fundacion-donacion' }, { name: 'fundacion-voluntariado' },
-    { name: 'role', role: 'fundacion' }]
+    { name: 'role', role: 'fundacion' }, { name: 'role', role: 'fundacion', page: 'tiendas', slug: 'tienda-demo' }]
   for (const ruta of deFundacion) {
     assert.equal(rutaPermitida(ruta, 'fundacion', false), true)
     for (const role of ['donante', 'comprador', 'tienda'] as const) assert.equal(rutaPermitida(ruta, role, false), false)

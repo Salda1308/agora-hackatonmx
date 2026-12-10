@@ -22,3 +22,14 @@ export function filtrarTiendas<T extends Pick<TiendaPublica, 'nombre'>>(tiendas:
   const buscado = normalizar(consulta)
   return buscado ? tiendas.filter((t) => normalizar(t.nombre).includes(buscado)) : tiendas
 }
+
+export type TonoPortada = 'rojo' | 'amarillo' | 'lima' | 'azul'
+const TONOS: TonoPortada[] = ['amarillo', 'rojo', 'lima', 'azul']
+const ARTES = ['alimentos', 'agua', 'higiene', 'escolar', 'herramientas']
+
+/** Portada decorativa y estable por tienda (no hay foto de portada): color e ilustración salen del nombre. */
+export function portadaDe(nombre: string): { tono: TonoPortada; arte: string } {
+  let suma = 0
+  for (const letra of normalizar(nombre)) suma = (suma * 31 + letra.charCodeAt(0)) % 9973
+  return { tono: TONOS[suma % TONOS.length], arte: `/illustrations/${ARTES[suma % ARTES.length]}.svg` }
+}
