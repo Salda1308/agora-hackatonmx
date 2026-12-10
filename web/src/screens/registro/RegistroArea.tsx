@@ -2,8 +2,8 @@ import { Recuperar } from './Recuperar'
 import type { RegistroRoute } from '../../auth/registro-routes'
 import { errorDeRetorno } from '../../auth/registro-routes'
 import { CocoLoading } from '../../components/ui/CocoLoading'
-import { Marco } from '../fundacion/Marco'
 import { CrearCuenta } from './CrearCuenta'
+import { Pantalla } from './comun'
 import { Entrar } from './Entrar'
 import { MiRegistro } from './MiRegistro'
 import { SolicitudForm } from './SolicitudForm'
@@ -28,6 +28,6 @@ export default function RegistroArea({ route }: { route: RegistroRoute }) {
       return <SolicitudForm rol={route.rol} />
     case 'auth-callback':
       // Con error, el hash se queda y Entrar lo explica; con éxito supabase-js lo limpia.
-      return errorDeRetorno(window.location.hash) ? <Entrar /> : <Marco><CocoLoading title="Confirmando tu cuenta…" size={88} /></Marco>
+      return errorDeRetorno(window.location.hash) ? <Entrar /> : <Pantalla><CocoLoading title="Confirmando tu cuenta…" size={88} /></Pantalla>
   }
 }

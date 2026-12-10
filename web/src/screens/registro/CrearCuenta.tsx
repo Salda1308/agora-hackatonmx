@@ -1,4 +1,3 @@
-import { Captcha } from '../../auth/Captcha'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validarContrasena, validarCorreo } from '../../auth/alta-validacion'
@@ -10,8 +9,7 @@ import { Card } from '../../components/ui/Card'
 import { LegalLinks } from '../../components/LegalLinks'
 import { Coco } from '../../components/ui/Coco'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { Marco } from '../fundacion/Marco'
-import { CampoContrasena, Campo, EnlacesCuenta, EstadoSesion } from './comun'
+import { CabeceraAcceso, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta, EstadoSesion, Pantalla } from './comun'
 import { cuenta } from './datos'
 
 const ESPERA_REENVIO_S = 60
@@ -35,10 +33,10 @@ function FormularioCrear() {
   if (enviadoA) return <RevisaTuCorreo correo={enviadoA} />
   if (user && status === 'ready' && !enviando) {
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState pose="saludando" title="Ya tienes sesión" description="Sigue con tu solicitud de alta."
-          action={<Button variant="ink" href={registroPaths.registro}>Ir a mi solicitud</Button>} />
-      </Marco>
+          action={<div className="reg-actions"><Button variant="ink" block href={registroPaths.registro}>Ir a mi solicitud</Button></div>} />
+      </Pantalla>
     )
   }
 
@@ -69,11 +67,8 @@ function FormularioCrear() {
   }
 
   return (
-    <Marco>
-      <div>
-        <h1 className="page-title">Crear cuenta</h1>
-        <p className="page-lead">Confirma tu correo para donar o inscribirte a jornadas. Las fundaciones y tiendas piden su alta después.</p>
-      </div>
+    <Pantalla>
+      <CabeceraAcceso titulo="Crear cuenta" texto="Confirma tu correo para donar o inscribirte a jornadas. Las fundaciones y tiendas piden su alta después." />
       <Card>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
           <Campo etiqueta="Correo" error={errores.correo} pista="Te enviaremos un enlace para confirmarlo.">
@@ -83,15 +78,15 @@ function FormularioCrear() {
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena}
             autoComplete="new-password" conMedidor />
           <LegalLinks className="reg-muted" lead="Al crear tu cuenta, lees y aceptas el" />
-          <Captcha key={captchaRevision} onToken={setCaptcha}/>
+          <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
+          {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
           <Button type="submit" size="lg" block disabled={enviando || !captcha}>
             {enviando ? 'Creando…' : 'Crear cuenta'}
           </Button>
-          {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
         </form>
       </Card>
       <EnlacesCuenta actual="crear-cuenta" />
-    </Marco>
+    </Pantalla>
   )
 }
 
@@ -123,7 +118,7 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
   }
 
   return (
-    <Marco>
+    <Pantalla>
       <div className="reg-stack reg-hero" role="status">
         <Coco size={120} pose="pulgar-arriba" animation="celebrate" />
         <h1 className="page-title">Revisa tu correo</h1>
@@ -137,12 +132,12 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
       </div>
       <div className="reg-stack">
         <Button variant="ink" size="lg" block href={registroPaths.entrar}>Ya confirmé, entrar</Button>
-        <Captcha key={captchaRevision} onToken={setCaptcha}/>
+        <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
         <Button variant="outline" block disabled={enviando || espera > 0 || !captcha} onClick={() => void reenviar()}>
           {espera > 0 ? `Reenviar correo en ${espera} s` : enviando ? 'Reenviando…' : 'Reenviar correo'}
         </Button>
         {aviso ? <p className={aviso.tipo === 'error' ? 'reg-error' : 'reg-muted'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>{aviso.texto}</p> : null}
       </div>
-    </Marco>
+    </Pantalla>
   )
 }

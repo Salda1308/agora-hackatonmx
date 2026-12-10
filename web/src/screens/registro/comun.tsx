@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Captcha } from '../../auth/Captcha'
 import { fuerzaContrasena } from '../../auth/alta-validacion'
 import { registroPaths } from '../../auth/registro-routes'
 import { useSession } from '../../auth/useSession'
@@ -7,6 +8,30 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { Marco } from '../fundacion/Marco'
+
+/** Marco de las pantallas de acceso y alta: una columna centrada, angosta para acceso y ancha para formularios largos. */
+export function Pantalla({ children, ancha = false }: { children: ReactNode; ancha?: boolean }) {
+  return (
+    <Marco>
+      <div className={ancha ? 'reg-auth reg-auth--ancha' : 'reg-auth'}>{children}</div>
+    </Marco>
+  )
+}
+
+/** Cabecera centrada de una pantalla de acceso. */
+export function CabeceraAcceso({ titulo, texto }: { titulo: string; texto?: ReactNode }) {
+  return (
+    <header className="reg-auth__head">
+      <h1 className="page-title">{titulo}</h1>
+      {texto ? <p className="page-lead">{texto}</p> : null}
+    </header>
+  )
+}
+
+/** Verificación antiabuso centrada, con alto reservado para que el formulario no salte al cargarla. */
+export function CaptchaCaja({ revision, onToken }: { revision: number; onToken: (token: string) => void }) {
+  return <div className="reg-captcha"><Captcha key={revision} onToken={onToken} /></div>
+}
 
 /** Etiqueta, control, pista y error de un campo, con los atributos ARIA enlazados. */
 export function Campo({ etiqueta, pista, error, children }: {
@@ -75,21 +100,21 @@ export function EstadoSesion({ children }: { children: ReactNode }) {
   const { authEnabled, status, error, retry, signOut } = useSession()
   if (!authEnabled) {
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState title="El acceso no está disponible" description="Puedes explorar las solicitudes. Para donar o inscribirte necesitas acceso a una cuenta confirmada."
           action={<Button variant="ink" href={paths.home}>Ir al inicio</Button>} />
-      </Marco>
+      </Pantalla>
     )
   }
   if (status === 'error') {
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState title="No pudimos cargar tu sesión" description={error ?? undefined}
-          action={<div className="wrap-row">
-            <Button variant="ink" onClick={() => void retry()}>Reintentar</Button>
-            <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>Salir</Button>
+          action={<div className="reg-actions">
+            <Button variant="ink" block onClick={() => void retry()}>Reintentar</Button>
+            <Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Salir</Button>
           </div>} />
-      </Marco>
+      </Pantalla>
     )
   }
   return children

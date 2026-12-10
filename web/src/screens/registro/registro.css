@@ -13,9 +13,57 @@
   --reg-error: color-mix(in srgb, var(--color-primary) 50%, var(--color-text));
 }
 
+/* Columna de acceso y alta: centrada, angosta para entrar y ancha para formularios largos. */
+.reg-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+.reg-auth--ancha {
+  max-width: none;
+  gap: var(--space-6);
+}
+/* Marca centrada sobre la columna angosta de acceso. */
+.screen:has(.reg-auth:not(.reg-auth--ancha)) .topbar {
+  justify-content: center;
+}
+.reg-auth__head {
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+}
+.reg-auth--ancha .reg-auth__head {
+  text-align: start;
+}
+.reg-auth__head > * {
+  margin: 0;
+}
+.reg-auth__head .page-lead {
+  margin-inline: auto;
+}
+.reg-auth--ancha .reg-auth__head .page-lead {
+  margin-inline: 0;
+}
+.reg-auth .ui-empty__action {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+.reg-actions {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 20rem;
+}
+@media (max-width: 359px) {
+  .reg-auth .ui-card { padding: var(--space-4); }
+}
 /* D9: en escritorio los formularios de acceso conservan un ancho de lectura. */
 @media (min-width: 1024px) {
-  .screen:has(.reg-stack, .reg-form) { max-width: 640px; }
+  .screen:has(.reg-auth) { max-width: 640px; }
 }
 
 .reg-stack {
@@ -92,15 +140,49 @@
   font-size: var(--text-sm);
   font-weight: var(--font-weight-regular);
 }
-.reg-field__error,
-.reg-error {
+.reg-field__error {
   margin: 0;
   color: var(--reg-error);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
 .reg-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--reg-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--reg-error);
   font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.reg-forgot {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  min-height: var(--tap-min);
+  margin-block: calc(-1 * var(--space-3));
+  font-weight: var(--font-weight-bold);
+}
+
+/* hCaptcha mide 303 px: se centra, reserva su alto y, en pantallas muy angostas, se desplaza sin romper la página. */
+.reg-captcha {
+  min-height: 78px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.reg-captcha > div {
+  width: fit-content;
+  margin-inline: auto;
+}
+.reg-captcha p {
+  margin: 0;
+  color: var(--reg-error);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
 }
 
 .reg-password {
@@ -113,6 +195,7 @@
 }
 .reg-password .ui-button {
   flex: none;
+  min-width: 6.25rem;
 }
 
 .reg-meter-wrap {
@@ -173,6 +256,7 @@
 }
 
 .reg-note {
+  margin: 0;
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);

@@ -1,4 +1,3 @@
-import { Captcha } from '../../auth/Captcha'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validarCorreo } from '../../auth/alta-validacion'
@@ -9,8 +8,7 @@ import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { Marco } from '../fundacion/Marco'
-import { CampoContrasena, Campo, EnlacesCuenta, EstadoSesion } from './comun'
+import { CabeceraAcceso, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta, EstadoSesion, Pantalla } from './comun'
 
 export function Entrar() {
   return <EstadoSesion><FormularioEntrar /></EstadoSesion>
@@ -42,14 +40,14 @@ function FormularioEntrar() {
     const esModerador = moderadorId === userId
     const destino = esModerador ? rutaModeracion : role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState pose="saludando" title="Ya entraste"
           description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Sigue con tu solicitud de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
-          action={<div className="wrap-row">
-            <Button variant="ink" href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi solicitud' : 'Ir a mi panel'}</Button>
-            <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
+          action={<div className="reg-actions">
+            <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi solicitud' : 'Ir a mi panel'}</Button>
+            <Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
           </div>} />
-      </Marco>
+      </Pantalla>
     )
   }
 
@@ -81,11 +79,8 @@ function FormularioEntrar() {
 
   const retorno = errorDeRetorno(window.location.hash)
   return (
-    <Marco>
-      <div>
-        <h1 className="page-title">Entrar</h1>
-        <p className="page-lead">Para donar, inscribirte a jornadas o gestionar tu organización.</p>
-      </div>
+    <Pantalla>
+      <CabeceraAcceso titulo="Entrar" texto="Para donar, inscribirte a jornadas o gestionar tu organización." />
       {retorno ? <p className="reg-error" role="alert">{retorno}</p> : null}
       <Card>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
@@ -94,13 +89,13 @@ function FormularioEntrar() {
               onChange={(e) => setCorreo(e.target.value)} maxLength={254} required />}
           </Campo>
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena} autoComplete="current-password" />
-          <Captcha key={captchaRevision} onToken={setCaptcha}/>
-          <Button type="submit" size="lg" block disabled={enviando || !captcha}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
+          <a className="reg-forgot" href="#/recuperar">Olvidé mi contraseña</a>
+          <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
+          <Button type="submit" size="lg" block disabled={enviando || !captcha}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
         </form>
       </Card>
-      <a href="#/recuperar">Olvidé mi contraseña</a>
       <EnlacesCuenta actual="entrar" />
-    </Marco>
+    </Pantalla>
   )
 }

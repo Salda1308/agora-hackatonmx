@@ -1,3 +1,5 @@
+/* Controles de sesión: resumen compacto con el estado de la cuenta y un panel de acciones.
+   Móvil: el panel se abre en el flujo, a todo el ancho. Desde 640 px flota bajo el resumen, a la derecha. */
 .session-controls {
   width: 100%;
   max-width: var(--content-max);
@@ -5,36 +7,100 @@
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
 }
+.session-controls details {
+  position: relative;
+}
 .session-controls__summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--tap-min);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   cursor: pointer;
   list-style: none;
 }
 .session-controls__summary::-webkit-details-marker { display: none; }
-.session-controls__summary strong { text-decoration: underline; text-underline-offset: var(--space-1); }
-.session-controls__panel, .session-controls__error {
+.session-controls__summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.session-controls__label {
+  min-width: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.session-controls__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  font-weight: var(--font-weight-bold);
+}
+.session-controls__value::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.session-controls details[open] .session-controls__value::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.session-controls__panel {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4) 0;
+  margin-top: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
+.session-controls__panel > .ui-coco,
+.session-controls__panel > .ui-chip {
+  justify-self: center;
+}
+.session-controls__panel > .ui-button { width: 100%; }
+.session-controls__error {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-primary-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+}
+.session-controls__error p { margin: 0; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }
 .session-controls__roles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 .session-controls__roles .ui-button { padding-inline: var(--space-2); min-width: 0; }
-.session-muted { color: var(--color-text-muted); }
+.session-muted { margin: 0; color: var(--color-text-muted); }
 .session-controls__account {
   display: grid;
   gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 640px) {
+  .session-controls details { width: fit-content; margin-left: auto; }
+  .session-controls__summary { gap: var(--space-4); }
+  .session-controls__panel {
+    position: absolute;
+    z-index: 10;
+    top: 100%;
+    right: 0;
+    width: 22rem;
+    max-width: calc(100vw - 2 * var(--space-4));
+    box-shadow: var(--shadow-md);
+  }
+  .session-controls__error { max-width: 22rem; margin-left: auto; }
 }

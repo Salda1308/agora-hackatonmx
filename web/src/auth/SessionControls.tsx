@@ -17,7 +17,26 @@ export function SessionControls() {
   const [moderadorId, setModeradorId] = useState<string | null>(null)
   const details = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
+  const [abierto, setAbierto] = useState(false)
   const userId = user?.id
+  // Escape o tocar fuera cierran el panel (flotante en escritorio) y devuelven el foco al resumen.
+  useEffect(() => {
+    if (!abierto) return
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (details.current) details.current.open = false
+      summary.current?.focus()
+    }
+    const alTocar = (e: PointerEvent) => {
+      if (details.current && e.target instanceof Node && !details.current.contains(e.target)) details.current.open = false
+    }
+    document.addEventListener('keydown', alTeclear)
+    document.addEventListener('pointerdown', alTocar)
+    return () => {
+      document.removeEventListener('keydown', alTeclear)
+      document.removeEventListener('pointerdown', alTocar)
+    }
+  }, [abierto])
   useEffect(() => {
     let vigente = true
     if (!userId || status !== 'ready' || demoEnabled) return
@@ -48,10 +67,10 @@ export function SessionControls() {
 
   return (
     <aside className="session-controls" aria-label="Sesión">
-      <details ref={details}>
+      <details ref={details} onToggle={(e) => setAbierto(e.currentTarget.open)}>
         <summary ref={summary} className="session-controls__summary">
-          <span>{demoEnabled ? 'Acceso de demostración' : user ? 'Tu sesión' : 'Tu cuenta'}</span>
-          <strong>{loading ? 'Cargando…' : user && moderadorId === userId && !demoEnabled ? 'Equipo Ágora' : user && role ? roleLabels[role] : demoEnabled ? 'Visitante' : 'Entrar'}</strong>
+          <span className="session-controls__label">{demoEnabled ? 'Acceso de demostración' : user ? 'Tu sesión' : 'Tu cuenta'}</span>
+          <strong className="session-controls__value">{loading ? 'Cargando…' : user && moderadorId === userId && !demoEnabled ? 'Equipo Ágora' : user && role ? roleLabels[role] : demoEnabled ? 'Visitante' : 'Entrar'}</strong>
         </summary>
         <div className="session-controls__panel" aria-busy={busy || loading}>
           {demoEnabled ? <>

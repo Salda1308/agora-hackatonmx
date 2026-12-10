@@ -9,8 +9,7 @@ import { Card } from '../../components/ui/Card'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
-import { Marco } from '../fundacion/Marco'
-import { EstadoSesion } from './comun'
+import { CabeceraAcceso, EstadoSesion, Pantalla } from './comun'
 import { useMiSolicitud } from './datos'
 
 /** `#/registro`: sin sesión invita a crear cuenta; con sesión sin perfil, elegir rol o ver la solicitud. */
@@ -32,16 +31,16 @@ function Contenido() {
     void retry()
   }
 
-  if (status === 'loading') return <Marco><CocoLoading title={pidioPanel ? 'Activando tu acceso…' : 'Cargando sesión…'} size={88} /></Marco>
+  if (status === 'loading') return <Pantalla><CocoLoading title={pidioPanel ? 'Activando tu acceso…' : 'Cargando sesión…'} size={88} /></Pantalla>
   if (!user) return <Bienvenida />
   if (role && role !== 'comprador' && role !== 'donante') return <ConAcceso rol={role} />
-  if (lectura.carga === 'cargando') return <Marco><CocoLoading title="Buscando tu solicitud…" size={88} /></Marco>
+  if (lectura.carga === 'cargando') return <Pantalla><CocoLoading title="Buscando tu solicitud…" size={88} /></Pantalla>
   if (lectura.carga === 'error') {
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState title="No pudimos ver tu solicitud" description={lectura.error}
-          action={<Button variant="ink" onClick={lectura.recargar}>Reintentar</Button>} />
-      </Marco>
+          action={<div className="reg-actions"><Button variant="ink" block onClick={lectura.recargar}>Reintentar</Button></div>} />
+      </Pantalla>
     )
   }
   if (!lectura.solicitud) return <ElegirRol />
@@ -55,37 +54,31 @@ const opciones: ReadonlyArray<{ rol: OrganizationRole; titulo: string; texto: st
 
 function Bienvenida() {
   return (
-    <Marco>
-      <div>
-        <h1 className="page-title">Súmate a Ágora</h1>
-        <p className="page-lead">Las fundaciones y tiendas necesitan una cuenta revisada por el equipo.</p>
-      </div>
+    <Pantalla>
+      <CabeceraAcceso titulo="Súmate a Ágora" texto="Las fundaciones y tiendas necesitan una cuenta revisada por el equipo." />
       <div className="reg-stack">
         <Button size="lg" block href={registroPaths.crearCuenta}>Crear cuenta</Button>
         <Button variant="outline" size="lg" block href={registroPaths.entrar}>Ya tengo cuenta, entrar</Button>
       </div>
       <div className="reg-links"><a href={paths.home}>Explorar solicitudes</a></div>
-    </Marco>
+    </Pantalla>
   )
 }
 
 function ConAcceso({ rol }: { rol: OrganizationRole }) {
   return (
-    <Marco>
+    <Pantalla>
       <EmptyState pose="pulgar-arriba" title={`Tu cuenta es de ${roleLabels[rol].toLowerCase()}`}
         description="Ya tienes acceso a tu panel."
-        action={<Button variant="ink" href={`#${roleNavigation[rol][0].path}`}>Ir a mi panel</Button>} />
-    </Marco>
+        action={<div className="reg-actions"><Button variant="ink" block href={`#${roleNavigation[rol][0].path}`}>Ir a mi panel</Button></div>} />
+    </Pantalla>
   )
 }
 
 export function ElegirRol() {
   return (
-    <Marco>
-      <div>
-        <h1 className="page-title">¿Qué quieres ser?</h1>
-        <p className="page-lead">Elige una opción. El equipo revisa cada solicitud antes de darte acceso.</p>
-      </div>
+    <Pantalla ancha>
+      <CabeceraAcceso titulo="¿Qué quieres ser?" texto="Elige una opción. El equipo revisa cada solicitud antes de darte acceso." />
       <ul className="reg-roles">
         {opciones.map((o) => (
           <li key={o.rol}>
@@ -102,7 +95,7 @@ export function ElegirRol() {
           </Card>
         </li>
       </ul>
-    </Marco>
+    </Pantalla>
   )
 }
 
@@ -127,7 +120,7 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
   sinPerfil: boolean
 }) {
   return (
-    <Marco>
+    <Pantalla ancha>
       <Card className="reg-status">
         <div className="reg-status__head">
           <span className="reg-badge" data-estado={solicitud.estado}>{etiquetasEstado[solicitud.estado]}</span>
@@ -178,6 +171,6 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
       ) : null}
 
       <div className="reg-links"><a href={paths.home}>Ir al inicio</a></div>
-    </Marco>
+    </Pantalla>
   )
 }

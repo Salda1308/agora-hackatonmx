@@ -11,8 +11,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { Marco } from '../fundacion/Marco'
-import { Campo, EstadoSesion } from './comun'
+import { Campo, EstadoSesion, Pantalla } from './comun'
 import { alta, useMiSolicitud } from './datos'
 import { MiRegistro } from './MiRegistro'
 
@@ -32,7 +31,7 @@ function Puerta({ rol }: { rol: OrganizationRole }) {
   const lectura = useMiSolicitud(sinPerfil ? user.id : null)
   // Sin sesión, con perfil o con una solicitud pendiente o aprobada: lo resuelve la vista general.
   if (status === 'loading' || (sinPerfil && lectura.carga === 'cargando')) {
-    return <Marco><CocoLoading title="Cargando…" size={88} /></Marco>
+    return <Pantalla ancha><CocoLoading title="Cargando…" size={88} /></Pantalla>
   }
   if (!sinPerfil || lectura.carga === 'error' || (lectura.solicitud && lectura.solicitud.estado !== 'rechazada')) {
     return <MiRegistro />
@@ -94,10 +93,10 @@ function Formulario({ rol, motivo, orgNombre }: { rol: OrganizationRole; motivo:
 
   if (enviada) {
     return (
-      <Marco>
+      <Pantalla>
         <EmptyState pose="pulgar-arriba" title="Solicitud enviada" description="El equipo la revisará. Te llevamos a su estado."
-          action={<Button variant="ink" href={registroPaths.registro}>Ver estado</Button>} />
-      </Marco>
+          action={<div className="reg-actions"><Button variant="ink" block href={registroPaths.registro}>Ver estado</Button></div>} />
+      </Pantalla>
     )
   }
 
@@ -138,8 +137,8 @@ function Formulario({ rol, motivo, orgNombre }: { rol: OrganizationRole; motivo:
   }
 
   return (
-    <Marco>
-      <div>
+    <Pantalla ancha>
+      <div className="reg-auth__head">
         <p className="reg-muted">Solicitud de alta · {roleLabels[rol]}</p>
         <h1 className="page-title">{textos[rol].titulo}</h1>
         <p className="page-lead">{textos[rol].lead}</p>
@@ -158,11 +157,11 @@ function Formulario({ rol, motivo, orgNombre }: { rol: OrganizationRole; motivo:
             <span>Confirmo que los datos son reales. El equipo los revisará y no se publica nada hasta aprobar la solicitud.</span>
           </label>
           <LegalLinks className="reg-muted" lead="Usaremos tu nombre, teléfono y demás datos para revisar tu solicitud. Lee el" />
-          <Button type="submit" size="lg" block disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Button>
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
+          <Button type="submit" size="lg" block disabled={enviando}>{enviando ? 'Enviando…' : 'Enviar solicitud'}</Button>
         </form>
       </Card>
       <div className="reg-links"><a href={registroPaths.registro}>Volver</a></div>
-    </Marco>
+    </Pantalla>
   )
 }
