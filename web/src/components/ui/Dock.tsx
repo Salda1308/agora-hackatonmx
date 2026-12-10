@@ -39,7 +39,7 @@ export function Dock({ start, end, action, activeKey, label = 'Navegación princ
   return (
     <nav className="ui-dock" aria-label={label}>
       <a className="ui-dock__brand" href="#/" aria-label="Ágora, inicio">
-        <img src="/coco-portrait.svg" alt="" width="40" height="44" />ágora<span className="brand-dot">.</span>
+        <img src="/coco-portrait.svg" alt="" width="40" height="44" /><span className="ui-dock__brand-text">ágora<span className="brand-dot">.</span></span>
       </a>
       <ul className="ui-dock__list">
         {start.map(renderItem)}

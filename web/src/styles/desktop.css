@@ -42,10 +42,12 @@
     min-height: var(--tap-min);
     font-size: var(--text-2xl);
     font-weight: var(--font-weight-black);
+    line-height: 1;
     letter-spacing: -0.06em;
     text-decoration: none;
   }
-  .ui-dock__brand img { width: 36px; height: auto; }
+  .ui-dock__brand img { flex: none; width: 34px; height: auto; translate: 0 .12em; }
+  .ui-dock__brand-text { display: block; line-height: 1; }
   .ui-dock__list {
     display: flex;
     gap: var(--space-1);

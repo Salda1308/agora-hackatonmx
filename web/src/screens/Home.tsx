@@ -6,9 +6,6 @@ import { Chip } from '../components/ui/Chip'
 import { Coco } from '../components/ui/Coco'
 import { CocoLoading } from '../components/ui/CocoLoading'
 import { EmptyState } from '../components/ui/EmptyState'
-import { Portada } from '../features/feed/Portada'
-import { portadaCauses } from '../features/feed/portada-data'
-import { useRequests } from '../features/requests/data'
 import { FeedCard } from '../features/feed/FeedCard'
 import { CommentsSheet } from '../features/feed/CommentsSheet'
 import { loadFeed, type FeedItem, type FeedType } from '../features/feed/api'
@@ -34,7 +31,6 @@ function FeedTimeline() {
   const [revision, setRevision] = useState(0)
   const lock = useRef(false)
   const generation = useRef(0)
-  const { requests } = useRequests()
   useEffect(() => {
     let active = true
     const current = ++generation.current
@@ -68,11 +64,10 @@ function FeedTimeline() {
   const updateItem = (updated: FeedItem) => setItems(current => current.map(row => row.id === updated.id && row.tipo === updated.tipo ? updated : row))
   return <main className="screen social-home">
     <header className="social-home__header">
-      <a className="brand" href={paths.home} aria-label="Ágora, inicio"><Coco size={40} variant="portrait" />ágora<span className="brand-dot">.</span></a>
+      <a className="brand" href={paths.home} aria-label="Ágora, inicio"><Coco size={40} variant="portrait" /><span className="brand__text">ágora<span className="brand-dot">.</span></span></a>
       <span className="social-home__tagline">Aquí, cada gesto cuenta.</span>
       <a className="social-home__cta" href={paths.directory}>Donar</a>
     </header>
-    <Portada causes={portadaCauses(requests, items)} feed={items} social={social} loading={loading} onFeedChange={updateItem} />
     <div className="social-home__layout">
       <section className="feed-timeline" aria-labelledby="feed-title">
         <div className="feed-timeline__heading"><div><span className="portada-pill">En comunidad</span><h2 id="feed-title">Lo más reciente</h2></div><a className="feed-text-button" href={paths.panel}>Ver el impacto <span aria-hidden="true">↗</span></a></div>
