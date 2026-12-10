@@ -307,12 +307,12 @@ test('la barra de navegación depende solo del rol y de moderación, y siempre c
   assert.deepEqual(ids('tienda'), ['pedidos', 'catalogo', 'organizacion', 'cuenta'])
   assert.deepEqual(ids('fundacion'), ['solicitudes', 'publicar', 'organizacion', 'jornadas', 'cuenta'])
   for (const role of ['donante', 'fundacion', 'tienda'] as const) {
-    assert.deepEqual(ids(role, true), ['moderacion', 'cuenta'])
+    assert.deepEqual(ids(role, true), ['moderacion', 'altas', 'bloqueos', 'cuenta'])
   }
   // La tienda no ve solicitudes ni voluntariado públicos.
   const rutasTienda = dockNavigation('tienda', false).map((entry) => entry.path)
   assert.equal(rutasTienda.some((path) => path === '/solicitudes' || path === '/jornadas'), false)
   // Las rutas del moderador y de Cuenta existen.
-  assert.deepEqual(parseHash('#/moderacion'), { name: 'moderacion' })
+  assert.deepEqual(parseHash('#/moderacion'), { name: 'moderacion', vista: 'resumen' })
   assert.deepEqual(parseHash('#/cuenta'), { name: 'cuenta' })
 })

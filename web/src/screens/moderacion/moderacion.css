@@ -1,104 +1,19 @@
-/* Panel de moderación y verificación TOTP (AGO-75). */
+/* Panel de moderación (AGO-75): Resumen, Altas y Bloqueos. La paleta oscura viene de
+   styles/tema-moderacion.css; aquí solo se usan las variables --color-* del sistema. */
 
-/* La moderación usa tema oscuro en toda la página (fondo, barra, controles y modales),
-   no solo en su tarjeta. Se activa por :has para que regrese solo al salir de la ruta. */
-:root:has(.mod-gate),
-:root:has(.mod-panel) {
-  --color-bg: var(--palette-ink-900);
-  --color-surface: var(--palette-ink-800);
-  --color-surface-2: var(--palette-ink-700);
-  --color-text: var(--palette-cream-50);
-  --color-text-muted: #c5c9df;
-  --color-border: var(--palette-ink-500);
-  --color-focus: var(--palette-yellow-400);
-  --color-ink: var(--palette-cream-50);
-  --color-on-ink: var(--palette-ink-900);
-  --color-dock: var(--palette-ink-800);
-  --color-track: rgb(255 250 241 / .14);
-  --color-status-pending: var(--palette-ink-500);
-  --color-accent-soft: rgb(255 201 22 / .16);
-  --color-lime-soft: rgb(189 220 27 / .18);
-  --color-primary-soft: rgb(220 31 46 / .2);
-  --color-blue-soft: rgb(48 71 255 / .25);
-  --mod-error: #ffb7bd;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / .3);
-  --shadow-md: 0 6px 24px rgb(0 0 0 / .4);
-  --shadow-dock: 0 10px 30px rgb(0 0 0 / .5);
-  background: var(--color-bg);
-  color: var(--color-text);
-  color-scheme: dark;
-}
-
-:root:has(.mod-gate) body,
-:root:has(.mod-panel) body,
-:root:has(.mod-gate) .app,
-:root:has(.mod-panel) .app,
-:root:has(.mod-gate) .screen,
-:root:has(.mod-panel) .screen {
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
-:root:has(.mod-gate) .ui-modal::backdrop,
-:root:has(.mod-panel) .ui-modal::backdrop {
-  background: rgb(5 7 22 / .78);
-}
-
-:root:has(.mod-gate) .fm-field input:not([type='checkbox']):not([type='file']),
-:root:has(.mod-panel) .fm-field input:not([type='checkbox']):not([type='file']),
-:root:has(.mod-gate) .fm-field textarea,
-:root:has(.mod-panel) .fm-field textarea,
-:root:has(.mod-gate) .fm-field select,
-:root:has(.mod-panel) .fm-field select {
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-:root:has(.mod-gate) .fm-field--error input,
-:root:has(.mod-panel) .fm-field--error input,
-:root:has(.mod-gate) .fm-field--error textarea,
-:root:has(.mod-panel) .fm-field--error textarea {
-  border-color: var(--mod-error);
-}
-
-:root:has(.mod-gate) .fm-error,
-:root:has(.mod-panel) .fm-error,
-:root:has(.mod-gate) .fm-alert,
-:root:has(.mod-panel) .fm-alert {
-  color: var(--mod-error);
-}
-
-:root:has(.mod-gate) .session-controls__error,
-:root:has(.mod-panel) .session-controls__error {
-  border-color: var(--mod-error);
-  color: var(--color-text);
-}
-
-.mod-gate,
+.mod-estado,
 .mod-panel {
   color: var(--color-text);
 }
 
-/* El acceso TOTP es una tarjeta sobre el fondo oscuro; el panel ocupa la página sin marco. */
-.mod-gate {
-  background: radial-gradient(circle at 100% 0%, rgb(255 201 22 / .12), transparent 30%),
-    linear-gradient(145deg, var(--palette-ink-900), var(--palette-ink-800));
-  border: 1px solid var(--palette-ink-700);
-  border-radius: var(--radius-xl);
-  padding: clamp(var(--space-4), 3vw, var(--space-7));
-  box-shadow: var(--shadow-md);
-}
-
-.mod-gate {
+.mod-estado {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
   width: 100%;
 }
 
 @media (min-width: 1024px) {
-  /* En escritorio, el acceso y la verificación TOTP conservan el ancho de lectura de registro. */
-  .screen:has(.mod-gate) {
+  .screen:has(.mod-estado) {
     max-width: 640px;
   }
 }
@@ -107,38 +22,73 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
+  align-content: start;
 }
 
+.mod-panel > * {
+  min-width: 0;
+}
+
+/* ---------- Cabecera de página ---------- */
 .mod-header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-3) var(--space-5);
 }
 
 .mod-header__copy {
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 280px;
 }
 
-.mod-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.mod-header > .ui-button {
   flex: none;
 }
 
-.mod-summary {
+.mod-banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.mod-banner:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.mod-banner--ok {
+  background: var(--color-lime-soft);
+  border-color: rgb(189 220 27 / .45);
+  color: var(--color-text);
+}
+
+.mod-banner--error {
+  background: var(--color-primary-soft);
+  border-color: var(--mod-error);
+  color: var(--color-text);
+}
+
+/* ---------- Resumen ---------- */
+.mod-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .mod-stat {
   display: grid;
   gap: var(--space-2);
   align-content: start;
+}
+
+.mod-stat:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .mod-stat__head {
@@ -150,13 +100,12 @@
 }
 
 .mod-stat__label {
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-muted);
 }
 
 .mod-stat__value {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-size: clamp(2.5rem, 7vw, 3.5rem);
   font-weight: var(--font-weight-black);
   line-height: 1;
   letter-spacing: -0.03em;
@@ -169,45 +118,35 @@
   overflow-wrap: anywhere;
 }
 
-/* Sobre la tarjeta oscura el chip neutro igualaba su fondo; el borde lo separa. */
-.mod-row .ui-chip--surface,
-.mod-stat .ui-chip--surface {
-  border: 1px solid var(--color-border);
-}
-
-.mod-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.mod-banner {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+.mod-stat__detail--alerta {
+  color: var(--color-accent);
   font-weight: var(--font-weight-bold);
-  overflow-wrap: anywhere;
 }
 
-.mod-banner--ok {
-  background: var(--color-lime-soft);
-  border-color: rgb(189 220 27 / .45);
+.mod-stat__cta {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
   color: var(--color-text);
 }
 
-.mod-banner--error {
-  background: var(--color-primary-soft);
-  border-color: var(--mod-error);
-  color: var(--mod-error);
-}
-
-.mod-section-wrap {
+.mod-columnas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.mod-bloque {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
   align-content: start;
   min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .mod-section-head {
@@ -215,7 +154,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 
 .mod-section {
@@ -223,45 +162,139 @@
   font-size: var(--text-xl);
 }
 
-.mod-list {
+.mod-mini {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: 0;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.mod-stack {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.mod-mini__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  align-content: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
 }
 
-.mod-row {
+.mod-mini__item:first-child {
+  border-top: 0;
+}
+
+.mod-mini__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mod-mini__title {
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.mod-mini__item > .ui-chip {
+  flex: none;
+}
+
+.mod-vacio {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.mod-vacio-filtro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+/* ---------- Filtros y barras de herramientas ---------- */
+.mod-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mod-conteo {
+  margin: 0;
+}
+
+.mod-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mod-toolbar > .ui-button {
+  flex: none;
+}
+
+.mod-buscar {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.mod-buscar__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+}
+
+.mod-buscar input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.mod-buscar input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.mod-buscar input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- Listas de tarjetas ---------- */
+.mod-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.mod-row__main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
+.mod-list > li {
   min-width: 0;
 }
 
-.mod-row__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+.mod-alta__info {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  align-content: start;
 }
 
-.mod-row__detail {
-  grid-column: 1 / -1;
+.mod-alta,
+.mod-bloqueada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
 }
 
 .mod-head {
@@ -298,11 +331,23 @@
   overflow-wrap: anywhere;
 }
 
+.mod-espera--larga {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
 .mod-badges {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+/* Sobre las tarjetas oscuras el chip neutro iguala su fondo; el borde lo separa. */
+.mod-alta .ui-chip--surface,
+.mod-stat .ui-chip--surface,
+.mod-mini .ui-chip--surface {
+  border-color: var(--color-border);
 }
 
 .mod-texto {
@@ -319,16 +364,27 @@
   max-width: 100%;
   font-weight: var(--font-weight-bold);
   color: var(--color-text);
-  text-decoration-color: var(--color-border);
+  text-decoration-color: var(--color-text-muted);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   overflow-wrap: anywhere;
 }
 
+.mod-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.mod-section-head .mod-link {
+  min-height: 0;
+  padding-block: var(--space-2);
+}
+
 .mod-uuid {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
   word-break: break-all;
 }
@@ -339,15 +395,7 @@
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-}
-
-.mod-contact-box__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+  background: var(--color-surface);
 }
 
 .mod-contact-box__title {
@@ -381,17 +429,30 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  align-items: center;
 }
 
-.mod-acciones--split > * {
-  flex: 1 1 130px;
-}
-
-.mod-bloqueos {
+.mod-acciones--paso {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.mod-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Formulario de bloqueo ---------- */
+.mod-bloquear {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mod-bloquear__head {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .mod-form {
@@ -419,7 +480,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-2);
+  background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-weight: var(--font-weight-regular);
@@ -451,14 +512,6 @@
   font-size: var(--text-sm);
 }
 
-.mod-field input.mod-totp-input {
-  font-size: var(--text-xl);
-  font-weight: var(--font-weight-black);
-  letter-spacing: 0.25em;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
 .mod-field__hint {
   margin: 0;
   color: var(--color-text-muted);
@@ -466,96 +519,80 @@
   font-weight: var(--font-weight-regular);
 }
 
-.mod-field__error,
-.mod-error {
+.mod-field__error {
   margin: 0;
   color: var(--mod-error);
   font-size: var(--text-sm);
   font-weight: var(--font-weight-bold);
 }
 
-.mod-mfa-copy {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.mod-qr-wrap {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: center;
-  text-align: center;
-}
-
-.mod-qr {
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-  max-width: 100%;
-}
-
-.mod-qr img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-}
-
-.mod-manual-key { display: grid; gap: var(--space-2); width: 100%; min-width: 0; text-align: left; }
-.mod-manual-key p { margin: 0; color: var(--color-text-muted); }
-.mod-manual-key code { display: block; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-text); overflow-wrap: anywhere; user-select: all; font-size: var(--text-sm); }
-.mod-manual-key a { color: var(--color-text); overflow-wrap: anywhere; font-weight: var(--font-weight-bold); }
-
-.mod-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-5);
-}
-
-.mod-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
-  text-decoration-color: var(--color-border);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
 .mod-modal-copy {
   margin: 0;
 }
 
+/* ---------- Responsive ---------- */
 @media (max-width: 419px) {
-  .mod-summary {
+  .mod-stats {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mod-toolbar > .ui-button {
+    width: 100%;
+  }
+
+  .mod-datos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .mod-datos dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+@media (min-width: 720px) {
+  .mod-columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .screen .mod-summary {
-    gap: var(--space-4);
+  .screen .mod-panel {
+    gap: var(--space-6);
   }
 
-  .screen .mod-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .screen .mod-list--bloqueos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Cada alta ocupa el ancho: datos a la izquierda, decisión a la derecha y contacto debajo. */
+  .screen .mod-alta {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+    gap: var(--space-4) var(--space-6);
     align-items: start;
   }
 
-  .screen .mod-row__actions {
-    justify-content: flex-end;
+  .screen .mod-alta .mod-alta__info {
+    grid-column: 1;
+    grid-row: 1;
   }
 
-  .screen .mod-bloqueos {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  .screen .mod-alta .mod-alta__decision {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-start;
   }
 
-  .screen .mod-panel > .ui-empty,
-  .screen .mod-section-wrap > .ui-empty {
+  .screen .mod-alta .mod-contact-box {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .screen .mod-bloquear {
+    max-width: 640px;
+  }
+
+  .screen .mod-panel > .ui-empty {
     max-width: 640px;
     width: 100%;
     justify-self: start;

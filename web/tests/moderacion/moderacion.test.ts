@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { paths, parseHash } from '../../src/lib/router.ts'
-import { createModeracionApi, errorModeracion, resumenModeracion, validarMotivo } from '../../src/screens/moderacion/api.ts'
+import {
+  createModeracionApi,
+  errorModeracion,
+  esperaLarga,
+  filtrarAltas,
+  filtrarBloqueados,
+  ordenarAltas,
+  resumenModeracion,
+  textoEspera,
+  validarMotivo,
+} from '../../src/screens/moderacion/api.ts'
 
 test('#/moderacion es una ruta propia', () => {
   assert.equal(paths.moderacion, '#/moderacion')
-  assert.deepEqual(parseHash('#/moderacion'), { name: 'moderacion' })
+  assert.deepEqual(parseHash('#/moderacion'), { name: 'moderacion', vista: 'resumen' })
+  assert.deepEqual(parseHash('#/moderacion/altas'), { name: 'moderacion', vista: 'altas' })
+  assert.deepEqual(parseHash('#/moderacion/bloqueos'), { name: 'moderacion', vista: 'bloqueos' })
   assert.equal(parseHash('#/moderacion/extra').name, 'not-found')
 })
 
@@ -62,23 +74,70 @@ test('la api convierte el 42501 de la base en sin acceso', async () => {
   await assert.rejects(createModeracionApi(client).pendientes(), (e: { sinAcceso?: boolean }) => e.sinAcceso === true)
 })
 
-test('resumenModeracion cuenta pendientes por rol y cuentas bloqueadas', () => {
+test('resumenModeracion cuenta pendientes por rol, reincidentes y cuentas bloqueadas', () => {
   assert.deepEqual(resumenModeracion([], []), {
     pendientes: 0,
     fundaciones: 0,
     tiendas: 0,
+    reincidentes: 0,
     bloqueadas: 0,
   })
   assert.deepEqual(
     resumenModeracion(
-      [{ rol: 'fundacion' }, { rol: 'tienda' }, { rol: 'fundacion' }],
+      [
+        { rol: 'fundacion', rechazos_previos: 0 },
+        { rol: 'tienda', rechazos_previos: 2 },
+        { rol: 'fundacion', rechazos_previos: 1 },
+      ],
       [{ usuario_id: 'u1' }, { usuario_id: 'u2' }],
     ),
     {
       pendientes: 3,
       fundaciones: 2,
       tiendas: 1,
+      reincidentes: 2,
       bloqueadas: 2,
     },
   )
+})
+
+const altas = [
+  { id: 'c', rol: 'tienda' as const, rechazos_previos: 0, creada_en: '2026-12-03T10:00:00Z' },
+  { id: 'a', rol: 'fundacion' as const, rechazos_previos: 2, creada_en: '2026-12-01T10:00:00Z' },
+  { id: 'b', rol: 'fundacion' as const, rechazos_previos: 0, creada_en: '2026-12-01T10:00:00Z' },
+]
+
+test('ordenarAltas pone primero la más antigua, desempata por id y no muta la lista', () => {
+  assert.deepEqual(ordenarAltas(altas).map((a) => a.id), ['a', 'b', 'c'])
+  assert.deepEqual(altas.map((a) => a.id), ['c', 'a', 'b'])
+})
+
+test('filtrarAltas combina rol y reincidencia sin reordenar', () => {
+  assert.equal(filtrarAltas(altas, { rol: 'todas', soloReincidentes: false }).length, 3)
+  assert.deepEqual(filtrarAltas(altas, { rol: 'fundacion', soloReincidentes: false }).map((a) => a.id), ['a', 'b'])
+  assert.deepEqual(filtrarAltas(altas, { rol: 'todas', soloReincidentes: true }).map((a) => a.id), ['a'])
+  assert.deepEqual(filtrarAltas(altas, { rol: 'tienda', soloReincidentes: true }), [])
+})
+
+test('filtrarBloqueados busca en correo, identificador y motivo sin distinguir mayúsculas', () => {
+  const lista = [
+    { usuario_id: 'u-111', correo: 'Ana@correo.mx', motivo: 'Insultos repetidos' },
+    { usuario_id: 'u-222', correo: 'luis@correo.mx', motivo: null },
+  ]
+  assert.equal(filtrarBloqueados(lista, '  ').length, 2)
+  assert.deepEqual(filtrarBloqueados(lista, 'ANA').map((b) => b.usuario_id), ['u-111'])
+  assert.deepEqual(filtrarBloqueados(lista, 'insultos').map((b) => b.usuario_id), ['u-111'])
+  assert.deepEqual(filtrarBloqueados(lista, 'u-222').map((b) => b.usuario_id), ['u-222'])
+  assert.deepEqual(filtrarBloqueados(lista, 'nada'), [])
+})
+
+test('textoEspera y esperaLarga describen cuánto lleva una solicitud', () => {
+  const ahora = new Date('2026-12-10T12:00:00Z')
+  assert.equal(textoEspera('2026-12-10T08:00:00Z', ahora), 'Recibida hoy')
+  assert.equal(textoEspera('2026-12-09T08:00:00Z', ahora), 'Esperando 1 día')
+  assert.equal(textoEspera('2026-12-05T08:00:00Z', ahora), 'Esperando 5 días')
+  assert.equal(textoEspera('no es fecha', ahora), '')
+  assert.equal(esperaLarga('2026-12-08T08:00:00Z', ahora), false)
+  assert.equal(esperaLarga('2026-12-07T08:00:00Z', ahora), true)
+  assert.equal(esperaLarga('no es fecha', ahora), false)
 })

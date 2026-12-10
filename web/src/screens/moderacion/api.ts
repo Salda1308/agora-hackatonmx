@@ -49,26 +49,93 @@ export interface ResumenModeracion {
   pendientes: number
   fundaciones: number
   tiendas: number
+  /** Altas pendientes que ya fueron rechazadas antes y vuelven a solicitar. */
+  reincidentes: number
   bloqueadas: number
 }
 
-/** Calcula los conteos del dashboard a partir de las listas ya cargadas. */
+/** Calcula los conteos del resumen a partir de las listas ya cargadas. */
 export function resumenModeracion(
-  altas: readonly Pick<AltaPendiente, 'rol'>[],
+  altas: readonly (Pick<AltaPendiente, 'rol'> & Partial<Pick<AltaPendiente, 'rechazos_previos'>>)[],
   bloqueados: readonly Pick<CuentaBloqueada, 'usuario_id'>[],
 ): ResumenModeracion {
   let fundaciones = 0
   let tiendas = 0
+  let reincidentes = 0
   for (const alta of altas) {
     if (alta.rol === 'tienda') tiendas += 1
     else fundaciones += 1
+    if ((alta.rechazos_previos ?? 0) > 0) reincidentes += 1
   }
   return {
     pendientes: altas.length,
     fundaciones,
     tiendas,
+    reincidentes,
     bloqueadas: bloqueados.length,
   }
+}
+
+export type FiltroRol = 'todas' | 'fundacion' | 'tienda'
+
+export interface FiltroAltas {
+  rol: FiltroRol
+  /** Solo solicitudes que ya tienen rechazos previos. */
+  soloReincidentes: boolean
+}
+
+/** Orden de revisión: la solicitud más antigua primero; a igual fecha, por id para que sea estable. */
+export function ordenarAltas<T extends Pick<AltaPendiente, 'id' | 'creada_en'>>(altas: readonly T[]): T[] {
+  return [...altas].sort((a, b) => {
+    const dif = new Date(a.creada_en).getTime() - new Date(b.creada_en).getTime()
+    if (dif !== 0 && !Number.isNaN(dif)) return dif
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  })
+}
+
+/** Aplica el filtro de rol y reincidencia sin cambiar el orden recibido. */
+export function filtrarAltas<T extends Pick<AltaPendiente, 'rol' | 'rechazos_previos'>>(
+  altas: readonly T[],
+  filtro: FiltroAltas,
+): T[] {
+  return altas.filter((alta) => {
+    if (filtro.rol !== 'todas' && alta.rol !== filtro.rol) return false
+    if (filtro.soloReincidentes && alta.rechazos_previos <= 0) return false
+    return true
+  })
+}
+
+/** Busca en correo, identificador y motivo de las cuentas bloqueadas, sin distinguir mayúsculas. */
+export function filtrarBloqueados<T extends Pick<CuentaBloqueada, 'usuario_id' | 'correo' | 'motivo'>>(
+  bloqueados: readonly T[],
+  texto: string,
+): T[] {
+  const buscado = texto.trim().toLowerCase()
+  if (!buscado) return [...bloqueados]
+  return bloqueados.filter((b) =>
+    [b.correo, b.usuario_id, b.motivo ?? ''].some((campo) => campo.toLowerCase().includes(buscado)),
+  )
+}
+
+const DIA_MS = 86_400_000
+
+/** Texto corto de cuánto lleva esperando una solicitud ("Recibida hoy", "Esperando 3 días"). */
+export function textoEspera(creadaEn: string, ahora: Date = new Date()): string {
+  const creada = new Date(creadaEn).getTime()
+  if (Number.isNaN(creada)) return ''
+  const dias = Math.floor((ahora.getTime() - creada) / DIA_MS)
+  if (dias <= 0) return 'Recibida hoy'
+  if (dias === 1) return 'Esperando 1 día'
+  return `Esperando ${dias} días`
+}
+
+/** Una solicitud lleva demasiado esperando a partir de este número de días. */
+export const DIAS_ESPERA_ALTA = 3
+
+export function esperaLarga(creadaEn: string, ahora: Date = new Date()): boolean {
+  const creada = new Date(creadaEn).getTime()
+  if (Number.isNaN(creada)) return false
+  return Math.floor((ahora.getTime() - creada) / DIA_MS) >= DIAS_ESPERA_ALTA
 }
 
 export type AccionComentario = 'ocultar' | 'restaurar' | 'borrar'

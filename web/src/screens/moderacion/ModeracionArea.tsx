@@ -9,18 +9,45 @@ import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Field, FormModal } from '../../components/ui/FormModal'
 import { describe } from '../../components/ui/describe'
+import { paths } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { Marco } from '../fundacion/Marco'
-import { createModeracionApi, resumenModeracion, validarMotivo } from './api'
-import type { AltaPendiente, ContactoAlta, CuentaBloqueada } from './api'
-import { MfaModeracion } from './MfaModeracion'
+import {
+  ModeracionError,
+  createModeracionApi,
+  esperaLarga,
+  filtrarAltas,
+  filtrarBloqueados,
+  ordenarAltas,
+  resumenModeracion,
+  textoEspera,
+  validarMotivo,
+} from './api'
+import type { AltaPendiente, ContactoAlta, CuentaBloqueada, FiltroAltas, ModeracionApi } from './api'
 import './moderacion.css'
 
-type VistaPanel = 'todo' | 'altas' | 'bloqueos'
+type VistaModeracion = 'resumen' | 'altas' | 'bloqueos'
 
 interface DatosPanel {
   altas: AltaPendiente[]
   bloqueados: CuentaBloqueada[]
+}
+
+interface Aviso {
+  tono: 'ok' | 'error'
+  texto: string
+  /** Página donde ocurrió la acción; `null` se muestra en cualquiera (fallos de carga). */
+  vista: VistaModeracion | null
+}
+
+/** Lo que cada página necesita del panel: datos cargados y utilidades compartidas. */
+interface ContextoVista {
+  api: ModeracionApi
+  datos: DatosPanel
+  ocupado: boolean
+  ejecutar: (tarea: () => Promise<void>) => Promise<void>
+  avisar: (tono: 'ok' | 'error', texto: string) => void
+  recargar: () => void
 }
 
 const CATEGORIAS: Record<string, string> = {
@@ -30,17 +57,44 @@ const CATEGORIAS: Record<string, string> = {
   colectivo_busqueda: 'Colectivo de búsqueda',
 }
 
+const ENCABEZADOS: Record<VistaModeracion, { titulo: string; texto: string }> = {
+  resumen: {
+    titulo: 'Moderación',
+    texto: 'Lo que necesita tu revisión ahora. Cada consulta de contacto y decisión queda registrada.',
+  },
+  altas: {
+    titulo: 'Altas pendientes',
+    texto: 'Fundaciones y tiendas que esperan aprobación. Consulta su contacto antes de decidir.',
+  },
+  bloqueos: {
+    titulo: 'Cuentas bloqueadas',
+    texto: 'Cuentas con la actividad suspendida. Puedes desbloquearlas o bloquear una nueva.',
+  },
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const fecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 const api = supabase ? createModeracionApi(supabase) : null
 
-export default function ModeracionArea() {
+function plural(n: number, uno: string, varios: string) {
+  return n === 1 ? `1 ${uno}` : `${n} ${varios}`
+}
+
+function categoriaDe(alta: AltaPendiente) {
+  return alta.org_categoria ? CATEGORIAS[alta.org_categoria] ?? alta.org_categoria : 'Sin categoría'
+}
+
+function rolDe(alta: Pick<AltaPendiente, 'rol'>) {
+  return alta.rol === 'tienda' ? 'Tienda' : 'Fundación'
+}
+
+export default function ModeracionArea({ vista }: { vista: VistaModeracion }) {
   const { user, status, error, retry, signOut } = useSession()
 
   if (status === 'loading') {
     return (
       <Marco>
-        <div className="mod-gate">
+        <div className="mod-estado">
           <CocoLoading title="Comprobando sesión…" size={88} />
         </div>
       </Marco>
@@ -50,7 +104,7 @@ export default function ModeracionArea() {
   if (status === 'error') {
     return (
       <Marco>
-        <div className="mod-gate">
+        <div className="mod-estado">
           <EmptyState
             title="No pudimos cargar tu sesión"
             description={error ?? undefined}
@@ -69,7 +123,7 @@ export default function ModeracionArea() {
   if (!user || !api) {
     return (
       <Marco>
-        <div className="mod-gate">
+        <div className="mod-estado">
           <EmptyState
             title="Moderación"
             description="Entra con tu cuenta del equipo de Ágora."
@@ -82,51 +136,40 @@ export default function ModeracionArea() {
 
   return (
     <Marco>
-      <MfaModeracion key={user.id}>
-        <Panel key={user.id} />
-      </MfaModeracion>
+      <Panel key={user.id} api={api} vista={vista} />
     </Marco>
   )
 }
 
-function Panel() {
+function Panel({ api, vista }: { api: ModeracionApi; vista: VistaModeracion }) {
   const [datos, setDatos] = useState<DatosPanel | null>(null)
   const [errorCarga, setErrorCarga] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
-  const [vista, setVista] = useState<VistaPanel>('todo')
-  const [detalle, setDetalle] = useState<{ id: string; contacto: ContactoAlta } | null>(null)
-  const [consultandoId, setConsultandoId] = useState<string | null>(null)
-  const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<{ tono: 'ok' | 'error'; texto: string } | null>(null)
-  const avisoRef = useRef<HTMLParagraphElement>(null)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [accion, setAccion] = useState<{ tipo: 'aprobar' | 'rechazar'; alta: AltaPendiente } | null>(null)
-
-  const [cuenta, setCuenta] = useState('')
-  const [motivoBloqueo, setMotivoBloqueo] = useState('')
-  const [tocadoBloqueo, setTocadoBloqueo] = useState(false)
-  const [confirmandoBloqueo, setConfirmandoBloqueo] = useState(false)
+  const avisoRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
-    if (!aviso || confirmandoBloqueo || accion) return
+    if (!aviso) return
     avisoRef.current?.focus({ preventScroll: true })
     avisoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [aviso, confirmandoBloqueo, accion])
+  }, [aviso])
 
   useEffect(() => {
     let vigente = true
-    Promise.all([api!.pendientes(), api!.bloqueados()])
+    Promise.all([api.pendientes(), api.bloqueados()])
       .then(([altas, bloqueados]) => {
         if (!vigente) return
-        setDetalle(null)
         setErrorCarga(null)
         setDatos({ altas, bloqueados })
       })
-      .catch(() => {
+      .catch((e: unknown) => {
         if (!vigente) return
-        const mensaje = 'No se pudo cargar. Comprueba el acceso y la verificación en dos pasos.'
+        const mensaje = e instanceof ModeracionError && e.sinAcceso
+          ? e.message
+          : 'No se pudo cargar. Comprueba tu conexión y la verificación en dos pasos.'
         setDatos((prev) => {
-          if (prev) setAviso({ tono: 'error', texto: mensaje })
+          if (prev) setAviso({ tono: 'error', texto: mensaje, vista: null })
           else setErrorCarga(mensaje)
           return prev
         })
@@ -134,92 +177,50 @@ function Panel() {
     return () => {
       vigente = false
     }
-  }, [revision])
+  }, [api, revision])
 
-  async function abrir(id: string) {
-    if (ocupado) return
-    setDetalle(null)
-    setOcupado(true)
-    setConsultandoId(id)
-    setAviso(null)
-    try {
-      const contacto = await api!.contacto(id)
-      setDetalle({ id, contacto })
-    } catch (e) {
-      setAviso({ tono: 'error', texto: e instanceof Error ? e.message : 'No se pudo consultar.' })
-    } finally {
-      setConsultandoId(null)
-      setOcupado(false)
-    }
-  }
-
-  async function desbloquear(usuarioId: string) {
+  async function ejecutar(tarea: () => Promise<void>) {
     if (ocupado) return
     setOcupado(true)
-    setDesbloqueandoId(usuarioId)
     setAviso(null)
     try {
-      await api!.desbloquear(usuarioId)
-      setAviso({ tono: 'ok', texto: 'Cuenta desbloqueada.' })
-      setRevision((n) => n + 1)
-    } catch (e) {
-      setAviso({ tono: 'error', texto: e instanceof Error ? e.message : 'No se pudo completar.' })
-    } finally {
-      setDesbloqueandoId(null)
-      setOcupado(false)
-    }
-  }
-
-  const cuentaLimpia = cuenta.trim()
-  const errorCuenta = !cuentaLimpia
-    ? 'Escribe el identificador de la cuenta.'
-    : UUID_RE.test(cuentaLimpia)
-      ? null
-      : 'Usa un identificador UUID válido de 36 caracteres.'
-  const errorMotivoBloqueo = validarMotivo(motivoBloqueo)
-
-  async function bloquearCuenta() {
-    if (errorCuenta || errorMotivoBloqueo || ocupado) return
-    setOcupado(true)
-    setAviso(null)
-    try {
-      await api!.bloquear(cuentaLimpia, motivoBloqueo)
-      setCuenta('')
-      setMotivoBloqueo('')
-      setTocadoBloqueo(false)
-      setConfirmandoBloqueo(false)
-      setAviso({ tono: 'ok', texto: 'Cuenta bloqueada. Se detuvo su actividad.' })
-      setRevision((n) => n + 1)
-    } catch (err) {
-      setAviso({ tono: 'error', texto: err instanceof Error ? err.message : 'No se pudo completar.' })
+      await tarea()
     } finally {
       setOcupado(false)
     }
   }
 
-  const altas = datos?.altas ?? []
-  const bloqueados = datos?.bloqueados ?? []
-  const resumen = resumenModeracion(altas, bloqueados)
-  const desgloseAltas = resumen.pendientes === 0
-    ? 'Sin solicitudes por revisar'
-    : `${resumen.fundaciones === 1 ? '1 fundación' : `${resumen.fundaciones} fundaciones`} · ${resumen.tiendas === 1 ? '1 tienda' : `${resumen.tiendas} tiendas`}`
+  const encabezado = ENCABEZADOS[vista]
+  const contexto: ContextoVista | null = datos
+    ? {
+        api,
+        datos,
+        ocupado,
+        ejecutar,
+        avisar: (tono, texto) => setAviso({ tono, texto, vista }),
+        recargar: () => setRevision((n) => n + 1),
+      }
+    : null
 
   return (
     <div className="mod-panel">
-      <div className="mod-header">
+      <header className="mod-header">
         <div className="mod-header__copy">
-          <h1 className="page-title">Panel de moderación</h1>
-          <p className="page-lead">Resumen de altas pendientes y cuentas bloqueadas. Cada consulta de contacto y decisión queda registrada.</p>
+          <h1 className="page-title">{encabezado.titulo}</h1>
+          <p className="page-lead">{encabezado.texto}</p>
         </div>
-        <div className="mod-header__actions">
-          <Button variant="ghost" disabled={ocupado} onClick={() => setRevision((n) => n + 1)}>
-            Actualizar
-          </Button>
-        </div>
-      </div>
+        <Button variant="outline" disabled={ocupado || !datos} onClick={() => setRevision((n) => n + 1)}>
+          Actualizar
+        </Button>
+      </header>
 
-      {aviso ? (
-        <p ref={avisoRef} tabIndex={-1} className={`mod-banner mod-banner--${aviso.tono}`} role={aviso.tono === 'error' ? 'alert' : 'status'}>
+      {aviso && (aviso.vista === null || aviso.vista === vista) ? (
+        <p
+          ref={avisoRef}
+          tabIndex={-1}
+          className={`mod-banner mod-banner--${aviso.tono}`}
+          role={aviso.tono === 'error' ? 'alert' : 'status'}
+        >
           {aviso.texto}
         </p>
       ) : null}
@@ -230,259 +231,278 @@ function Panel() {
           description={errorCarga}
           action={<Button variant="ink" onClick={() => setRevision((n) => n + 1)}>Reintentar</Button>}
         />
-      ) : !datos ? (
+      ) : !contexto ? (
         <CocoLoading title="Cargando moderación…" size={88} />
+      ) : vista === 'altas' ? (
+        <Altas {...contexto} />
+      ) : vista === 'bloqueos' ? (
+        <Bloqueos {...contexto} />
       ) : (
-        <>
-          <section className="mod-summary" aria-label="Resumen de moderación">
-            <Card className="mod-stat">
-              <div className="mod-stat__head">
-                <span className="mod-stat__label">Altas pendientes</span>
-                <Chip tone={resumen.pendientes > 0 ? 'yellow' : 'surface'}>
-                  {resumen.pendientes > 0 ? 'Por revisar' : 'Al día'}
-                </Chip>
-              </div>
-              <strong className="mod-stat__value">{resumen.pendientes}</strong>
-              <span className="mod-stat__detail">{desgloseAltas}</span>
-            </Card>
-            <Card className="mod-stat">
-              <div className="mod-stat__head">
-                <span className="mod-stat__label">Cuentas bloqueadas</span>
-                <Chip tone={resumen.bloqueadas > 0 ? 'red' : 'surface'}>
-                  {resumen.bloqueadas > 0 ? 'Restringidas' : 'Sin bloqueos'}
-                </Chip>
-              </div>
-              <strong className="mod-stat__value">{resumen.bloqueadas}</strong>
-              <span className="mod-stat__detail">
-                {resumen.bloqueadas === 0 ? 'Sin suspensiones activas' : 'Con actividad suspendida'}
-              </span>
-            </Card>
-          </section>
+        <Resumen datos={contexto.datos} />
+      )}
+    </div>
+  )
+}
 
-          <div className="mod-tabs" role="group" aria-label="Filtrar secciones del panel">
-            <Chip selected={vista === 'todo'} onClick={() => setVista('todo')}>
-              Todo
-            </Chip>
-            <Chip selected={vista === 'altas'} onClick={() => setVista('altas')}>
-              Altas pendientes · {resumen.pendientes}
-            </Chip>
-            <Chip selected={vista === 'bloqueos'} onClick={() => setVista('bloqueos')}>
-              Cuentas bloqueadas · {resumen.bloqueadas}
+/* ---------- Resumen ---------- */
+
+function Resumen({ datos }: { datos: DatosPanel }) {
+  const { altas, bloqueados } = datos
+  const resumen = resumenModeracion(altas, bloqueados)
+  const [ahora] = useState(() => new Date())
+  const siguientes = ordenarAltas(altas).slice(0, 4)
+  const recientes = [...bloqueados]
+    .sort((a, b) => new Date(b.creado_en).getTime() - new Date(a.creado_en).getTime())
+    .slice(0, 3)
+
+  return (
+    <>
+      <section className="mod-stats" aria-label="Contadores">
+        <Card href={paths.moderacionAltas} className="mod-stat">
+          <div className="mod-stat__head">
+            <span className="mod-stat__label">Altas pendientes</span>
+            <Chip tone={resumen.pendientes > 0 ? 'yellow' : 'lime'}>
+              {resumen.pendientes > 0 ? 'Por revisar' : 'Al día'}
             </Chip>
           </div>
-
-          {vista === 'todo' || vista === 'altas' ? (
-            <section className="mod-section-wrap" aria-labelledby="mod-altas-titulo">
-              <div className="mod-section-head">
-                <h2 id="mod-altas-titulo" className="mod-section">Altas pendientes</h2>
-                <span className="mod-muted">
-                  {altas.length === 1 ? '1 solicitud por revisar' : `${altas.length} solicitudes por revisar`}
-                </span>
-              </div>
-
-              {altas.length === 0 ? (
-                <EmptyState
-                  pose="saludando"
-                  title="Sin altas pendientes"
-                  description="No hay fundaciones ni tiendas esperando revisión en este momento."
-                />
-              ) : (
-                <ul className="mod-list">
-                  {altas.map((a) => {
-                    const abierta = detalle?.id === a.id
-                    const categoria = a.org_categoria ? CATEGORIAS[a.org_categoria] ?? a.org_categoria : 'Sin categoría'
-                    return (
-                      <li key={a.id}>
-                        <Card className="mod-row">
-                          <div className="mod-row__main">
-                            <div className="mod-head">
-                              <div className="mod-copy">
-                                <h3 className="mod-title">{a.org_nombre ?? 'Organización sin nombre'}</h3>
-                                <span className="mod-muted">
-                                  {categoria} · {fecha.format(new Date(a.creada_en))}
-                                </span>
-                              </div>
-                              <div className="mod-badges">
-                                <Chip tone={a.rol === 'tienda' ? 'outline' : 'surface'}>
-                                  {a.rol === 'tienda' ? 'Tienda' : 'Fundación'}
-                                </Chip>
-                                {a.rechazos_previos > 0 ? (
-                                  <Chip tone="yellow">
-                                    {a.rechazos_previos === 1 ? '1 rechazo previo' : `${a.rechazos_previos} rechazos previos`}
-                                  </Chip>
-                                ) : null}
-                              </div>
-                            </div>
-
-                            {a.org_descripcion ? <p className="mod-texto">{a.org_descripcion}</p> : null}
-
-                            {a.enlace ? (
-                              <a className="mod-link" href={a.enlace} target="_blank" rel="noopener noreferrer">
-                                Ver enlace de verificación
-                              </a>
-                            ) : null}
-                          </div>
-
-                          <div className="mod-row__actions">
-                            {!abierta ? (
-                              <Button variant="outline" disabled={ocupado} onClick={() => void abrir(a.id)}>
-                                {consultandoId === a.id ? 'Consultando contacto…' : 'Consultar contacto'}
-                              </Button>
-                            ) : (
-                              <>
-                                <Button variant="outline" disabled={ocupado} onClick={() => setDetalle(null)}>
-                                  Ocultar contacto
-                                </Button>
-                                <Button
-                                  variant="primary"
-                                  disabled={ocupado}
-                                  onClick={() => setAccion({ tipo: 'aprobar', alta: a })}
-                                >
-                                  Aprobar
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  disabled={ocupado}
-                                  onClick={() => setAccion({ tipo: 'rechazar', alta: a })}
-                                >
-                                  Rechazar
-                                </Button>
-                              </>
-                            )}
-                          </div>
-
-                          {abierta ? (
-                            <div className="mod-contact-box mod-row__detail">
-                              <div className="mod-contact-box__head">
-                                <h4 className="mod-contact-box__title">Datos de contacto</h4>
-                              </div>
-                              <dl className="mod-datos">
-                                <dt>Contacto</dt><dd>{detalle.contacto.nombre_contacto}</dd>
-                                <dt>Correo</dt><dd>{detalle.contacto.correo}</dd>
-                                <dt>Teléfono</dt><dd>{detalle.contacto.telefono}</dd>
-                                <dt>Ciudad</dt><dd>{detalle.contacto.ciudad}</dd>
-                                {detalle.contacto.rfc ? <><dt>RFC</dt><dd>{detalle.contacto.rfc}</dd></> : null}
-                              </dl>
-                            </div>
-                          ) : null}
-                        </Card>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
+          <strong className="mod-stat__value">{resumen.pendientes}</strong>
+          <span className="mod-stat__detail">
+            {resumen.pendientes === 0
+              ? 'No hay solicitudes esperando'
+              : `${plural(resumen.fundaciones, 'fundación', 'fundaciones')} · ${plural(resumen.tiendas, 'tienda', 'tiendas')}`}
+          </span>
+          {resumen.reincidentes > 0 ? (
+            <span className="mod-stat__detail mod-stat__detail--alerta">
+              {plural(resumen.reincidentes, 'con rechazo previo', 'con rechazos previos')}
+            </span>
           ) : null}
+          <span className="mod-stat__cta" aria-hidden="true">Ver altas →</span>
+        </Card>
 
-          {vista === 'todo' || vista === 'bloqueos' ? (
-            <div className="mod-bloqueos">
-              <section className="mod-section-wrap" aria-labelledby="mod-bloqueados-titulo">
-                <div className="mod-section-head">
-                  <h2 id="mod-bloqueados-titulo" className="mod-section">Cuentas bloqueadas</h2>
-                  <span className="mod-muted">
-                    {bloqueados.length === 1 ? '1 cuenta bloqueada' : `${bloqueados.length} cuentas bloqueadas`}
-                  </span>
-                </div>
+        <Card href={paths.moderacionBloqueos} className="mod-stat">
+          <div className="mod-stat__head">
+            <span className="mod-stat__label">Cuentas bloqueadas</span>
+            <Chip tone={resumen.bloqueadas > 0 ? 'red' : 'lime'}>
+              {resumen.bloqueadas > 0 ? 'Restringidas' : 'Sin bloqueos'}
+            </Chip>
+          </div>
+          <strong className="mod-stat__value">{resumen.bloqueadas}</strong>
+          <span className="mod-stat__detail">
+            {resumen.bloqueadas === 0 ? 'No hay suspensiones activas' : 'Con la actividad suspendida'}
+          </span>
+          <span className="mod-stat__cta" aria-hidden="true">Ver bloqueos →</span>
+        </Card>
+      </section>
 
-                {bloqueados.length === 0 ? (
-                  <EmptyState
-                    pose="volando-garrafon"
-                    title="Sin cuentas bloqueadas"
-                    description="Cuando bloquees una cuenta, aparecerá aquí para poder revisarla o desbloquearla."
-                  />
-                ) : (
-                  <ul className="mod-list">
-                    {bloqueados.map((b) => (
-                      <li key={b.usuario_id}>
-                        <Card className="mod-row">
-                          <div className="mod-row__main">
-                            <div className="mod-head">
-                              <div className="mod-copy">
-                                <code className="mod-uuid">{b.usuario_id}</code>
-                                <span className="mod-muted">
-                                  {fecha.format(new Date(b.creado_en))}
-                                  {b.bloqueado_por ? ` · por ${b.bloqueado_por}` : ''}
-                                </span>
-                              </div>
-                              <Chip tone="red">Bloqueada</Chip>
-                            </div>
-                            <p className="mod-texto">{b.motivo ? `Motivo: ${b.motivo}` : 'Sin motivo registrado.'}</p>
-                          </div>
-                          <div className="mod-row__actions">
-                            <Button
-                              variant="outline"
-                              disabled={ocupado}
-                              onClick={() => void desbloquear(b.usuario_id)}
-                            >
-                              {desbloqueandoId === b.usuario_id ? 'Desbloqueando…' : 'Desbloquear'}
-                            </Button>
-                          </div>
-                        </Card>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+      <div className="mod-columnas">
+        <section className="mod-bloque" aria-labelledby="mod-sig-titulo">
+          <div className="mod-section-head">
+            <h2 id="mod-sig-titulo" className="mod-section">Siguientes por revisar</h2>
+            <a className="mod-link" href={paths.moderacionAltas}>Ver todas</a>
+          </div>
+          {siguientes.length === 0 ? (
+            <p className="mod-vacio">Sin solicitudes por revisar. Todo al día.</p>
+          ) : (
+            <ul className="mod-mini">
+              {siguientes.map((a) => (
+                <li key={a.id} className="mod-mini__item">
+                  <div className="mod-mini__copy">
+                    <span className="mod-mini__title">{a.org_nombre ?? 'Organización sin nombre'}</span>
+                    <span className="mod-muted">
+                      {categoriaDe(a)} · {textoEspera(a.creada_en, ahora)}
+                    </span>
+                  </div>
+                  <Chip tone={a.rol === 'tienda' ? 'outline' : 'surface'}>{rolDe(a)}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-              <section className="mod-section-wrap" aria-labelledby="mod-bloquear-titulo">
-                <h2 id="mod-bloquear-titulo" className="mod-section">Bloquear una cuenta</h2>
-                <Card>
-                  <form className="mod-form" noValidate onSubmit={(e: FormEvent) => {
-                    e.preventDefault()
-                    setTocadoBloqueo(true)
-                    if (!errorCuenta && !errorMotivoBloqueo && !ocupado) setConfirmandoBloqueo(true)
-                  }}>
-                    <div className="mod-field">
-                      <label htmlFor="mod-bloqueo-cuenta">Identificador de cuenta</label>
-                      <input
-                        {...describe('mod-bloqueo-cuenta', 'ayuda', tocadoBloqueo ? errorCuenta : null)}
-                        value={cuenta}
-                        onChange={(e) => setCuenta(e.target.value)}
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="00000000-0000-0000-0000-000000000000"
-                        required
-                        pattern="[0-9a-fA-F-]{36}"
-                        className="mod-mono-input"
-                      />
-                      <p id="mod-bloqueo-cuenta-ayuda" className="mod-field__hint">
-                        UUID de 36 caracteres visible en Mi cuenta.
-                      </p>
-                      {tocadoBloqueo && errorCuenta ? (
-                        <p id="mod-bloqueo-cuenta-error" className="mod-field__error" role="alert">{errorCuenta}</p>
-                      ) : null}
+        <section className="mod-bloque" aria-labelledby="mod-rec-titulo">
+          <div className="mod-section-head">
+            <h2 id="mod-rec-titulo" className="mod-section">Bloqueos recientes</h2>
+            <a className="mod-link" href={paths.moderacionBloqueos}>Ver todos</a>
+          </div>
+          {recientes.length === 0 ? (
+            <p className="mod-vacio">Sin cuentas bloqueadas.</p>
+          ) : (
+            <ul className="mod-mini">
+              {recientes.map((b) => (
+                <li key={b.usuario_id} className="mod-mini__item">
+                  <div className="mod-mini__copy">
+                    <span className="mod-mini__title">{b.correo}</span>
+                    <span className="mod-muted">{fecha.format(new Date(b.creado_en))}</span>
+                  </div>
+                  <Chip tone="red">Bloqueada</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Altas ---------- */
+
+function Altas({ api, datos, ocupado, ejecutar, avisar, recargar }: ContextoVista) {
+  const [filtro, setFiltro] = useState<FiltroAltas>({ rol: 'todas', soloReincidentes: false })
+  const [detalle, setDetalle] = useState<{ id: string; contacto: ContactoAlta } | null>(null)
+  const [consultandoId, setConsultandoId] = useState<string | null>(null)
+  const [accion, setAccion] = useState<{ tipo: 'aprobar' | 'rechazar'; alta: AltaPendiente } | null>(null)
+
+  const resumen = resumenModeracion(datos.altas, datos.bloqueados)
+  const visibles = filtrarAltas(ordenarAltas(datos.altas), filtro)
+  const [ahora] = useState(() => new Date())
+  const filtrando = filtro.rol !== 'todas' || filtro.soloReincidentes
+
+  function abrir(id: string) {
+    void ejecutar(async () => {
+      setDetalle(null)
+      setConsultandoId(id)
+      try {
+        setDetalle({ id, contacto: await api.contacto(id) })
+      } catch (e) {
+        avisar('error', e instanceof Error ? e.message : 'No se pudo consultar.')
+      } finally {
+        setConsultandoId(null)
+      }
+    })
+  }
+
+  if (datos.altas.length === 0) {
+    return (
+      <EmptyState
+        pose="saludando"
+        title="Sin altas pendientes"
+        description="No hay fundaciones ni tiendas esperando revisión en este momento."
+      />
+    )
+  }
+
+  return (
+    <>
+      <div className="mod-filtros" role="group" aria-label="Filtrar solicitudes">
+        <Chip
+          selected={filtro.rol === 'todas'}
+          onClick={() => setFiltro((f) => ({ ...f, rol: 'todas' }))}
+        >
+          Todas · {resumen.pendientes}
+        </Chip>
+        <Chip
+          selected={filtro.rol === 'fundacion'}
+          onClick={() => setFiltro((f) => ({ ...f, rol: 'fundacion' }))}
+        >
+          Fundaciones · {resumen.fundaciones}
+        </Chip>
+        <Chip
+          selected={filtro.rol === 'tienda'}
+          onClick={() => setFiltro((f) => ({ ...f, rol: 'tienda' }))}
+        >
+          Tiendas · {resumen.tiendas}
+        </Chip>
+        {resumen.reincidentes > 0 ? (
+          <Chip
+            selected={filtro.soloReincidentes}
+            onClick={() => setFiltro((f) => ({ ...f, soloReincidentes: !f.soloReincidentes }))}
+          >
+            Con rechazos previos · {resumen.reincidentes}
+          </Chip>
+        ) : null}
+      </div>
+
+      <p className="mod-muted mod-conteo" role="status">
+        {filtrando
+          ? `Mostrando ${visibles.length} de ${plural(datos.altas.length, 'solicitud', 'solicitudes')}`
+          : plural(datos.altas.length, 'solicitud', 'solicitudes')}
+        {' · La más antigua primero'}
+      </p>
+
+      {visibles.length === 0 ? (
+        <div className="mod-vacio-filtro">
+          <p className="mod-vacio">Ninguna solicitud coincide con el filtro.</p>
+          <Button variant="outline" onClick={() => setFiltro({ rol: 'todas', soloReincidentes: false })}>
+            Quitar filtros
+          </Button>
+        </div>
+      ) : (
+        <ul className="mod-list mod-list--altas">
+          {visibles.map((a) => {
+            const abierta = detalle?.id === a.id
+            return (
+              <li key={a.id}>
+                <Card className="mod-alta">
+                  <div className="mod-alta__info">
+                    <div className="mod-head">
+                      <div className="mod-copy">
+                        <h2 className="mod-title">{a.org_nombre ?? 'Organización sin nombre'}</h2>
+                        <span className="mod-muted">{categoriaDe(a)}</span>
+                      </div>
+                      <div className="mod-badges">
+                        <Chip tone={a.rol === 'tienda' ? 'outline' : 'surface'}>{rolDe(a)}</Chip>
+                        {a.rechazos_previos > 0 ? (
+                          <Chip tone="yellow">{plural(a.rechazos_previos, 'rechazo previo', 'rechazos previos')}</Chip>
+                        ) : null}
+                      </div>
                     </div>
 
-                    <div className="mod-field">
-                      <label htmlFor="mod-bloqueo-motivo">Motivo</label>
-                      <textarea
-                        {...describe('mod-bloqueo-motivo', 'ayuda', tocadoBloqueo ? errorMotivoBloqueo : null)}
-                        value={motivoBloqueo}
-                        onChange={(e) => setMotivoBloqueo(e.target.value)}
-                        required
-                        minLength={5}
-                        maxLength={500}
-                        rows={3}
-                      />
-                      <p id="mod-bloqueo-motivo-ayuda" className="mod-field__hint">
-                        De 5 a 500 caracteres ({motivoBloqueo.trim().length}/500). Queda registrado en auditoría.
-                      </p>
-                      {tocadoBloqueo && errorMotivoBloqueo ? (
-                        <p id="mod-bloqueo-motivo-error" className="mod-field__error" role="alert">
-                          {errorMotivoBloqueo}
-                        </p>
-                      ) : null}
-                    </div>
+                    <p className="mod-muted">
+                      Recibida {fecha.format(new Date(a.creada_en))}
+                      {' · '}
+                      <span className={esperaLarga(a.creada_en, ahora) ? 'mod-espera--larga' : undefined}>
+                        {textoEspera(a.creada_en, ahora)}
+                      </span>
+                    </p>
 
-                    <Button type="submit" size="lg" block disabled={ocupado}>
-                      Confirmar bloqueo de actividad
-                    </Button>
-                  </form>
+                    {a.org_descripcion ? <p className="mod-texto">{a.org_descripcion}</p> : null}
+
+                    {a.enlace ? (
+                      <a className="mod-link" href={a.enlace} target="_blank" rel="noopener noreferrer">
+                        Ver enlace de verificación
+                      </a>
+                    ) : null}
+                  </div>
+
+                  {abierta ? (
+                    <div className="mod-contact-box">
+                      <h3 className="mod-contact-box__title">Datos de contacto</h3>
+                      <dl className="mod-datos">
+                        <dt>Contacto</dt><dd>{detalle.contacto.nombre_contacto}</dd>
+                        <dt>Correo</dt><dd>{detalle.contacto.correo}</dd>
+                        <dt>Teléfono</dt><dd>{detalle.contacto.telefono}</dd>
+                        <dt>Ciudad</dt><dd>{detalle.contacto.ciudad}</dd>
+                        {detalle.contacto.rfc ? <><dt>RFC</dt><dd>{detalle.contacto.rfc}</dd></> : null}
+                      </dl>
+                    </div>
+                  ) : null}
+
+                  {abierta ? (
+                    <div className="mod-acciones mod-alta__decision">
+                      <Button variant="primary" disabled={ocupado} onClick={() => setAccion({ tipo: 'aprobar', alta: a })}>
+                        Aprobar
+                      </Button>
+                      <Button variant="outline" disabled={ocupado} onClick={() => setAccion({ tipo: 'rechazar', alta: a })}>
+                        Rechazar
+                      </Button>
+                      <Button variant="ghost" disabled={ocupado} onClick={() => setDetalle(null)}>
+                        Ocultar contacto
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="mod-acciones--paso mod-alta__decision">
+                      <Button variant="outline" disabled={ocupado} onClick={() => abrir(a.id)}>
+                        {consultandoId === a.id ? 'Consultando contacto…' : 'Consultar contacto'}
+                      </Button>
+                      <p className="mod-hint">Para aprobar o rechazar, primero consulta el contacto. La consulta queda registrada.</p>
+                    </div>
+                  )}
                 </Card>
-              </section>
-            </div>
-          ) : null}
-        </>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       {accion ? (
@@ -491,39 +511,269 @@ function Panel() {
           onClose={() => setAccion(null)}
           onConfirmar={async (motivo) => {
             if (accion.tipo === 'aprobar') {
-              await api!.aprobar(accion.alta.id)
-              setAviso({
-                tono: 'ok',
-                texto: accion.alta.rol === 'tienda'
+              await api.aprobar(accion.alta.id)
+              avisar(
+                'ok',
+                accion.alta.rol === 'tienda'
                   ? 'Tienda aprobada. Administración debe habilitar su cobro por separado.'
                   : 'Fundación aprobada.',
-              })
+              )
             } else {
-              await api!.rechazar(accion.alta.id, motivo)
-              setAviso({ tono: 'ok', texto: 'Solicitud rechazada.' })
+              await api.rechazar(accion.alta.id, motivo)
+              avisar('ok', 'Solicitud rechazada.')
             }
             setAccion(null)
-            setRevision((n) => n + 1)
+            setDetalle(null)
+            recargar()
           }}
         />
       ) : null}
-      {confirmandoBloqueo ? <FormModal
-        open
-        onClose={() => { if (!ocupado) setConfirmandoBloqueo(false) }}
-        title="Confirmar bloqueo"
-        description="Esta cuenta no podrá donar, publicar, operar ni inscribirse mientras esté bloqueada."
-        submitLabel="Bloquear cuenta"
-        submittingLabel="Bloqueando…"
-        submitting={ocupado}
-        onSubmit={() => void bloquearCuenta()}
-      >
-        <div className="fm-form">
-          <p>Cuenta: <code className="mod-uuid">{cuentaLimpia}</code></p>
-          <p>Motivo: {motivoBloqueo.trim()}</p>
-          {aviso?.tono === 'error' ? <p className="fm-alert" role="alert">{aviso.texto}</p> : null}
+    </>
+  )
+}
+
+/* ---------- Bloqueos ---------- */
+
+function Bloqueos({ api, datos, ocupado, ejecutar, avisar, recargar }: ContextoVista) {
+  const [busqueda, setBusqueda] = useState('')
+  const [formAbierto, setFormAbierto] = useState(false)
+  const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null)
+  const [cuenta, setCuenta] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [tocado, setTocado] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
+
+  const cuentaLimpia = cuenta.trim()
+  const errorCuenta = !cuentaLimpia
+    ? 'Escribe el identificador de la cuenta.'
+    : UUID_RE.test(cuentaLimpia)
+      ? null
+      : 'Usa un identificador UUID válido de 36 caracteres.'
+  const errorMotivo = validarMotivo(motivo)
+
+  const bloqueados = datos.bloqueados
+  const visibles = filtrarBloqueados(bloqueados, busqueda)
+  const conBuscador = bloqueados.length >= 5
+
+  function cerrarFormulario() {
+    setFormAbierto(false)
+    setCuenta('')
+    setMotivo('')
+    setTocado(false)
+  }
+
+  function desbloquear(usuarioId: string) {
+    void ejecutar(async () => {
+      setDesbloqueandoId(usuarioId)
+      try {
+        await api.desbloquear(usuarioId)
+        avisar('ok', 'Cuenta desbloqueada.')
+        recargar()
+      } catch (e) {
+        avisar('error', e instanceof Error ? e.message : 'No se pudo completar.')
+      } finally {
+        setDesbloqueandoId(null)
+      }
+    })
+  }
+
+  return (
+    <>
+      <div className="mod-toolbar">
+        {conBuscador ? (
+          <div className="mod-buscar">
+            <label htmlFor="mod-buscar-bloqueos" className="mod-buscar__label">Buscar cuenta</label>
+            <input
+              id="mod-buscar-bloqueos"
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Correo, identificador o motivo"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+        ) : (
+          <p className="mod-muted mod-conteo">{plural(bloqueados.length, 'cuenta bloqueada', 'cuentas bloqueadas')}</p>
+        )}
+        <Button
+          variant={formAbierto ? 'outline' : 'primary'}
+          aria-expanded={formAbierto}
+          aria-controls="mod-bloquear-panel"
+          onClick={() => (formAbierto ? cerrarFormulario() : setFormAbierto(true))}
+        >
+          {formAbierto ? 'Cancelar' : 'Bloquear una cuenta'}
+        </Button>
+      </div>
+
+      {formAbierto ? (
+        <section id="mod-bloquear-panel" aria-labelledby="mod-bloquear-titulo">
+          <Card className="mod-bloquear" padding="lg">
+            <div className="mod-bloquear__head">
+              <h2 id="mod-bloquear-titulo" className="mod-section">Bloquear una cuenta</h2>
+              <p className="mod-muted">
+                La cuenta no podrá donar, publicar, operar ni inscribirse mientras esté bloqueada. Queda registrado en auditoría.
+              </p>
+            </div>
+            <form
+              className="mod-form"
+              noValidate
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault()
+                setTocado(true)
+                if (!errorCuenta && !errorMotivo && !ocupado) setConfirmando(true)
+              }}
+            >
+              <div className="mod-field">
+                <label htmlFor="mod-bloqueo-cuenta">Identificador de cuenta</label>
+                <input
+                  {...describe('mod-bloqueo-cuenta', 'ayuda', tocado ? errorCuenta : null)}
+                  value={cuenta}
+                  onChange={(e) => setCuenta(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="00000000-0000-0000-0000-000000000000"
+                  required
+                  autoFocus
+                  pattern="[0-9a-fA-F-]{36}"
+                  className="mod-mono-input"
+                />
+                <p id="mod-bloqueo-cuenta-ayuda" className="mod-field__hint">
+                  UUID de 36 caracteres visible en Mi cuenta.
+                </p>
+                {tocado && errorCuenta ? (
+                  <p id="mod-bloqueo-cuenta-error" className="mod-field__error" role="alert">{errorCuenta}</p>
+                ) : null}
+              </div>
+
+              <div className="mod-field">
+                <label htmlFor="mod-bloqueo-motivo">Motivo</label>
+                <textarea
+                  {...describe('mod-bloqueo-motivo', 'ayuda', tocado ? errorMotivo : null)}
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  required
+                  minLength={5}
+                  maxLength={500}
+                  rows={3}
+                />
+                <p id="mod-bloqueo-motivo-ayuda" className="mod-field__hint">
+                  De 5 a 500 caracteres ({motivo.trim().length}/500).
+                </p>
+                {tocado && errorMotivo ? (
+                  <p id="mod-bloqueo-motivo-error" className="mod-field__error" role="alert">{errorMotivo}</p>
+                ) : null}
+              </div>
+
+              <div className="mod-acciones">
+                <Button type="submit" disabled={ocupado}>Revisar bloqueo</Button>
+                <Button variant="ghost" onClick={cerrarFormulario}>Cancelar</Button>
+              </div>
+            </form>
+          </Card>
+        </section>
+      ) : null}
+
+      {bloqueados.length === 0 ? (
+        <EmptyState
+          pose="volando-garrafon"
+          title="Sin cuentas bloqueadas"
+          description="Cuando bloquees una cuenta, aparecerá aquí para poder revisarla o desbloquearla."
+        />
+      ) : visibles.length === 0 ? (
+        <div className="mod-vacio-filtro">
+          <p className="mod-vacio">Ninguna cuenta coincide con la búsqueda.</p>
+          <Button variant="outline" onClick={() => setBusqueda('')}>Quitar búsqueda</Button>
         </div>
-      </FormModal> : null}
-    </div>
+      ) : (
+        <ul className="mod-list mod-list--bloqueos">
+          {visibles.map((b) => (
+            <li key={b.usuario_id}>
+              <Card className="mod-bloqueada">
+                <div className="mod-head">
+                  <div className="mod-copy">
+                    <h2 className="mod-title">{b.correo}</h2>
+                    <code className="mod-uuid">{b.usuario_id}</code>
+                  </div>
+                  <Chip tone="red">Bloqueada</Chip>
+                </div>
+                <p className="mod-muted">
+                  {fecha.format(new Date(b.creado_en))}
+                  {b.bloqueado_por ? ` · por ${b.bloqueado_por}` : ''}
+                </p>
+                <p className="mod-texto">{b.motivo ? `Motivo: ${b.motivo}` : 'Sin motivo registrado.'}</p>
+                <div className="mod-acciones">
+                  <Button variant="outline" disabled={ocupado} onClick={() => desbloquear(b.usuario_id)}>
+                    {desbloqueandoId === b.usuario_id ? 'Desbloqueando…' : 'Desbloquear'}
+                  </Button>
+                </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {confirmando ? (
+        <ModalBloqueo
+          cuenta={cuentaLimpia}
+          motivo={motivo.trim()}
+          onClose={() => setConfirmando(false)}
+          onConfirmar={async () => {
+            await api.bloquear(cuentaLimpia, motivo)
+            setConfirmando(false)
+            cerrarFormulario()
+            avisar('ok', 'Cuenta bloqueada. Se detuvo su actividad.')
+            recargar()
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function ModalBloqueo({
+  cuenta,
+  motivo,
+  onClose,
+  onConfirmar,
+}: {
+  cuenta: string
+  motivo: string
+  onClose: () => void
+  onConfirmar: () => Promise<void>
+}) {
+  const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState<string | null>(null)
+
+  const enviar = async () => {
+    if (enviando) return
+    setEnviando(true)
+    setFallo(null)
+    try {
+      await onConfirmar()
+    } catch (e) {
+      setFallo(e instanceof Error ? e.message : 'No se pudo completar.')
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <FormModal
+      open
+      onClose={() => { if (!enviando) onClose() }}
+      title="Confirmar bloqueo"
+      description="Esta cuenta no podrá donar, publicar, operar ni inscribirse mientras esté bloqueada."
+      submitLabel="Bloquear cuenta"
+      submittingLabel="Bloqueando…"
+      submitting={enviando}
+      onSubmit={() => void enviar()}
+    >
+      <div className="fm-form">
+        <p>Cuenta: <code className="mod-uuid">{cuenta}</code></p>
+        <p>Motivo: {motivo}</p>
+        {fallo ? <p className="fm-alert" role="alert">{fallo}</p> : null}
+      </div>
+    </FormModal>
   )
 }
 
@@ -543,7 +793,7 @@ function ModalDecisionAlta({
 
   const esAprobar = accion.tipo === 'aprobar'
   const errorMotivo = esAprobar ? null : validarMotivo(motivo)
-  const rolTexto = accion.alta.rol === 'tienda' ? 'Tienda' : 'Fundación'
+  const rolTexto = rolDe(accion.alta)
   const nombre = accion.alta.org_nombre ?? 'Organización'
 
   const enviar = async () => {

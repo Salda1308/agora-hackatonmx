@@ -66,7 +66,12 @@ const cuentaEntry: DockEntry = { id: 'cuenta', label: 'Cuenta', path: '/cuenta' 
  * El moderador es un equipo aparte, no un rol de perfil: si lo es, su barra manda sobre el rol.
  */
 export function dockNavigation(role: Role, moderador: boolean): readonly DockEntry[] {
-  if (moderador) return [{ id: 'moderacion', label: 'Moderación', path: '/moderacion' }, cuentaEntry]
+  if (moderador) return [
+    { id: 'moderacion', label: 'Resumen', path: '/moderacion' },
+    { id: 'altas', label: 'Altas', path: '/moderacion/altas' },
+    { id: 'bloqueos', label: 'Bloqueos', path: '/moderacion/bloqueos' },
+    cuentaEntry,
+  ]
   if (role === 'fundacion' || role === 'tienda') return [...roleNavigation[role], cuentaEntry]
   return [
     { id: 'home', label: 'Inicio', path: '/' },

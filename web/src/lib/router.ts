@@ -25,7 +25,7 @@ export type Route =
   | { name: 'jornadas' }
   | { name: 'jornada'; id: string }
   | { name: 'folio'; id: string }
-  | { name: 'moderacion' }
+  | { name: 'moderacion'; vista: 'resumen' | 'altas' | 'bloqueos' }
   | { name: 'not-found' }
 
 export const paths = {
@@ -44,6 +44,8 @@ export const paths = {
   folio: (id: string) => `#/jornadas/folio/${encodeURIComponent(id)}`,
   fundacionJornadas: '#/fundacion/jornadas',
   moderacion: '#/moderacion',
+  moderacionAltas: '#/moderacion/altas',
+  moderacionBloqueos: '#/moderacion/bloqueos',
 }
 
 export function parseHash(hash: string): Route {
@@ -56,7 +58,9 @@ export function parseHash(hash: string): Route {
   if (path === '/cuenta') return { name: 'cuenta' }
   if (path === '/fundacion') return { name: 'fundacion' }
   if (path === '/fundacion/publicar') return { name: 'fundacion-publicar' }
-  if (path === '/moderacion') return { name: 'moderacion' }
+  if (path === '/moderacion') return { name: 'moderacion', vista: 'resumen' }
+  if (path === '/moderacion/altas') return { name: 'moderacion', vista: 'altas' }
+  if (path === '/moderacion/bloqueos') return { name: 'moderacion', vista: 'bloqueos' }
   const organization = /^\/organizaciones\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(path)
   if (organization) return { name: 'organization', slug: organization[1] }
   if (path === '/jornadas') return { name: 'jornadas' }
