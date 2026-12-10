@@ -18,6 +18,8 @@
   --color-primary-soft: rgb(220 31 46 / .2);
   --color-blue-soft: rgb(48 71 255 / .25);
   --mod-error: #ffb7bd;
+  --mod-alerta: var(--palette-yellow-400);
+  --mod-barra-tienda: #8d9bff;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / .3);
   --shadow-md: 0 6px 24px rgb(0 0 0 / .4);
   --shadow-dock: 0 10px 30px rgb(0 0 0 / .5);
@@ -57,4 +59,63 @@
 :root[data-equipo='moderacion'] .session-controls__error{
   border-color: var(--mod-error);
   color: var(--color-text);
+}
+
+/* Tablero: en oscuro el banner "tinta" sigue siendo oscuro (el token de tinta se invierte a crema). */
+:root[data-equipo='moderacion'] .dash-hero--tinta{
+  background: var(--palette-ink-700);
+  color: var(--palette-cream-50);
+}
+
+:root[data-equipo='moderacion'] .dash-hero--tinta .ui-button--primary{
+  background: var(--palette-yellow-400);
+  color: var(--palette-ink-900);
+}
+
+:root[data-equipo='moderacion'] .dash-hero--tinta .ui-button--primary:hover:not(:disabled){
+  background: var(--palette-cream-50);
+}
+
+/* El rojo fuerte del filtro activo y de las miniaturas no se lee sobre fondo oscuro. */
+:root[data-equipo='moderacion'] .dash-filtro[aria-pressed='true']{
+  color: var(--color-text);
+  border-color: var(--palette-yellow-400);
+  background: var(--color-accent-soft);
+}
+
+:root[data-equipo='moderacion'] .dash-filtro__cuenta{
+  background: var(--color-surface);
+}
+
+:root[data-equipo='moderacion'] .dash-filtro[aria-pressed='true'] .dash-filtro__cuenta{
+  background: var(--palette-yellow-400);
+  color: var(--palette-ink-900);
+}
+
+:root[data-equipo='moderacion'] .dash-fila:hover{
+  background: var(--color-surface);
+}
+
+:root[data-equipo='moderacion'] .ui-chip--outline{
+  color: var(--color-text);
+}
+
+:root[data-equipo='moderacion'] .dash-mosaico{
+  background: var(--palette-yellow-400);
+  color: var(--palette-ink-900);
+}
+
+:root[data-equipo='moderacion'] .dash-mosaico--azul{
+  background: var(--palette-blue-500);
+  color: var(--palette-white);
+}
+
+:root[data-equipo='moderacion'] .dash-mosaico--rojo{
+  background: var(--palette-red-500);
+  color: var(--palette-white);
+}
+
+:root[data-equipo='moderacion'] .ui-chip--red{
+  background: var(--palette-red-500);
+  color: var(--palette-white);
 }

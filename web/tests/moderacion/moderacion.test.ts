@@ -5,11 +5,15 @@ import {
   createModeracionApi,
   errorModeracion,
   esperaLarga,
+  fraseEstado,
+  inicialDe,
   filtrarAltas,
   filtrarBloqueados,
   ordenarAltas,
   resumenModeracion,
+  saludo,
   textoEspera,
+  urgenciaAlta,
   validarMotivo,
 } from '../../src/screens/moderacion/api.ts'
 
@@ -140,4 +144,43 @@ test('textoEspera y esperaLarga describen cuánto lleva una solicitud', () => {
   assert.equal(esperaLarga('2026-12-08T08:00:00Z', ahora), false)
   assert.equal(esperaLarga('2026-12-07T08:00:00Z', ahora), true)
   assert.equal(esperaLarga('no es fecha', ahora), false)
+})
+
+test('urgenciaAlta separa urgentes (3 días o más), pronto (1 a 2) y recientes', () => {
+  const ahora = new Date('2026-12-10T12:00:00Z')
+  assert.equal(urgenciaAlta('2026-12-10T08:00:00Z', ahora), 'reciente')
+  assert.equal(urgenciaAlta('2026-12-09T08:00:00Z', ahora), 'pronto')
+  assert.equal(urgenciaAlta('2026-12-08T08:00:00Z', ahora), 'pronto')
+  assert.equal(urgenciaAlta('2026-12-07T08:00:00Z', ahora), 'urgente')
+  assert.equal(urgenciaAlta('no es fecha', ahora), 'reciente')
+})
+
+test('saludo cambia según la hora local', () => {
+  assert.equal(saludo(5), 'Buenos días')
+  assert.equal(saludo(11), 'Buenos días')
+  assert.equal(saludo(12), 'Buenas tardes')
+  assert.equal(saludo(19), 'Buenas tardes')
+  assert.equal(saludo(20), 'Buenas noches')
+  assert.equal(saludo(2), 'Buenas noches')
+})
+
+test('fraseEstado resume cuántas altas esperan y cuánto lleva la más antigua', () => {
+  const ahora = new Date('2026-12-10T12:00:00Z')
+  const alta = (creada_en: string) => ({ creada_en })
+  assert.equal(fraseEstado([], ahora), 'No hay altas esperando. Todo al día.')
+  assert.equal(
+    fraseEstado([alta('2026-12-10T08:00:00Z'), alta('2026-12-07T08:00:00Z'), alta('2026-12-09T08:00:00Z'), alta('2026-12-10T01:00:00Z')], ahora),
+    '4 altas esperando, la más antigua lleva 3 días.',
+  )
+  assert.equal(fraseEstado([alta('2026-12-09T08:00:00Z'), alta('2026-12-10T08:00:00Z')], ahora), '2 altas esperando, la más antigua lleva 1 día.')
+  assert.equal(fraseEstado([alta('2026-12-07T08:00:00Z')], ahora), '1 alta esperando, lleva 3 días.')
+  assert.equal(fraseEstado([alta('2026-12-10T08:00:00Z')], ahora), '1 alta esperando, llegó hoy.')
+  assert.equal(fraseEstado([alta('no es fecha')], ahora), '1 alta esperando.')
+})
+
+test('inicialDe toma la primera letra en mayúscula o devuelve un signo si no hay nombre', () => {
+  assert.equal(inicialDe('  casa Esperanza'), 'C')
+  assert.equal(inicialDe('árbol'), 'Á')
+  assert.equal(inicialDe(null), '?')
+  assert.equal(inicialDe('   '), '?')
 })

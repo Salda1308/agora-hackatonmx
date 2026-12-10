@@ -138,6 +138,41 @@ export function esperaLarga(creadaEn: string, ahora: Date = new Date()): boolean
   return Math.floor((ahora.getTime() - creada) / DIA_MS) >= DIAS_ESPERA_ALTA
 }
 
+export type UrgenciaAlta = 'urgente' | 'pronto' | 'reciente'
+
+/** Urgencia de una alta según lo que lleva esperando: 3 días o más, entre 1 y 2 días, o llegada hoy. */
+export function urgenciaAlta(creadaEn: string, ahora: Date = new Date()): UrgenciaAlta {
+  if (esperaLarga(creadaEn, ahora)) return 'urgente'
+  const creada = new Date(creadaEn).getTime()
+  if (!Number.isNaN(creada) && Math.floor((ahora.getTime() - creada) / DIA_MS) >= 1) return 'pronto'
+  return 'reciente'
+}
+
+/** Saludo según la hora local (0 a 23). */
+export function saludo(hora: number): string {
+  if (hora >= 5 && hora < 12) return 'Buenos días'
+  if (hora >= 12 && hora < 20) return 'Buenas tardes'
+  return 'Buenas noches'
+}
+
+/** Frase de estado del tablero: cuántas altas esperan y cuánto lleva la más antigua. */
+export function fraseEstado(altas: readonly Pick<AltaPendiente, 'creada_en'>[], ahora: Date = new Date()): string {
+  if (altas.length === 0) return 'No hay altas esperando. Todo al día.'
+  const tiempos = altas.map((a) => new Date(a.creada_en).getTime()).filter((t) => !Number.isNaN(t))
+  const dias = tiempos.length ? Math.max(0, Math.floor((ahora.getTime() - Math.min(...tiempos)) / DIA_MS)) : null
+  const cuenta = altas.length === 1 ? '1 alta esperando' : `${altas.length} altas esperando`
+  if (dias === null) return `${cuenta}.`
+  const antigua = altas.length === 1 ? 'lleva' : 'la más antigua lleva'
+  if (dias === 0) return `${cuenta}, ${altas.length === 1 ? 'llegó hoy' : 'la más antigua llegó hoy'}.`
+  return `${cuenta}, ${antigua} ${dias === 1 ? '1 día' : `${dias} días`}.`
+}
+
+/** Primera letra del nombre para la miniatura de una fila; "?" si no hay nombre. */
+export function inicialDe(texto: string | null | undefined): string {
+  const limpio = (texto ?? '').trim()
+  return limpio ? limpio.charAt(0).toLocaleUpperCase('es-MX') : '?'
+}
+
 export type AccionComentario = 'ocultar' | 'restaurar' | 'borrar'
 
 type RpcError = { message?: string; code?: string }
