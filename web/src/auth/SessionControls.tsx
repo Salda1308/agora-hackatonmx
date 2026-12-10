@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Coco } from '../components/ui/Coco'
 import { Button } from '../components/ui/Button'
 import { SampleBadge } from '../components/ui/Chip'
 import { demoAccounts } from './demo'
+import { rutaModeracion, tieneAccesoModeracion } from './moderacion'
 import { registroPaths } from './registro-routes'
 import { roleLabels, roleNavigation } from './roles'
 import type { Role } from './roles'
@@ -13,8 +14,18 @@ export function SessionControls() {
   const { user, role, loading, status, error, demoEnabled, authEnabled, signInDemo, signOut, retry } = useSession()
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [moderadorId, setModeradorId] = useState<string | null>(null)
   const details = useRef<HTMLDetailsElement>(null)
   const summary = useRef<HTMLElement>(null)
+  const userId = user?.id
+  useEffect(() => {
+    let vigente = true
+    if (!userId || status !== 'ready' || demoEnabled) return
+    void tieneAccesoModeracion().then((acceso) => {
+      if (vigente) setModeradorId(acceso ? userId : null)
+    })
+    return () => { vigente = false }
+  }, [userId, status, demoEnabled])
   if (!demoEnabled && !authEnabled && !user && status !== 'error') return null
 
   function cerrar() {
@@ -67,6 +78,7 @@ export function SessionControls() {
           {user && status === 'ready' && (role === 'comprador' || role === 'donante') && !demoAccounts.some((a) => a.email === user.email) ? (
             <Button variant="outline" href={registroPaths.registro} onClick={cerrar}>Mi solicitud de alta</Button>
           ) : null}
+          {user && moderadorId === userId && !demoEnabled ? <Button variant="outline" href={rutaModeracion} onClick={cerrar}>Moderación</Button> : null}
           {user ? <Button variant="ghost" disabled={busy || loading}
             onClick={() => { void changeAccount() }}>Cerrar sesión</Button> : null}
         </div>

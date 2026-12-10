@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { validarCorreo } from '../../auth/alta-validacion'
 import { errorDeRetorno, registroPaths } from '../../auth/registro-routes'
 import { roleLabels, roleNavigation } from '../../auth/roles'
+import { rutaModeracion, tieneAccesoModeracion } from '../../auth/moderacion'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -55,7 +56,8 @@ function FormularioEntrar() {
     setEnviando(true)
     try {
       const perfil = await signIn(correo, contrasena, captcha)
-      window.location.hash = perfil ? `#${roleNavigation[perfil.rol][0].path}` : registroPaths.registro
+      const moderador = await tieneAccesoModeracion()
+      window.location.hash = moderador ? rutaModeracion : perfil ? `#${roleNavigation[perfil.rol][0].path}` : registroPaths.registro
     } catch (err) {
       setFallo(err instanceof Error ? err.message : 'No pudimos entrar. Vuelve a intentar.')
     } finally {
