@@ -17,9 +17,12 @@ import './moderacion.css'
  */
 export function MfaModeracion({ children }: { children: ReactNode }) {
   const { session } = useSession()
-  const [estado, setEstado] = useState<'cargando' | 'sin-acceso' | 'mfa' | 'listo'>('cargando')
+  const [estado, setEstado] = useState<'cargando' | 'sin-acceso' | 'error' | 'mfa' | 'listo'>('cargando')
+  const [revision, setRevision] = useState(0)
   const [factor, setFactor] = useState<string | null>(null)
   const [qr, setQr] = useState<string | null>(null)
+  const [secreto, setSecreto] = useState<string | null>(null)
+  const [uri, setUri] = useState<string | null>(null)
   const [codigo, setCodigo] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -28,11 +31,15 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
     let vigente = true
     async function leer() {
       if (!supabase) {
-        if (vigente) setEstado('sin-acceso')
+        if (vigente) setEstado('error')
         return
       }
       const { data: miembro, error: falloAcceso } = await supabase.rpc('moderacion_acceso')
-      if (falloAcceso || !miembro) {
+      if (falloAcceso) {
+        if (vigente) setEstado('error')
+        return
+      }
+      if (!miembro) {
         if (vigente) setEstado('sin-acceso')
         return
       }
@@ -40,19 +47,19 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
       const { data: factores, error: falloFactores } = await supabase.auth.mfa.listFactors()
       if (!vigente) return
       if (fallo || falloFactores) {
-        setEstado('sin-acceso')
+        setEstado('error')
         return
       }
-      setFactor(factores.totp[0]?.id ?? null)
+      setFactor((actual) => actual ?? factores.totp[0]?.id ?? null)
       setEstado(aal.currentLevel === 'aal2' ? 'listo' : 'mfa')
     }
     void leer().catch(() => {
-      if (vigente) setEstado('sin-acceso')
+      if (vigente) setEstado('error')
     })
     return () => {
       vigente = false
     }
-  }, [session?.access_token])
+  }, [session?.access_token, revision])
 
   const preparar = async () => {
     if (!supabase || ocupado) return
@@ -72,6 +79,8 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
       if (falloEnroll) throw falloEnroll
       setFactor(data.id)
       setQr(data.totp.qr_code)
+      setSecreto(data.totp.secret)
+      setUri(data.totp.uri)
     } catch {
       setError('No se pudo preparar el segundo factor. Reintenta.')
     } finally {
@@ -95,6 +104,8 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
       if (falloVerify) throw falloVerify
       setCodigo('')
       setQr(null)
+      setSecreto(null)
+      setUri(null)
       setEstado('listo')
     } catch {
       setError('Código no válido o vencido. Usa el código actual de tu app.')
@@ -128,6 +139,17 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
         />
       </div>
     )
+  }
+
+  if (estado === 'error') {
+    return <div className="mod-gate"><EmptyState
+      title="No pudimos verificar tu acceso"
+      description="Comprueba la conexión y vuelve a intentar."
+      action={<div className="wrap-row">
+        <Button variant="ink" onClick={() => { setEstado('cargando'); setRevision((n) => n + 1) }}>Reintentar</Button>
+        <Button variant="ghost" href={paths.cuenta}>Volver a mi cuenta</Button>
+      </div>}
+    /></div>
   }
 
   const totpAria = describe('mod-totp', 'ayuda', error || null)
@@ -164,6 +186,12 @@ export function MfaModeracion({ children }: { children: ReactNode }) {
             <div className="mod-qr">
               <img src={qr} alt="Código de configuración TOTP" width={200} height={200} />
             </div>
+            {secreto ? <div className="mod-manual-key">
+              <p>Si usas este mismo teléfono, agrega la cuenta manualmente en tu app:</p>
+              <code aria-label="Clave manual de autenticación">{secreto}</code>
+              {uri ? <a href={uri}>Abrir en mi app autenticadora</a> : null}
+              <p>Guarda esta clave solo en tu app. No la compartas ni hagas capturas.</p>
+            </div> : null}
           </div>
         ) : null}
 
