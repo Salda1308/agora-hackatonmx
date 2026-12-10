@@ -37,7 +37,7 @@ try:
     running = True
     run([bindir/'createdb', '-h', work, '-p', port, '-U', 'postgres', 'ago75'], 'createdb.log')
     psql = [bindir/'psql', '-X', '-A', '-t', '-h', work, '-p', port, '-U', 'postgres', '-d', 'ago75', '-v', 'ON_ERROR_STOP=1']
-    run(psql + ['-f', root/'supabase/tests/local/bootstrap.sql'], 'bootstrap.log')
+    run(psql + ['-f', root/'scripts/db-local/bootstrap.sql'], 'bootstrap.log')
     migrations = sorted((root/'supabase/migrations').glob('*.sql'))
     def preparar_storage_local(migration):
         if migration.stem == '20261202090000_recogida_fundacion':
@@ -50,6 +50,7 @@ try:
             content = subprocess.check_output(['git','show',f'{args.upgrade_from_ref}:{name}'],cwd=root,text=True)
             old = work / Path(name).name
             old.write_text(content)
+            preparar_storage_local(old)
             run(psql + ['-f', old], 'base-'+old.stem+'.log')
         oldseed = work/'seed-historico.sql'
         oldseed.write_text(subprocess.check_output(['git','show',f'{args.upgrade_from_ref}:supabase/seed.sql'],cwd=root,text=True))

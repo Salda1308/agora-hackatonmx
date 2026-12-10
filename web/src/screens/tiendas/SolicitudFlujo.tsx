@@ -70,6 +70,9 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
   const [cantidades, setCantidades] = useState<Cantidades>(previo?.cantidades ?? {})
   const [titulo, setTitulo] = useState(previo?.titulo ?? '')
   const [descripcion, setDescripcion] = useState(previo?.descripcion ?? '')
+  const [mananaISO] = useState(() => new Date(Date.now() + 86400000).toLocaleDateString('en-CA'))
+  const [topeISO] = useState(() => new Date(Date.now() + 20 * 86400000).toLocaleDateString('en-CA'))
+  const [fechaLimite, setFechaLimite] = useState(previo?.fechaLimite && previo.fechaLimite >= mananaISO && previo.fechaLimite <= topeISO ? previo.fechaLimite : topeISO)
   const [imagen, setImagen] = useState<File | null>(previo?.imagen ?? null)
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [errores, setErrores] = useState<ErroresPaso>({})
@@ -79,8 +82,8 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
   const catalogo = useLectura(() => cargarCatalogo(tienda.id), [tienda.id])
 
   useEffect(() => {
-    if (!publicada) guardarBorrador({ organizacionId, tiendaId: tienda.id, cantidades, titulo, descripcion, imagen })
-  }, [organizacionId, tienda.id, cantidades, titulo, descripcion, imagen, publicada])
+    if (!publicada) guardarBorrador({ organizacionId, tiendaId: tienda.id, cantidades, titulo, descripcion, imagen, fechaLimite })
+  }, [organizacionId, tienda.id, cantidades, titulo, descripcion, imagen, fechaLimite, publicada])
 
   const primero = useRef(true)
   useEffect(() => {
@@ -134,6 +137,7 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
         descripcion: descripcion.trim(),
         articulos: elegidos.map((a) => ({ articulo_id: a.id, cantidad: a.cantidad })),
         imagen,
+        fechaLimite,
       })
       limpiarBorrador()
       setPublicada(true)
@@ -223,6 +227,7 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
           ) : null}
           {paso === 3 ? (
             <Detalles
+              fechaLimite={fechaLimite} mananaISO={mananaISO} topeISO={topeISO} onFechaLimite={setFechaLimite}
               titulo={titulo} descripcion={descripcion} imagen={imagen} errorImagen={errorImagen} errores={errores}
               onTitulo={setTitulo} onDescripcion={setDescripcion} onImagen={elegirImagen}
               onQuitarImagen={() => { setImagen(null); setErrorImagen(null) }}
@@ -231,7 +236,7 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
           ) : null}
           {paso === 4 ? (
             <Revisar
-              tienda={tienda} titulo={titulo} descripcion={descripcion} imagen={imagen}
+              tienda={tienda} titulo={titulo} descripcion={descripcion} imagen={imagen} fechaLimite={fechaLimite}
               error={errorPublicar} publicando={publicando}
               onEditar={ir} onAtras={() => ir(3)} onPublicar={() => void publicar()}
             />
@@ -382,7 +387,11 @@ function Navegacion({ atras, children }: { atras: () => void; children: ReactNod
   )
 }
 
-function Detalles({ titulo, descripcion, imagen, errorImagen, errores, onTitulo, onDescripcion, onImagen, onQuitarImagen, onAtras, onSiguiente }: {
+function Detalles({ fechaLimite, mananaISO, topeISO, onFechaLimite, titulo, descripcion, imagen, errorImagen, errores, onTitulo, onDescripcion, onImagen, onQuitarImagen, onAtras, onSiguiente }: {
+  fechaLimite: string
+  mananaISO: string
+  topeISO: string
+  onFechaLimite: (valor: string) => void
   titulo: string
   descripcion: string
   imagen: File | null
@@ -403,12 +412,15 @@ function Detalles({ titulo, descripcion, imagen, errorImagen, errores, onTitulo,
         <h1 id="sol-h1" tabIndex={-1} className="page-title">Cuéntale a los donantes</h1>
         <p className="page-lead">Un título claro y, si quieres, una frase sobre para qué es.</p>
       </header>
-      <form className="sol-form" noValidate onSubmit={(e) => { e.preventDefault(); onSiguiente() }}>
+      <form className="sol-form" onSubmit={(e) => { e.preventDefault(); onSiguiente() }}>
         <Field id="sol-titulo" label="Título" hint="Corto y concreto. Ej. Pañales para noviembre" error={errores.titulo}>
           <input {...describe('sol-titulo', 'ayuda', errores.titulo)} value={titulo} maxLength={TITULO_MAX} required autoFocus onChange={(e) => onTitulo(e.target.value)} />
         </Field>
         <Field id="sol-descripcion" label="Para qué (opcional)" error={errores.descripcion}>
           <textarea {...describe('sol-descripcion', undefined, errores.descripcion)} value={descripcion} rows={3} maxLength={DESCRIPCION_MAX} onChange={(e) => onDescripcion(e.target.value)} />
+        </Field>
+        <Field id="sol-fecha-limite" label="Fecha límite" hint="Máximo 20 días. Al vencer, la tienda prepara solo lo pagado. Sin reembolsos.">
+          <input {...describe('sol-fecha-limite', 'ayuda')} type="date" value={fechaLimite} min={mananaISO} max={topeISO} required onChange={(e) => onFechaLimite(e.target.value)} />
         </Field>
         <Field id="sol-imagen" label="Imagen (opcional)" hint="JPG, PNG o WebP de hasta 5 MB. Quitamos metadatos y ubicación. Sin imagen usamos una ilustración." error={errorImagen}>
           <input
@@ -435,8 +447,9 @@ function Detalles({ titulo, descripcion, imagen, errorImagen, errores, onTitulo,
   )
 }
 
-function Revisar({ tienda, titulo, descripcion, imagen, error, publicando, onEditar, onAtras, onPublicar }: {
+function Revisar({ fechaLimite, tienda, titulo, descripcion, imagen, error, publicando, onEditar, onAtras, onPublicar }: {
   tienda: TiendaPublica
+  fechaLimite: string
   titulo: string
   descripcion: string
   imagen: File | null
@@ -457,6 +470,7 @@ function Revisar({ tienda, titulo, descripcion, imagen, error, publicando, onEdi
       <Lista>
         <Fila titulo={tienda.nombre} meta="Tienda" accion={<Button variant="ghost" href={paths.tiendas}>Cambiar</Button>} />
         <Fila titulo={titulo.trim()} meta="Título de la solicitud" accion={<Button variant="ghost" onClick={() => onEditar(3)}>Editar</Button>} />
+        <Fila titulo={fechaLimite} meta="Fecha límite. Sin reembolsos." accion={<Button variant="ghost" onClick={() => onEditar(3)}>Editar</Button>} />
         <Fila titulo={descripcion.trim() || 'Sin descripción'} meta="Para qué" accion={<Button variant="ghost" onClick={() => onEditar(3)}>Editar</Button>} />
         <Fila
           titulo={imagen ? imagen.name : 'Sin imagen'}

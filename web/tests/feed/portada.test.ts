@@ -29,7 +29,7 @@ test('la causa destacada es la abierta a la que le faltan más unidades', () => 
 
 test('los conteos por categoría solo cuentan causas abiertas', () => {
   const counts = Object.fromEntries(categoryCounts([agua, arroz, cuadernos, jabon, cause('agua2', 'Agua', 5, 0)]).map(c => [c.category, c.count]))
-  assert.deepEqual(counts, { Alimentos: 1, Agua: 2, Higiene: 1, Escolar: 0, Herramientas: 0 })
+  assert.deepEqual(counts, { Alimentos: 1, Agua: 2, Higiene: 1, Abrigo: 0, Escolar: 0, Herramientas: 0 })
 })
 
 test('más urgentes: orden, filtro por categoría y límite', () => {

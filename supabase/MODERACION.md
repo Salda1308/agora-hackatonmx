@@ -2,6 +2,52 @@
 
 La vía normal es `#/moderacion`. El equipo de Ágora revisa altas de fundaciones y tiendas, consulta el contacto de cada solicitud cuando hace falta y bloquea o desbloquea cuentas. Los criterios están en [VERIFICACION-ALTAS.md](VERIFICACION-ALTAS.md).
 
+## Nada se borra, se inhabilita (AGO-76 bloque B)
+
+Para poder auditar (decisión AGO-25 D10), las cuentas de fundación y tienda no borran lo que debe conservarse. La migración `20261210110000_inhabilitar_no_borrar.sql` cerró el borrado de `publicaciones`, `publicacion_medios` y `jornadas` para `authenticated`; `pagos`, `pedidos`, `acciones_moderacion` e `inscripciones_jornada` nunca tuvieron permiso de borrado para el cliente. Un intento de borrado desde la app falla con `42501`.
+
+En vez de borrar:
+- Publicación: moderación la retira con `update public.publicaciones set retirada = true` (deja de verse; se conserva con sus reportes). El cliente no escribe `retirada`.
+- Jornada: moderación la cancela o retira (service_role), conservando las inscripciones de los voluntarios.
+- Solicitud: se cierra (`meta`/`vencimiento`) o se cancela (`cancelada`), nunca se borra (AGO-76 bloque A).
+
+El retiro único de datos demo (AGO-43) se ejecuta por administración con registro. La baja de cuenta y ARCO siguen la inhabilitación de P1, sin borrar cuentas ni historial. Toda acción nueva necesita un actor moderador identificable.
+
+El panel y la exigencia de MFA de P1 se conservan. El cliente no escribe directamente verificada, verificada_en ni suspendida.
+
+## Fotos: límites y plazos de conservación (AGO-76 bloque E)
+
+**Límites al subir (MD6, automáticos en servidor).** La migración `20261210120000_limite_fotos.sql` rechaza la 5ª foto de una publicación (`Máximo 4 fotos por publicación`) y la 11ª del día de una organización (`Máximo 10 fotos por organización al día`). Los videos son enlaces incrustados, no cuentan. El tope diario se cuenta por `publicacion_medios.creada_en` desde el inicio del día.
+
+**Revisión del espacio.** El plan gratis de Supabase Storage da 1 GB. Revisar una vez por semana el uso del bucket `publicaciones` desde el panel de Storage o con la API de `service_role`. Si se acerca al límite, adelantar el borrado de los archivos ya vencidos según los plazos de abajo.
+
+**Plazos de borrado del archivo (confirmar con la revisión legal, AGO-45).** La fila de `publicacion_medios` o la imagen de la solicitud se inhabilita primero (deja de servirse) y el archivo se borra después, según el motivo:
+
+| Caso | Cuándo borrar el archivo |
+| --- | --- |
+| Portada de una solicitud ya entregada | 1 semana después de entregado el pedido |
+| Foto retirada por consentimiento o reporte | 30 días después de retirarla |
+| Foto inhabilitada por otro motivo | 12 meses después |
+
+Procedimiento, como `postgres` o `service_role` y registrando en `acciones_moderacion`:
+
+```sql
+-- 1. Ver la ruta del archivo antes de borrarlo (de la solicitud o del medio).
+select id, imagen_ruta from public.solicitudes where id = '<solicitud_id>';
+select id, url from public.publicacion_medios where publicacion_id = '<publicacion_id>' and tipo = 'imagen';
+-- 2. Inhabilitar primero: quitar el enlace (solicitud) o la publicación (retirada).
+update public.solicitudes set imagen_ruta = null where id = '<solicitud_id>';
+-- 3. Borrar el archivo `publicaciones/<ruta>` desde el panel de Storage o con la API de
+--    service_role. No borrar la fila de storage.objects con SQL: deja el archivo huérfano.
+-- 4. Registrar.
+insert into public.acciones_moderacion (actor_id, moderador, accion, objetivo_tabla, objetivo_id, motivo)
+values ('<UUID del moderador registrado>', '<quien>', 'borrar_foto_vencida', 'publicacion_medios', '<id>', 'Plazo cumplido');
+```
+
+Las URLs firmadas ya entregadas caducan en una hora, así que un enlace viejo deja de abrir el archivo aunque siga unos minutos en Storage.
+
+
+
 ## Requisitos del equipo
 
 1. Una o dos personas del equipo con cuentas confirmadas. Una fundación no revisa altas.
@@ -76,3 +122,11 @@ Con Supabase y Docker disponibles: `npx supabase test db`.
 Si no están disponibles, `python3 scripts/probar-db-local.py` crea un clúster PostgreSQL aislado, aplica todas las migraciones y el seed y ejecuta toda la suite pgTAP. Requiere PostgreSQL con pgTAP instalado. No accede a bases existentes. `--upgrade-from-ref docs/AGO-26-roles-y-amenazas` carga primero la base y el seed históricos de esa referencia local, compara las instantáneas de pagos y pedidos y luego ejecuta la suite sobre la actualización. `--keep` permite dejarlo abierto para la prueba de integración de cobros; al terminar, apagarlo con el comando que imprime.
 
 Este método prueba funciones, privilegios, RLS y disparadores en PostgreSQL. No prueba GoTrue, JWT firmados, el proveedor de captcha, Storage real, PostgREST ni los correos. No dar esos componentes por verificados con el esquema simulado.
+
+## Ciclo de solicitudes y operación de AGO-76
+
+La fundación publica con fecha futura de hasta 20 días. Al pagarse todas las unidades se cierra con motivo meta. El backend debe ejecutar periódicamente `select public.cerrar_solicitudes_vencidas();`; esta entrega no instala un cron. La tienda prepara solo las unidades del pedido pagado después del cierre. También puede prepararlas cuando moderación canceló la solicitud con pagos, con motivo y actor registrados. Se conserva la recogida con código de P1, sin repartidor ni reembolsos.
+
+`cancelar_solicitud(uuid,text)` permite a la fundación cancelar sin pagos, reservas ni pedidos. La cancelación moderada se ejecuta solo por backend con `cancelar_solicitud_moderacion(solicitud_uuid, moderador_uuid::text, motivo)`. El segundo argumento ya no es un nombre libre: identifica una cuenta activa de `privado.moderadores`; se guardan actor_id y correo. Si la llamada lleva identidad de usuario, se exige que sea ese moderador con MFA aal2. La operación es atómica con su registro. No se añadió botón de cancelación en el panel.
+
+Después del retiro único de AGO-43, inhabilitar con suspendida, cancelada, retirada o activo=false y registrar cada acción en acciones_moderacion con actor_id. El retiro alojado y la guía de operación de AGO-44 siguen pendientes; no se ejecutan desde esta rama. La baja de cuenta sigue siendo la de P1.

@@ -102,6 +102,7 @@ select is(
   (select extra from public.feed_publico(50, '2000-02-01') where creado_en >= '2000-01-01' and tipo = 'solicitud'),
   jsonb_build_object(
     'ejemplo', false, 'unidades_pagadas', 3, 'unidades_totales', 10, 'categoria', 'albergue',
+    'articulos', jsonb_build_array(jsonb_build_object('nombre', 'Croquetas', 'cantidad', 10)),
     'tienda', jsonb_build_object('id', '24100000-0000-0000-0000-00000000000b', 'nombre', 'T24 Tienda', 'slug', 't24-tienda')),
   'extra de solicitud: unidades, categoría y tienda'
 );

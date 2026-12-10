@@ -85,6 +85,7 @@ async function fallbackFeed(before?: string): Promise<FeedPage> {
     ...(r.data as unknown as RequestRow[]).flatMap(row => base(row, 'solicitud').map(item => ({ ...item, creado_en: row.publicada_en,
       titulo: row.titulo, texto: row.descripcion, extra: { ...item.extra,
         categoria: row.solicitud_articulos.map(a => a.nombre).join(' '),
+        articulos: row.solicitud_articulos.map(({ nombre, cantidad }) => ({ nombre, cantidad })),
         unidades_totales: row.solicitud_articulos.reduce((n, a) => n + a.cantidad, 0),
         unidades_pagadas: row.solicitud_articulos.reduce((n, a) => n + a.unidades_pagadas, 0),
         tienda: (Array.isArray(row.tienda) ? row.tienda[0] : row.tienda) ?? null } }))),

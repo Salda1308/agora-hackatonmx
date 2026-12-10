@@ -189,7 +189,7 @@ function FilaSolicitud({ solicitud: s }: { solicitud: MiSolicitud }) {
   const { total, pagadas, monto } = avanceDe(s)
   const estado = ESTADOS[estadoVisible(s)]
   const publica = s.estado === 'publicada' || s.estado === 'cerrada'
-  const categoria = categoriaDe(s.titulo, ...s.solicitud_articulos.map((a) => a.nombre))
+  const categoria = categoriaDe(s.titulo, s.solicitud_articulos)
   return (
     <Fila
       miniatura={

@@ -1,13 +1,17 @@
 import type { Category } from '../requests/data'
+import { categoryFor } from '../../lib/category.ts'
 import type { FeedItem } from './api'
 
+// AGO-76 (bloque D): `categoryFrom` ahora delega en la función única `categoryFor`.
+// Se conserva el nombre como alias para los usos del feed (reciben título + texto).
 export function categoryFrom(value: unknown): Category {
-  const text = typeof value === 'string' ? value : ''
-  if (/agua|garraf[oó]n/i.test(text)) return 'Agua'
-  if (/higiene|pa[ñn]al|jab[oó]n|toall/i.test(text)) return 'Higiene'
-  if (/herramienta|pala|guante/i.test(text)) return 'Herramientas'
-  if (/escolar|cuaderno|l[aá]piz/i.test(text)) return 'Escolar'
-  return 'Alimentos'
+  return categoryFor(value)
+}
+/** Mismos artículos que Solicitudes y tienda; el título solo sirve de respaldo. */
+export function requestCategory(item: Pick<FeedItem, 'titulo' | 'texto' | 'extra'>): Category {
+  if (Array.isArray(item.extra.articulos)) return categoryFor(item.extra.articulos)
+  const names = item.extra.categoria
+  return categoryFor(typeof names === 'string' && names.trim() ? names : `${item.titulo ?? ''} ${item.texto ?? ''}`)
 }
 export function extraText(item: FeedItem, key: string): string {
   return typeof item.extra[key] === 'string' ? item.extra[key] as string : ''
