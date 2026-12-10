@@ -129,7 +129,7 @@ export function PortadaPublica() {
         <Coco size={440} pose="saludando" animation="greet" className="splash-hero__coco" />
       </div>
       <a className="splash-hero__cta" href={registroPaths.entrar}>Dona ahora <Arrow /></a>
-      <p className="splash-hero__intro">Ágora conecta <strong>fundaciones</strong> con personas que quieren ayudar. Eliges <mark>lo que hace falta</mark>, pagas <strong>directo a la tienda</strong> y sigues <mark>cómo llega</mark>. <em>Únete y ayuda hoy.</em></p>
+      <p className="splash-hero__intro">Ágora conecta <strong>fundaciones</strong> con personas que quieren ayudar. Eliges lo que hace falta, pagas <strong>directo a la tienda</strong> y sigues cómo llega. Únete y ayuda hoy.</p>
     </div>
     <span className="splash-wing splash-wing--left" aria-hidden="true"><i /></span>
     <span className="splash-wing splash-wing--right" aria-hidden="true"><i /></span>

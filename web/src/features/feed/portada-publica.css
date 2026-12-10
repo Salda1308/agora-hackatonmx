@@ -84,22 +84,12 @@
   max-width: 34rem;
   color: var(--color-ink);
   font-size: var(--text-lg);
-  font-weight: var(--font-weight-bold, 700);
+  font-weight: 600;
   line-height: 1.45;
   text-align: center;
   text-wrap: balance;
 }
-.splash-hero__intro strong { color: var(--color-primary-strong); font-weight: var(--font-weight-black); }
-.splash-hero__intro mark {
-  padding: 0 .4em .05em;
-  border-radius: var(--radius-pill);
-  background: #fff;
-  color: var(--color-ink);
-  font-weight: var(--font-weight-black);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.splash-hero__intro em { font-style: normal; font-weight: var(--font-weight-black); text-decoration: underline wavy var(--color-primary); text-underline-offset: .3em; text-decoration-thickness: 2px; }
+.splash-hero__intro strong { font-weight: var(--font-weight-black); }
 .splash-hero__cta .portada-arrow { background: var(--color-accent); color: var(--palette-ink-900); }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {

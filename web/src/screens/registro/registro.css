@@ -522,13 +522,3 @@ body:has(.reg-dual) {
 .reg-totp-qr img { border-radius: var(--radius-md); background: #fff; padding: var(--space-2); }
 .reg-totp-qr code { overflow-wrap: anywhere; }
 button.reg-forgot { justify-self: center; margin-block: 0; border: 0; background: none; padding: 0; font: inherit; font-weight: var(--font-weight-bold); color: inherit; text-decoration: underline; cursor: pointer; }
-
-/* Barra de navegación blanca sobre el fondo amarillo del acceso. */
-.app:has(.reg-dual) .public-nav {
-  width: min(calc(100% - 2rem), 1200px);
-  margin: var(--space-3) auto 0;
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-pill);
-  background: var(--palette-white);
-  box-shadow: var(--shadow-md);
-}
