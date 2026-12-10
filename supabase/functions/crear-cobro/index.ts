@@ -1,4 +1,5 @@
 import { autenticarDonante } from "./auth.ts";
+import { origenesPermitidos } from "../_shared/cors.ts";
 import { seguimiento } from "../_shared/seguimiento.ts";
 import { crearClaveOrigen, crearHandler } from "./handler.ts";
 import { leerCuenta } from "./pey.ts";
@@ -28,5 +29,9 @@ Deno.serve(crearHandler(
   fetch,
   tokens.emitir,
   crearClaveOrigen(secreto),
-  autenticarDonante(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? ""),
+  autenticarDonante(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+  ),
+  origenesPermitidos(Deno.env.get("AGORA_ORIGENES_PERMITIDOS")),
 ));

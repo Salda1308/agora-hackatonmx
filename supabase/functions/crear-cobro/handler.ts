@@ -1,16 +1,29 @@
-import { Almacen, ErrorCobro, validarEntrada } from "./domain.ts";
+import { encabezadosCors, origenesPermitidos } from "../_shared/cors.ts";
+import { Almacen, ErrorCobro, Reserva, validarEntrada } from "./domain.ts";
 import { Configuracion, crearEnPey, ErrorPey, validarUrl } from "./pey.ts";
 
 const HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
   "Content-Type": "application/json; charset=utf-8",
 };
-const responder = (body: unknown, status: number) =>
-  new Response(JSON.stringify(body), { status, headers: HEADERS });
+
+// Lista cerrada: nunca registrar la entrada, la respuesta de Pey ni excepciones.
+function registrarCobro(
+  reserva: Reserva,
+  resultado: "creado" | "rechazado" | "incierto",
+) {
+  console.log(JSON.stringify({
+    evento: "crear-cobro",
+    resultado,
+    pagoId: reserva.id,
+    solicitudId: reserva.solicitudId,
+    tiendaId: reserva.tiendaId,
+    numRef: String(reserva.numRef),
+    metodo: reserva.metodo,
+    montoCentavos: reserva.montoCentavos,
+    moneda: "MXN",
+  }));
+}
 
 async function leerJson(req: Request): Promise<unknown> {
   if (
@@ -95,16 +108,30 @@ export function crearHandler(
   emitirSeguimiento?: (pagoId: string) => Promise<string>,
   claveOrigen?: (req: Request) => Promise<string | null>,
   autenticar?: (req: Request) => Promise<string>,
+  permitidos: string[] = origenesPermitidos(),
 ) {
   return async (req: Request): Promise<Response> => {
+    const headers = {
+      ...HEADERS,
+      ...encabezadosCors(req.headers.get("origin"), permitidos),
+    };
+    const responder = (body: unknown, status: number) =>
+      new Response(JSON.stringify(body), { status, headers });
     if (req.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: HEADERS });
+      return new Response(null, { status: 204, headers });
     }
     if (req.method !== "POST") {
       return responder({ error: { codigo: "METODO_NO_PERMITIDO" } }, 405);
     }
+    let reserva: Reserva | undefined;
     try {
-      if (!autenticar) throw new ErrorCobro(401, "SESION_REQUERIDA", "Inicia sesión para donar.");
+      if (!autenticar) {
+        throw new ErrorCobro(
+          401,
+          "SESION_REQUERIDA",
+          "Inicia sesión para donar.",
+        );
+      }
       const donanteId = await autenticar(req);
       const origen = (await claveOrigen?.(req)) ?? undefined;
       const entrada = validarEntrada(await leerJson(req));
@@ -112,9 +139,14 @@ export function crearHandler(
         validarUrl(config.successUrl);
         validarUrl(config.backUrl);
       }
-      const reserva = await almacen.reservar(entrada, (ref) => {
-        config.cuenta(ref, entrada.metodo);
-      }, origen, donanteId);
+      reserva = await almacen.reservar(
+        entrada,
+        (ref) => {
+          config.cuenta(ref, entrada.metodo);
+        },
+        origen,
+        donanteId,
+      );
       const resumen = {
         pagoId: reserva.id,
         ...(emitirSeguimiento
@@ -135,6 +167,7 @@ export function crearHandler(
           fetcher,
         );
         await almacen.guardarResultado(reserva, resultado);
+        registrarCobro(reserva, "creado");
         return responder({ ...resumen, estado: "creado", ...resultado }, 201);
       } catch (error) {
         definitivo = error instanceof ErrorPey && error.definitivo;
@@ -148,6 +181,7 @@ export function crearHandler(
           definitivo = false;
         }
       }
+      registrarCobro(reserva, definitivo ? "rechazado" : "incierto");
       return responder({
         ...resumen,
         estado: definitivo ? "fallido" : "creado",
@@ -159,6 +193,7 @@ export function crearHandler(
         },
       }, definitivo ? 502 : 202);
     } catch (error) {
+      if (reserva) registrarCobro(reserva, "incierto");
       if (error instanceof ErrorCobro) {
         return responder({
           error: { codigo: error.codigo, mensaje: error.message },

@@ -72,6 +72,13 @@ del cliente. Deshabilitar el botón mientras se envía y conservar `pagoId`.
 
 ## Configuración del servidor
 
+- `AGORA_ORIGENES_PERMITIDOS`: orígenes web separados por comas, sin rutas.
+  Ejemplo: `https://agoramx.app,http://localhost:5173`. Sin configurar usa la
+  lista de `../_shared/cors.ts`: `https://agoramx.app`,
+  `https://agora-hackatonmx.onrender.com`, `http://127.0.0.1:5173` y
+  `http://localhost:5173`. Refleja únicamente un origen permitido, añade
+  `Vary: Origin` y responde OPTIONS con 204. Los demás orígenes no reciben
+  `Access-Control-Allow-Origin`. CORS no sustituye la sesión del donante.
 - `SUPABASE_DB_URL`: conexión PostgreSQL proporcionada por Supabase al runtime;
   para el pool transaccional se desactivan prepared statements. La cuenta de
   conexión debe poder asumir el rol `service_role` (la conexión predeterminada
@@ -149,14 +156,23 @@ una sola transacción**, tomando los artículos en orden de id, antes del pago.
 Así la reserva observa los contadores y estados de forma coherente y se evitan
 bloqueos circulares. Este ticket no confirma ni incrementa unidades.
 
+Cada intento con reserva emite una línea JSON en `console.log`, con
+`evento: "crear-cobro"`, `resultado` (`creado`, `rechazado` o `incierto`),
+`pagoId`, `solicitudId`, `tiendaId`, `numRef`, `metodo`, `montoCentavos` y
+`moneda`. Es una lista cerrada: no registra `phoneNumber`, teléfono, datos
+bancarios, credenciales, tokens de seguimiento, cuerpos de Pey ni excepciones.
+Un fallo al guardar el resultado o marcar el intento se registra como incierto.
+No existe un pago que registrar si la petición falla antes de reservar.
+Consulta y seguimiento manual: [MONITOREO.md](../../MONITOREO.md).
+
 ## Verificación local (sin API de pey)
 
 Desde esta carpeta, con Deno 2:
 
 ```sh
-deno task check
-deno task test
-AGORA_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres deno task test:db
+npx -y deno@2 task check
+npx -y deno@2 task test
+AGORA_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres npx -y deno@2 task test:db
 ```
 
 La prueba DB requiere el stack local de T02 con ambas migraciones aplicadas.
