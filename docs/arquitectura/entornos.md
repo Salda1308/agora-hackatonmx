@@ -81,4 +81,4 @@ Los escenarios y quién responde están en el documento del equipo `incidentes.m
 - Cobro erróneo, tienda que no entrega o solicitud cancelada con pagos: se atiende según el procedimiento de moderación.
 - Cada incidente deja constancia en `acciones_moderacion`, que es de solo agregar (migración `20261202110000`: no permite UPDATE, DELETE ni TRUNCATE).
 
-Pendiente de confirmar: el tiempo de espera para marcar un pago como atascado (30 minutos por defecto, según `task.md` del equipo).
+Un pago queda marcado como atascado tras 15 minutos en estado `creado` (decisión del 2026-12-10); el umbral se puede cambiar en cada consulta.

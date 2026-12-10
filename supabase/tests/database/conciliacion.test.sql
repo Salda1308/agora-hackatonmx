@@ -38,8 +38,8 @@ select throws_ok($$select * from privado.pagos_sin_conciliar(0)$$, '22023', null
 select throws_ok($$select * from privado.pagos_sin_conciliar(-1)$$, '22023', null, 'Umbral negativo inválido');
 select throws_ok($$select * from privado.pagos_sin_conciliar(null)$$, '22023', null, 'Umbral nulo inválido');
 
-update public.pagos set creado_en = now() - interval '30 minutes' where id = '47500000-0000-0000-0000-000000000001';
-select is((select count(*)::int from privado.pagos_sin_conciliar() where pago_id = '47500000-0000-0000-0000-000000000001'), 0, 'Exactamente treinta minutos no es más de treinta');
+update public.pagos set creado_en = now() - interval '15 minutes' where id = '47500000-0000-0000-0000-000000000001';
+select is((select count(*)::int from privado.pagos_sin_conciliar() where pago_id = '47500000-0000-0000-0000-000000000001'), 0, 'Exactamente quince minutos no es más de quince');
 update public.pagos set creado_en = now() - interval '1 hour' where id = '47500000-0000-0000-0000-000000000001';
 
 -- Dos pedidos anómalos: sin vínculo y con pago todavía creado.

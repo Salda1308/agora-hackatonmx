@@ -288,5 +288,5 @@ Quitar su acceso al proyecto de Supabase y a cualquier otro servicio el mismo d�
 - Recordatorio mensual: confirmar que cada clave de la tabla de `docs/arquitectura/entornos.md` sigue existiendo, que no hay accesos de personas que ya no están, que `PEY_MAXIMO_CENTAVOS` sigue en 20000 y que no quedan pagos viejos en `creado` sin conciliar.
 - Cambiar una clave solo por evento (sospecha de fuga, salida de una persona, cambio de tienda o de dominio), no por calendario.
 - No hay respaldo automático en el plan Free (D2). El respaldo manual está en `supabase/MONITOREO.md`.
-- Pagos sin conciliar: consultar `privado.pagos_sin_conciliar(30)` desde el editor SQL del panel. El esquema `privado` no está expuesto por la API, así que solo se consulta desde el editor SQL. El umbral de 30 minutos está pendiente de confirmar.
+- Pagos sin conciliar: consultar `privado.pagos_sin_conciliar()` desde el editor SQL del panel. El esquema `privado` no está expuesto por la API, así que solo se consulta desde el editor SQL. El umbral por omisión es de 15 minutos.
 - Las acciones de moderación quedan en `acciones_moderacion`. Por confirmar: si el campo `actor_id` queda vacío cuando el SQL se ejecuta desde el editor del panel (el disparador lo toma de `auth.uid()`).

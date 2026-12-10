@@ -2,7 +2,7 @@
 
 ## Revisión de pagos (AGO-47 A)
 
-La función `privado.pagos_sin_conciliar(p_minutos integer default 30)` es de
+La función `privado.pagos_sin_conciliar(p_minutos integer default 15)` es de
 solo lectura y permite ejecutar únicamente a `service_role` (además del
 propietario administrativo). `anon` y `authenticated` reciben 42501.
 `privado` está fuera de `api.schemas` en `config.toml`, que expone solo
@@ -23,8 +23,8 @@ rollback;
 ```
 
 Para otro umbral, usar por ejemplo `privado.pagos_sin_conciliar(60)`. Debe ser
-un entero positivo. **Los 30 minutos por omisión están pendientes de confirmar
-con el usuario.** El umbral afecta solo a `creado_antiguo`; las anomalías
+un entero positivo. **El valor por omisión es 15 minutos (decisión del usuario,
+2026-12-10).** El umbral afecta solo a `creado_antiguo`; las anomalías
 aparecen de inmediato. Un registro puede producir varias filas, una por tipo
 de caso. La salida contiene identificadores, estado, fechas, centavos y un
 motivo conocido, sin teléfono, datos bancarios, identidad del donante ni

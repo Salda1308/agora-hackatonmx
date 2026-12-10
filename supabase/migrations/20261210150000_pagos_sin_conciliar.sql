@@ -1,7 +1,7 @@
 -- AGO-47 A: consulta operativa por SQL, sin RPC pública ni datos de contacto.
 -- privado está fuera de api.schemas (public, graphql_public) en config.toml.
--- Los 30 minutos por omisión están pendientes de confirmar con el usuario.
-create function privado.pagos_sin_conciliar(p_minutos integer default 30)
+-- 15 minutos por omisión, decidido por el usuario el 2026-12-10.
+create function privado.pagos_sin_conciliar(p_minutos integer default 15)
 returns table (
   tipo text,
   pago_id uuid,
@@ -107,4 +107,4 @@ revoke all on function privado.pagos_sin_conciliar(integer) from public, anon, a
 grant usage on schema privado to service_role;
 grant execute on function privado.pagos_sin_conciliar(integer) to service_role;
 comment on function privado.pagos_sin_conciliar(integer) is
-  'AGO-47 A. Solo service_role por SQL; umbral 30 minutos pendiente de confirmar. No consulta Pey ni modifica estados.';
+  'AGO-47 A. Solo service_role por SQL; umbral de 15 minutos por omisión. No consulta Pey ni modifica estados.';
