@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { RoleDock } from './auth/RoleDock'
 import { RoleScreen } from './auth/RoleScreen'
 import { SessionControls } from './auth/SessionControls'
 import { useSession } from './auth/useSession'
+import { useEquipo } from './auth/useEquipo'
 import { requiereSesion } from './auth/access-routes'
 import { PublicLanding } from './screens/PublicLanding'
 import { useTrasConfirmar } from './auth/useTrasConfirmar'
@@ -32,12 +33,25 @@ const Cuenta = lazy(() => import('./screens/cuenta/Cuenta'))
 const RegistroArea = lazy(() => import('./screens/registro/RegistroArea'))
 // Panel del equipo de moderación (AGO-35); el acceso lo decide la base.
 const ModeracionArea = lazy(() => import('./screens/moderacion/ModeracionArea'))
+// Segundo factor del equipo de moderación: se exige antes de abrir cualquier pantalla.
+const SegundoFactor = lazy(() => import('./screens/registro/SegundoFactor'))
+// Rutas de recuperación de contraseña: no se bloquean con el segundo factor.
+const rutasSinSegundoFactor = ['restablecer', 'auth-callback']
 
 function App() {
   const current = useRoute()
   const route = current.name === 'system' && !import.meta.env.DEV ? { name: 'not-found' as const } : current
   const { user, status, retry } = useSession()
   useTrasConfirmar()
+  const { fase, refrescar } = useEquipo()
+  const temaEquipo = fase === 'listo'
+  // El tema oscuro del equipo cubre toda la página (Cuenta incluida), no solo moderación.
+  useEffect(() => {
+    const raiz = document.documentElement
+    if (temaEquipo) raiz.dataset.equipo = 'moderacion'
+    else delete raiz.dataset.equipo
+    return () => { delete raiz.dataset.equipo }
+  }, [temaEquipo])
 
   const needsSession = requiereSesion(route)
   // El cargador global solo cubre la resolución inicial sin sesión; signIn, signOut y los
@@ -49,6 +63,12 @@ function App() {
         description={status === 'error' ? 'Reintenta la conexión para abrir esta sección.' : 'Las solicitudes, jornadas, comunidad y cuenta están disponibles al entrar.'}
         action={<div className="reg-actions">{status === 'error' ? <Button onClick={() => void retry()}>Reintentar</Button> : <Button href="#/entrar">Iniciar sesión</Button>}<Button variant="outline" href={paths.home}>Ir al inicio</Button></div>} />
     </div></main></div>
+  }
+
+  // Una cuenta del equipo con solo contraseña (aal1) no ve ninguna pantalla hasta pasar el segundo factor.
+  if (user && !rutasSinSegundoFactor.includes(route.name)) {
+    if (fase === 'cargando') return <div className="app"><CocoLoading title="Comprobando tu acceso…" /></div>
+    if (fase === 'segundo-factor') return <div className="app"><Suspense fallback={<CocoLoading />}><SegundoFactor onListo={refrescar} /></Suspense></div>
   }
 
   let screen
@@ -103,7 +123,7 @@ function App() {
       screen = <Suspense fallback={<CocoLoading />}><RegistroArea route={route} /></Suspense>
       break
     case 'moderacion':
-      screen = <Suspense fallback={<CocoLoading />}><ModeracionArea /></Suspense>
+      screen = <Suspense fallback={<CocoLoading />}><ModeracionArea vista={route.vista} /></Suspense>
       break
     case 'system':
       screen = import.meta.env.DEV ? <SystemGallery /> : null

@@ -1,0 +1,60 @@
+/* Tema oscuro del equipo de moderación en toda la página (fondo, barra, Cuenta, controles y
+   modales). Se activa con data-equipo en <html> cuando la sesión es del equipo. */
+:root[data-equipo='moderacion']{
+  --color-bg: var(--palette-ink-900);
+  --color-surface: var(--palette-ink-800);
+  --color-surface-2: var(--palette-ink-700);
+  --color-text: var(--palette-cream-50);
+  --color-text-muted: #c5c9df;
+  --color-border: var(--palette-ink-500);
+  --color-focus: var(--palette-yellow-400);
+  --color-ink: var(--palette-cream-50);
+  --color-on-ink: var(--palette-ink-900);
+  --color-dock: var(--palette-ink-800);
+  --color-track: rgb(255 250 241 / .14);
+  --color-status-pending: var(--palette-ink-500);
+  --color-accent-soft: rgb(255 201 22 / .16);
+  --color-lime-soft: rgb(189 220 27 / .18);
+  --color-primary-soft: rgb(220 31 46 / .2);
+  --color-blue-soft: rgb(48 71 255 / .25);
+  --mod-error: #ffb7bd;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .3);
+  --shadow-md: 0 6px 24px rgb(0 0 0 / .4);
+  --shadow-dock: 0 10px 30px rgb(0 0 0 / .5);
+  background: var(--color-bg);
+  color: var(--color-text);
+  color-scheme: dark;
+}
+
+:root[data-equipo='moderacion'] body,
+:root[data-equipo='moderacion'] .app,
+:root[data-equipo='moderacion'] .screen{
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+:root[data-equipo='moderacion'] .ui-modal::backdrop{
+  background: rgb(5 7 22 / .78);
+}
+
+:root[data-equipo='moderacion'] .fm-field input:not([type='checkbox']):not([type='file']),
+:root[data-equipo='moderacion'] .fm-field textarea,
+:root[data-equipo='moderacion'] .fm-field select{
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+:root[data-equipo='moderacion'] .fm-field--error input,
+:root[data-equipo='moderacion'] .fm-field--error textarea{
+  border-color: var(--mod-error);
+}
+
+:root[data-equipo='moderacion'] .fm-error,
+:root[data-equipo='moderacion'] .fm-alert{
+  color: var(--mod-error);
+}
+
+:root[data-equipo='moderacion'] .session-controls__error{
+  border-color: var(--mod-error);
+  color: var(--color-text);
+}
