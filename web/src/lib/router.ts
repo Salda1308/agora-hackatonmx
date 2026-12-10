@@ -17,6 +17,7 @@ export type Route =
   | { name: 'directory' }
   | { name: 'request'; id: string }
   | { name: 'system' }
+  | { name: 'como-funciona' }
   | { name: 'following' }
   | { name: 'panel' }
   | { name: 'cuenta' }
@@ -37,6 +38,7 @@ export const paths = {
   directory: '#/solicitudes',
   request: (id: string) => `#/solicitudes/${encodeURIComponent(id)}`,
   system: '#/sistema',
+  comoFunciona: '#/como-funciona',
   following: '#/siguiendo',
   panel: '#/panel',
   cuenta: '#/cuenta',
@@ -61,6 +63,7 @@ export function parseHash(hash: string): Route {
   if (path === '/') return { name: 'home' }
   if (path === '/solicitudes') return { name: 'directory' }
   if (path === '/sistema') return { name: 'system' }
+  if (path === '/como-funciona') return { name: 'como-funciona' }
   if (path === '/siguiendo') return { name: 'following' }
   if (path === '/panel') return { name: 'panel' }
   if (path === '/cuenta') return { name: 'cuenta' }

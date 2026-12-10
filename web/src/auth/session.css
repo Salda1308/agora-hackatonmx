@@ -16,6 +16,14 @@
 .public-nav__links { display: flex; align-items: center; gap: clamp(.75rem, 3vw, 2rem); }
 .public-nav__links a { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; font-weight: 800; text-decoration: none; }
 .public-nav__login { padding: .5rem 1.2rem; border-radius: 999px; background: var(--color-ink); color: var(--color-on-ink); }
+/* En móvil estrecho la barra no cabe completa: queda la mascota (lleva al inicio) y se quita "Inicio" para que los enlaces no se partan. */
+.public-nav__links a { white-space: nowrap; }
+@media (max-width: 30rem) {
+  .public-nav__links { gap: .75rem; }
+  .public-nav__links a:first-child { display: none; }
+  .public-nav__brand { font-size: 0; }
+  .public-nav__login { padding-inline: 1rem; }
+}
 .session-controls details {
   position: relative;
 }

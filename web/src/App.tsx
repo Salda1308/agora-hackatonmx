@@ -15,6 +15,7 @@ import { Button } from './components/ui/Button'
 import { paths, useRoute } from './lib/router'
 import { Directory } from './screens/Directory'
 import { Following } from './screens/Following'
+import { ComoFunciona } from './screens/ComoFunciona'
 import { Home } from './screens/Home'
 import { RequestDetail } from './screens/RequestDetail'
 import { Panel } from './screens/Panel'
@@ -163,6 +164,9 @@ function App() {
       break
     case 'moderacion':
       screen = <Suspense fallback={<CocoLoading />}><ModeracionArea vista={route.vista} /></Suspense>
+      break
+    case 'como-funciona':
+      screen = <ComoFunciona />
       break
     case 'system':
       screen = import.meta.env.DEV ? <SystemGallery /> : null

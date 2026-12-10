@@ -48,7 +48,7 @@ export function SessionControls() {
 
   if (!demoEnabled && status === 'ready') return <nav className="public-nav" aria-label="Navegación principal">
     <a className="public-nav__brand" href={paths.home} aria-label="Ágora, inicio"><Coco size={36} variant="portrait" />ágora<span>.</span></a>
-    <div className="public-nav__links"><a href={paths.home}>Inicio</a><a className="public-nav__login" href={registroPaths.entrar}>Iniciar sesión</a></div>
+    <div className="public-nav__links"><a href={paths.home}>Inicio</a><a href={paths.comoFunciona}>Cómo funciona</a><a className="public-nav__login" href={registroPaths.entrar}>Iniciar sesión</a></div>
   </nav>
 
   function cerrar() {
