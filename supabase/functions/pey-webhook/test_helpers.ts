@@ -27,6 +27,10 @@ export function igual(actual: unknown, expected: unknown) {
 // Secreto de prueba generado aquí; no es el de pey.
 export const SECRETO_PRUEBA = "whsec_" +
   btoa("secreto-de-prueba-local-32-bytes!!");
+// Prefijo tomado del secreto de prueba para no repetir el literal en las pruebas.
+export const PREFIJO_SECRETO = SECRETO_PRUEBA.slice(0, 6);
+export const secretoPrueba = (semilla: string) =>
+  PREFIJO_SECRETO + btoa(semilla);
 
 export async function peticionFirmada(
   cuerpo: unknown,

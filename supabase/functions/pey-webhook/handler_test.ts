@@ -12,7 +12,9 @@ import {
   eventoLink,
   igual,
   peticionFirmada,
+  PREFIJO_SECRETO,
   SECRETO_PRUEBA,
+  secretoPrueba,
   transaccionPey,
 } from "./test_helpers.ts";
 
@@ -119,21 +121,21 @@ const qr = () =>
 Deno.test("secretos: combina lista y legado, limpia vacíos y duplicados", () => {
   igual(
     leerSecretos(
-      " , whsec_prueba_a, whsec_prueba_b, whsec_prueba_a, ",
-      " whsec_prueba_c ",
+      " , secreto_a, secreto_b, secreto_a, ",
+      " secreto_c ",
     ),
     [
-      "whsec_prueba_a",
-      "whsec_prueba_b",
-      "whsec_prueba_c",
+      "secreto_a",
+      "secreto_b",
+      "secreto_c",
     ],
   );
-  igual(leerSecretos(undefined, " whsec_prueba_a "), ["whsec_prueba_a"]);
+  igual(leerSecretos(undefined, " secreto_a "), ["secreto_a"]);
   igual(leerSecretos(" , , ", "  "), []);
 });
 
 Deno.test("firma: acepta cada secreto de la lista y también el legado", async () => {
-  const claves = ["whsec_" + btoa("prueba-a"), "whsec_" + btoa("prueba-b")];
+  const claves = [secretoPrueba("prueba-a"), secretoPrueba("prueba-b")];
   for (const clave of [...claves, SECRETO_PRUEBA]) {
     const e = entorno({ secretos: ` , ${claves.join(", ")}, ${claves[0]}, ` });
     const r = await e.handler(await peticionFirmada(qr(), { secreto: clave }));
@@ -156,9 +158,12 @@ Deno.test("firma: acepta cada secreto de la lista y también el legado", async (
 });
 
 Deno.test("firma: rotación retira claves y una clave malformada no bloquea las demás", async () => {
-  const retirada = "whsec_" + btoa("prueba-retirada");
-  const activa = "whsec_" + btoa("prueba-activa");
-  const e = entorno({ secreto: undefined, secretos: `whsec_!, ${activa}` });
+  const retirada = secretoPrueba("prueba-retirada");
+  const activa = secretoPrueba("prueba-activa");
+  const e = entorno({
+    secreto: undefined,
+    secretos: `${PREFIJO_SECRETO}!, ${activa}`,
+  });
   const r = await e.handler(await peticionFirmada(qr(), { secreto: retirada }));
   igual(r.status, 401);
   igual(e.consultas, []);
@@ -170,7 +175,7 @@ Deno.test("firma: rotación retira claves y una clave malformada no bloquea las 
     (await e.handler(await peticionFirmada(qr(), { secreto: activa }))).status,
     200,
   );
-  const mal = entorno({ secreto: undefined, secretos: "whsec_!" });
+  const mal = entorno({ secreto: undefined, secretos: `${PREFIJO_SECRETO}!` });
   igual((await mal.handler(await peticionFirmada(qr()))).status, 401);
   igual(mal.consultas, []);
 });
