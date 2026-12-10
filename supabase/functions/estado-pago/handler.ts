@@ -1,13 +1,5 @@
-const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Cache-Control": "no-store",
-  "Content-Type": "application/json",
-};
-const respond = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers });
+import { encabezadosCors, origenesPermitidos } from "../_shared/cors.ts";
+
 export type Pago = {
   id: string;
   estado: string;
@@ -60,8 +52,20 @@ export function comprobantePublico(
 export function crearHandler(
   verificar: (token: string) => Promise<string | null>,
   consultar: (id: string) => Promise<Pago | null>,
+  permitidos: string[] = origenesPermitidos(),
 ) {
   return async (req: Request): Promise<Response> => {
+    const headers = {
+      ...encabezadosCors(
+        req.headers.get("origin"),
+        permitidos,
+        "POST, OPTIONS",
+      ),
+      "Cache-Control": "no-store",
+      "Content-Type": "application/json",
+    };
+    const respond = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers });
     if (req.method === "OPTIONS") {
       return new Response(null, { status: 204, headers });
     }

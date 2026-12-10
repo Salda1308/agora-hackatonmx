@@ -6,7 +6,11 @@ import {
   ResultadoPey,
   validarEntrada,
 } from "./domain.ts";
-import { crearClaveOrigen, crearHandler as crearHandlerReal, ipDe } from "./handler.ts";
+import {
+  crearClaveOrigen,
+  crearHandler as crearHandlerReal,
+  ipDe,
+} from "./handler.ts";
 import { Configuracion, leerCuenta } from "./pey.ts";
 import { assert, igual } from "./test_helpers.ts";
 
@@ -28,10 +32,13 @@ const config: Configuracion = {
   successUrl: "https://example.com/exito",
   backUrl: "https://example.com/volver",
 };
-function request(body: unknown, method = "POST") {
+function request(body: unknown, method = "POST", origen?: string) {
   return new Request("https://example.com/crear-cobro", {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(origen ? { Origin: origen } : {}),
+    },
     ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
   });
 }
@@ -139,7 +146,34 @@ Deno.test("normaliza UUID y rechaza duplicados con mayúsculas", () => {
 
 Deno.test("CORS, método, tipo, JSON y límite de cuerpo", async () => {
   const f = fixture(neverFetch);
-  igual((await f.handler(request(null, "OPTIONS"))).status, 204);
+  const preflight = await f.handler(
+    request(null, "OPTIONS", "https://agoramx.app"),
+  );
+  igual(preflight.status, 204);
+  igual(await preflight.text(), "");
+  igual(
+    preflight.headers.get("access-control-allow-origin"),
+    "https://agoramx.app",
+  );
+  igual(preflight.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+  igual(
+    preflight.headers.get("access-control-allow-headers"),
+    "authorization, apikey, content-type, x-client-info",
+  );
+  igual(preflight.headers.get("vary"), "Origin");
+  for (const origen of [undefined, "https://ajeno.example"]) {
+    for (const metodo of ["OPTIONS", "POST", "GET"]) {
+      const res = await f.handler(request(null, metodo, origen));
+      igual(res.headers.get("access-control-allow-origin"), null);
+      igual(res.headers.get("vary"), "Origin");
+    }
+  }
+  const error = await f.handler(request(null, "POST", "https://agoramx.app"));
+  igual(error.status, 400);
+  igual(
+    error.headers.get("access-control-allow-origin"),
+    "https://agoramx.app",
+  );
   igual((await f.handler(request(null, "GET"))).status, 405);
   igual(
     (await f.handler(
@@ -156,6 +190,133 @@ Deno.test("CORS, método, tipo, JSON y límite de cuerpo", async () => {
   igual((await f.handler(json("{"))).status, 400);
   igual((await f.handler(json(" ".repeat(17000)))).status, 413);
   igual(f.calls(), 0);
+});
+
+Deno.test("CORS usa la lista configurada también en respuestas 201, 202 y 502", async () => {
+  for (const status of [201, 202, 502]) {
+    const almacen: Almacen = {
+      reservar: async (entrada) => ({
+        id: "30000000-0000-4000-8000-000000000001",
+        numRef: 31,
+        solicitudId: SOL,
+        tiendaId: "40000000-0000-4000-8000-000000000001",
+        montoCentavos: 1,
+        metodo: entrada.metodo,
+        articulos: entrada.articulos,
+        concept: "Prueba",
+        credencialRef: "PEY_TEST",
+      }),
+      guardarResultado: async () => {},
+      marcarIntento: async () => {},
+    };
+    const handler = crearHandler(
+      almacen,
+      config,
+      () => {
+        if (status === 202) throw new Error("timeout");
+        return Promise.resolve(
+          status === 201
+            ? Response.json({ id: "QR_TEST", qrString: "payload" })
+            : Response.json({}, { status: 403 }),
+        );
+      },
+      undefined,
+      undefined,
+      undefined,
+      ["https://demo.example"],
+    );
+    const preflight = await handler(
+      request(null, "OPTIONS", "https://demo.example"),
+    );
+    igual(preflight.status, 204);
+    igual(
+      preflight.headers.get("access-control-allow-origin"),
+      "https://demo.example",
+    );
+    const res = await handler(request(base(), "POST", "https://demo.example"));
+    igual(res.status, status);
+    igual(
+      res.headers.get("access-control-allow-origin"),
+      "https://demo.example",
+    );
+    const ajeno = await handler(
+      request(null, "OPTIONS", "https://agoramx.app"),
+    );
+    igual(ajeno.headers.get("access-control-allow-origin"), null);
+  }
+});
+
+Deno.test("logs JSON por cobro creado, rechazado o incierto sin phoneNumber ni datos privados", async () => {
+  const registros: unknown[][] = [];
+  const original = console.log;
+  console.log = (...args: unknown[]) => {
+    registros.push(args);
+  };
+  try {
+    for (
+      const [status, resultado, opciones] of [
+        [201, "creado", {}],
+        [502, "rechazado", {}],
+        [202, "incierto", {}],
+        [202, "incierto", { failSave: true }],
+        [202, "incierto", { failMark: true }],
+      ] as const
+    ) {
+      const f = fixture(() => {
+        if (
+          resultado === "incierto" && !opciones.failSave && !opciones.failMark
+        ) {
+          throw new Error("phoneNumber 5512345678 CLABE_PRIVADA");
+        }
+        return Promise.resolve(
+          resultado === "rechazado" || opciones.failMark
+            ? Response.json({
+              error: { message: "5512345678", phoneNumber: "5512345678" },
+            }, { status: 403 })
+            : Response.json({
+              transactionId: "TX_TEST",
+              codiId: "CODI_TEST",
+              phoneNumber: "5512345678",
+              bankAccountId: "CLABE_PRIVADA",
+            }),
+        );
+      }, opciones);
+      const res = await f.handler(
+        request({ ...base("push"), phoneNumber: "5512345678" }),
+      );
+      igual(res.status, status);
+      const argumentos = registros[registros.length - 1];
+      igual(argumentos.length, 1);
+      const linea = String(argumentos[0]);
+      assert(!linea.includes("\n"));
+      for (
+        const privado of [
+          "phoneNumber",
+          "5512345678",
+          "CLABE_PRIVADA",
+          "bankAccountId",
+          "fake-test-key",
+          "signed-token",
+        ]
+      ) {
+        assert(!linea.includes(privado));
+      }
+      igual(JSON.parse(linea), {
+        evento: "crear-cobro",
+        resultado,
+        pagoId: "30000000-0000-4000-8000-000000000001",
+        solicitudId: SOL,
+        tiendaId: "40000000-0000-4000-8000-000000000001",
+        numRef: "31",
+        metodo: "push",
+        montoCentavos: 1,
+        moneda: "MXN",
+      });
+    }
+    igual(registros.length, 5);
+  } finally {
+    console.log = original;
+  }
 });
 
 for (const metodo of ["qr", "push", "link"] as const) {

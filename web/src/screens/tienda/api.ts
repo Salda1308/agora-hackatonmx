@@ -13,6 +13,22 @@ export interface MiTienda {
   suspendida: boolean
 }
 
+export interface MiCobro {
+  configurada: boolean
+  estado: 'sin_cuenta' | 'registrada' | 'inhabilitada'
+  titular_nombre: string | null
+  clabe_ultimos4: string | null
+  actualizado_en: string | null
+}
+
+export async function cargarMiCobro(): Promise<MiCobro> {
+  const { data, error } = await cliente().rpc('mi_cobro')
+  if (error) throw error
+  const fila = ((data ?? []) as MiCobro[])[0]
+  if (!fila) throw new Error('No se pudo consultar la cuenta de cobro.')
+  return fila
+}
+
 export interface Pedido {
   id: string
   estado: 'preparando' | 'listo' | 'recogido' | 'entregado'

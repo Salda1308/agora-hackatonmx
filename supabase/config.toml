@@ -249,6 +249,18 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Ejemplo para Gmail (correo provisional, ver docs/arquitectura/entornos.md).
+# En el proyecto alojado este bloque NO se usa: el SMTP se configura en el panel de Auth,
+# y la contraseña de aplicación vive solo ahí. Aquí solo va el nombre de la variable local.
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.gmail.com"
+# port = 587
+# user = "<cuenta de Gmail del proyecto>"
+# pass = "env(GMAIL_APP_PASSWORD)"
+# admin_email = "<correo del remitente>"
+# sender_name = "Ágora"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

@@ -32,6 +32,17 @@ hace falta publicar `pagos` en Realtime. El poseedor del token puede leer el
 comprobante durante su vigencia: no compartirlo. Rate limiting persistente sigue
 correspondiendo a T13, igual que en crear-cobro.
 
-Verificación local: `deno task check`, `deno task test`. Pruebas sin red, sin
-pey ni secretos reales: firma, alteración, expiración, secreto distinto, rechazo
-antes de consultar DB, allowlist y estados pendiente/confirmado.
+`AGORA_ORIGENES_PERMITIDOS` configura los orígenes de navegador autorizados,
+separados por comas. El helper compartido recorta espacios y barras finales; si
+no hay entradas usa `https://agoramx.app`,
+`https://agora-hackatonmx.onrender.com`, `http://127.0.0.1:5173` y
+`http://localhost:5173`. La lista configurada reemplaza esos valores. Cada
+respuesta refleja `Access-Control-Allow-Origin` solo para un origen permitido y
+lleva `Vary: Origin`; un origen ajeno o ausente no recibe ese encabezado.
+`OPTIONS` responde 204 sin verificar el token ni consultar la base. Los métodos
+anunciados son `POST, OPTIONS`. CORS no sustituye la validación del token.
+
+Verificación local: `npx -y deno@2 task check`, `npx -y deno@2 task test`.
+Pruebas sin red, sin pey ni secretos reales: firma, alteración, expiración,
+secreto distinto, rechazo antes de consultar DB, allowlist, estados
+pendiente/confirmado y CORS en preflight, respuestas exitosas y errores.

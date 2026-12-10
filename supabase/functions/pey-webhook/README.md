@@ -9,7 +9,9 @@ Edge Function pública `POST /functions/v1/pey-webhook`. Recibe
 ## Flujo
 
 1. **Firma** Standard Webhooks (`webhook-id`, `webhook-timestamp` con tolerancia
-   de 5 minutos, `webhook-signature`). Sin secreto configurado responde 503;
+   de 5 minutos, `webhook-signature`). Acepta cualquiera de los secretos
+   configurados, comparando el HMAC en tiempo constante y revisando toda la
+   lista sin terminar al primer acierto. Sin secreto configurado responde 503;
    firma ausente, vieja o inválida, 401. Nada se procesa antes de la firma.
 2. **Pistas del cuerpo** (no financian por sí solas): `transactionId`
    (`transactions[]` en el link, cada una por separado),
@@ -112,30 +114,58 @@ cambio. No se relajó ninguna política.
 
 ## Configuración
 
-- `PEY_WEBHOOK_SECRET`: secreto `whsec_` del portal (ya existe en el remoto).
+- `PEY_WEBHOOK_SECRETS`: lista de secretos de firma `whsec_` del portal,
+  separados por comas. Cada API key de pey tiene su propio secreto. Se recortan
+  espacios y se omiten entradas vacías y duplicadas.
+- `PEY_WEBHOOK_SECRET`: secreto individual anterior, aceptado además de la lista
+  por compatibilidad. Puede retirarse tras migrarlo a la lista.
 - `SUPABASE_DB_URL`: la provee Supabase; la conexión debe poder asumir
   `service_role`.
 - Secreto JSON de la tienda nombrado por `tiendas_cobro.credencial_ref` (ver
   README de `crear-cobro`). `PEY_API_KEY` ya no se usa.
 - Desplegar con `--no-verify-jwt`.
+- `AGORA_ORIGENES_PERMITIDOS`: no aplica a esta función. pey la llama desde
+  servidor y el webhook no emite encabezados CORS de navegador. Su autenticación
+  sigue siendo la firma; configurar orígenes no sustituye esa validación.
 
-Limitación: pey admite un webhook por API key y la función usa un solo
-`PEY_WEBHOOK_SECRET`. Con varias tiendas y varias API keys hará falta aceptar
-varios secretos.
+### Alta de una tienda y rotación de secretos
+
+1. Configurar en el portal de pey el webhook de la API key de la tienda hacia
+   esta misma función y obtener su secreto de firma por el canal seguro de
+   operación. La credencial API de la tienda se configura por separado mediante
+   `tiendas_cobro.credencial_ref`.
+2. Agregar ese secreto a `PEY_WEBHOOK_SECRETS` en la configuración protegida del
+   runtime, conservando los de las demás tiendas y el anterior si hay entregas
+   pendientes. No copiar valores a este README, comandos versionados ni logs.
+3. Aplicar la configuración del runtime y comprobar las entregas en el portal,
+   el estado HTTP y el resultado del procesamiento sin registrar secretos.
+
+Para rotar, agregar primero el secreto nuevo y mantener ambos durante la
+transición. Para retirar una clave, desactivar su webhook en pey o terminar la
+rotación, atender las entregas y reintentos pendientes, y quitar únicamente su
+entrada de `PEY_WEBHOOK_SECRETS`. Si también está en `PEY_WEBHOOK_SECRET`,
+retirarla de esa variable: cualquiera de las dos permite seguir validándola.
+Aplicar el cambio y comprobar que las demás tiendas siguen recibiendo 200. Una
+firma con la clave retirada recibe 401 mientras haya otras claves configuradas;
+si se retiran todas, los POST responden 503. Una clave con formato inválido no
+valida firmas ni impide probar las demás. Nunca se registran ni se devuelven los
+valores configurados.
 
 ## Verificación local
 
 Desde esta carpeta, con Deno 2 y el stack local de Supabase:
 
 ```sh
-deno task check
-deno task test
+npx -y deno@2 task check
+npx -y deno@2 task test
 AGORA_TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres \
 AGORA_TEST_SUPABASE_URL=http://127.0.0.1:54321 \
 AGORA_TEST_JWT_SECRET="<API_JWT_SECRET del contenedor realtime local>" \
-deno task test:db
+npx -y deno@2 task test:db
 ```
 
 Las pruebas usan pey simulado y el almacén real de `crear-cobro` para reservar;
 crean fixtures por UUID y los borran al terminar. Sin las variables de Realtime
-se omite ese paso.
+se omite ese paso. Las unitarias usan únicamente secretos ficticios y cubren
+lista, compatibilidad, rotación, formato inválido, ausencia de configuración y
+respuestas sin CORS.

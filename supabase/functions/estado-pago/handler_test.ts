@@ -1,4 +1,5 @@
 import { seguimiento } from "../_shared/seguimiento.ts";
+import { origenesPermitidos } from "../_shared/cors.ts";
 import { comprobantePublico, crearHandler, type Pago } from "./handler.ts";
 const assert = (condition: unknown) => {
   if (!condition) throw new Error("Assertion failed");
@@ -73,4 +74,78 @@ Deno.test("limita cuerpo y no revela excepciones", async () => {
   assert(result.status === 503);
   assert(!(await result.text()).includes("private"));
   assert((await handler(request("x".repeat(1100)))).status === 413);
+});
+
+Deno.test("CORS: preflight 204 y respuestas reflejan solo orígenes permitidos", async () => {
+  const permitido = "https://tienda.example";
+  let verificaciones = 0;
+  let consultas = 0;
+  const handler = crearHandler(async () => {
+    verificaciones++;
+    return null;
+  }, async () => {
+    consultas++;
+    return null;
+  }, origenesPermitidos(` ${permitido}/, https://otra.example `));
+  for (const origin of [permitido, "https://ajeno.example", null]) {
+    const headers: Record<string, string> = origin ? { origin } : {};
+    const antes = verificaciones;
+    const preflight = await handler(
+      new Request("http://localhost", {
+        method: "OPTIONS",
+        headers: { ...headers, "access-control-request-method": "POST" },
+      }),
+    );
+    assert(preflight.status === 204);
+    assert(await preflight.text() === "");
+    assert(verificaciones === antes);
+    for (
+      const response of [
+        preflight,
+        await handler(
+          new Request(request("invalid"), {
+            headers: { ...headers, "content-type": "application/json" },
+          }),
+        ),
+        await handler(new Request("http://localhost", { headers })),
+      ]
+    ) {
+      assert(
+        response.headers.get("access-control-allow-origin") ===
+          (origin === permitido ? origin : null),
+      );
+      assert(response.headers.get("vary") === "Origin");
+      assert(
+        response.headers.get("access-control-allow-methods") ===
+          "POST, OPTIONS",
+      );
+      assert(response.headers.get("cache-control") === "no-store");
+    }
+  }
+  assert(consultas === 0);
+});
+
+Deno.test("CORS: pago consultado y error transitorio conservan el origen permitido", async () => {
+  const origin = "https://agoramx.app";
+  const row: Pago = {
+    id,
+    solicitud_id: id,
+    estado: "creado",
+    monto_centavos: 1,
+    metodo: "qr",
+    pagado_en: null,
+    metadata: {},
+  };
+  for (const falla of [false, true]) {
+    const handler = crearHandler(async () => id, async () => {
+      if (falla) throw new Error("fallo de prueba");
+      return row;
+    });
+    const req = request("valid");
+    req.headers.set("origin", origin);
+    const response = await handler(req);
+    assert(response.status === (falla ? 503 : 200));
+    assert(response.headers.get("access-control-allow-origin") === origin);
+    assert(response.headers.get("vary") === "Origin");
+  }
 });

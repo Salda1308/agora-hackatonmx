@@ -1,5 +1,5 @@
 /** Remove APP0..APP15 and COM segments, including EXIF, XMP, IPTC and trailing bytes. */
-export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
+export function stripJpegMetadata(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error('JPEG inválido')
   const chunks: Uint8Array[] = [bytes.subarray(0, 2)]
   let position = 2

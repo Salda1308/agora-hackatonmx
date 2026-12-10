@@ -9,6 +9,7 @@ const dbUrl = Deno.env.get("SUPABASE_DB_URL");
 
 Deno.serve(crearHandler({
   secreto: Deno.env.get("PEY_WEBHOOK_SECRET"),
+  secretos: Deno.env.get("PEY_WEBHOOK_SECRETS"),
   almacen: dbUrl ? crearAlmacen(conectar(dbUrl)) : null,
   apiKeyDe: (ref) => leerApiKey((k) => Deno.env.get(k), ref),
   consultar: (apiKey, id) => consultarTransaccion(fetch, apiKey, id),
