@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(74);
+select plan(76);
 
 -- Cuentas ------------------------------------------------------------------
 insert into auth.users (id, aud, role, email, email_confirmed_at) values
@@ -69,11 +69,11 @@ insert into public.jornadas (id, organizacion_id, titulo, descripcion, ubicacion
 insert into public.inscripciones_jornada (jornada_id, nombre_contacto, contacto, asistentes, estado) values
   ('24500000-0000-0000-0000-000000000001', 'Empresa', 'rh@ejemplo.test', 2, 'confirmada');
 
--- Feed como anónimo -------------------------------------------------------------
+-- Feed con sesión confirmada ------------------------------------------------------
 
 update auth.users set email_confirmed_at=now() where email_confirmed_at is null and id <> '24000000-0000-0000-0000-0000000000c0';
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"24000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
 select is(
   (select array_agg(tipo || ':' || id::text) from public.feed_publico(50, '2000-02-01') where creado_en >= '2000-01-01'),
@@ -82,7 +82,7 @@ select is(
     'solicitud:24400000-0000-0000-0000-000000000001',
     'jornada:24500000-0000-0000-0000-000000000001'
   ],
-  'anon: feed cronológico solo con lo público (sin retiradas, no verificadas, suspendidas, colectivos, borradores ni jornadas pasadas)'
+  'con sesión: feed cronológico solo con lo público (sin retiradas, no verificadas, suspendidas, colectivos, borradores ni jornadas pasadas)'
 );
 
 select is(
@@ -136,9 +136,20 @@ select is((select count(*)::int from public.feed_publico(null, '2000-01-01')), 2
 select is(
   (select bool_or(yo_di_me_gusta) from public.feed_publico(50, '2000-02-01') where creado_en >= '2000-01-01'),
   false,
-  'anon: yo_di_me_gusta es false'
+  'con sesión sin me gusta: yo_di_me_gusta es false'
 );
 
+select lives_ok($$select * from public.comentarios_de('publicacion', '24200000-0000-0000-0000-000000000001')$$,
+  'con sesión se leen comentarios');
+
+reset role;
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+select throws_ok($$select * from public.feed_publico(50, '2000-02-01')$$,
+  '42501', null, 'anon no lee el feed');
+select throws_ok($$select * from public.comentarios_de('publicacion', '24200000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'anon no lee comentarios');
 select throws_ok($$select public.alternar_me_gusta('publicacion', '24200000-0000-0000-0000-000000000001')$$,
   '42501', null, 'anon no da me gusta');
 select throws_ok($$select public.comentar('publicacion', '24200000-0000-0000-0000-000000000001', 'Hola')$$,
@@ -147,8 +158,6 @@ select throws_ok($$select public.reportar_comentario(gen_random_uuid(), 'spam')$
   '42501', null, 'anon no reporta');
 select throws_ok($$select public.borrar_comentario(gen_random_uuid())$$,
   '42501', null, 'anon no borra');
-select lives_ok($$select * from public.comentarios_de('publicacion', '24200000-0000-0000-0000-000000000001')$$,
-  'anon lee comentarios');
 select throws_ok($$select * from public.comentarios$$, '42501', null, 'anon no lee la tabla de comentarios');
 select throws_ok($$insert into public.me_gusta (tipo, objetivo_id, usuario_id) values ('publicacion', gen_random_uuid(), gen_random_uuid())$$,
   '42501', null, 'anon no escribe me_gusta');
@@ -271,8 +280,8 @@ select set_config('request.jwt.claims', '{"sub":"24000000-0000-0000-0000-0000000
 select throws_ok($$select public.comentar('publicacion', '24200000-0000-0000-0000-000000000001', 'Después del bloqueo')$$,
   '42501', 'Tu cuenta no puede participar por ahora', 'bloqueado no comenta');
 
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"24000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select is(
   (select string_agg(autor || ':' || es_organizacion, ',' order by texto)
    from public.comentarios_de('publicacion', '24200000-0000-0000-0000-000000000001')
@@ -324,8 +333,8 @@ set local role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select lives_ok($$select public.borrar_comentario('24600000-0000-0000-0000-000000000005')$$, 'el equipo borra con service_role');
 
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"24000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select is(
   (select comentarios from public.feed_publico(50, '2000-02-01') where creado_en >= '2000-01-01' and tipo = 'publicacion'),
   6,

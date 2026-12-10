@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, aud, role, email) values
   ('06000000-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 't06-fundacion-a@ejemplo.test'),
@@ -148,13 +148,18 @@ select throws_ok(
     values ('06100000-0000-0000-0000-00000000000a', '06200000-0000-0000-0000-000000000001', 'A nombre de otra')$$,
   '42501', null, 'otra fundación no crea solicitudes a mi nombre');
 
--- Visitante: ve la publicada en el directorio ------------------------------
+-- Visitante: no lee solicitudes; con sesión ve las publicadas --------------
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select throws_ok($$select count(*) from public.solicitudes$$, '42501', null,
+  'el visitante no lee solicitudes');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"06000000-0000-0000-0000-0000000000f3","role":"authenticated"}', true);
 select is(
   (select count(*)::int from public.solicitudes
      where organizacion_id = '06100000-0000-0000-0000-00000000000a' and estado = 'publicada'),
-  2, 'las solicitudes publicadas aparecen en el directorio público');
+  2, 'con sesión las solicitudes publicadas aparecen en el directorio');
 
 reset role;
 select * from finish();

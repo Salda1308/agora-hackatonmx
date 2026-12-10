@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(11);
 
 insert into public.organizaciones
   (id, tipo, categoria, nombre, slug, direccion_publica, verificada, es_ejemplo)
@@ -57,11 +57,15 @@ select ok(not (public.panel_publico()::text ~ 'interno|foto_path|actor_id|nombre
   'el RPC no filtra metadata ni datos personales o rutas privadas');
 
 set local role anon;
-select lives_ok($$select public.panel_publico()$$, 'una persona anónima puede consultar el panel');
+select throws_ok($$select public.panel_publico()$$, '42501', null, 'una persona anónima no consulta el panel');
 select throws_ok($$select count(*) from public.pagos$$, '42501', null,
   'una persona anónima no lee la tabla de pagos');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b1200000-0000-0000-0000-0000000000f1","role":"authenticated"}', true);
+select lives_ok($$select public.panel_publico()$$, 'una cuenta con sesión consulta el panel');
 select ok(not (public.panel_publico()::text ~ 'foto_path|metadata|actor_id'),
-  'el panel anónimo no expone campos privados');
+  'el panel con sesión no expone campos privados');
 reset role;
 
 select * from finish();

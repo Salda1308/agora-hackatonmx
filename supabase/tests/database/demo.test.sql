@@ -38,14 +38,15 @@ insert into public.pedido_articulos (pedido_id, solicitud_articulo_id, unidades)
 -- Visitante y comprador autenticado.
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.organizaciones
-  where id in ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002')), 2,
-  'visitante puede ver organizaciones demo');
+select throws_ok($$select * from public.organizaciones$$, '42501', null, 'visitante no ve organizaciones');
 select throws_ok($$select * from public.perfiles$$, '42501', null, 'visitante no lee perfiles');
 
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated","user_metadata":{"rol":"fundacion"}}', true);
+select is((select count(*)::int from public.organizaciones
+  where id in ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002')), 2,
+  'con sesión se ven organizaciones demo');
 select is((select count(*)::int from public.perfiles), 1, 'donante solo ve su perfil');
 select is((select privado.mi_rol()::text), 'donante'::text, 'metadata no otorga rol de fundación');
 select is((select count(*)::int from public.solicitudes where id = 'f3000000-0000-0000-0000-000000000001'),

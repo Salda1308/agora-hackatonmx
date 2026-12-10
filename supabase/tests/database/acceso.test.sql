@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(36);
 
 -- Datos de prueba (como postgres, sin RLS) ---------------------------------
 
@@ -134,6 +134,14 @@ select throws_ok(
   $$select * from public.pagos$$,
   '42501', null, 'anónimo no puede leer pagos');
 
+select throws_ok($$select * from public.organizaciones$$,
+  '42501', null, 'anónimo no lee organizaciones');
+
+select throws_ok($$select * from public.solicitud_articulos$$,
+  '42501', null, 'anónimo no lee los artículos de las solicitudes');
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}',true);
 select is(
   -- Aislar las organizaciones de esta prueba de los datos de supabase/seed.sql.
   (select array_agg(slug order by slug) from public.organizaciones where id in (
@@ -142,14 +150,11 @@ select is(
     '20000000-0000-0000-0000-000000000002'
   )),
   array['asilo-verificado', 'tienda-dos', 'tienda-uno'],
-  'anónimo solo ve organizaciones verificadas y ningún colectivo de búsqueda');
+  'con sesión solo se ven organizaciones verificadas y ningún colectivo de búsqueda');
 
 select is((select count(*)::int from public.solicitud_articulos
   where solicitud_id = '40000000-0000-0000-0000-000000000001'), 1,
-  'anónimo ve los artículos de la solicitud publicada');
-
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}',true);
+  'con sesión se ven los artículos de la solicitud publicada');
 select isnt(
   public.inscribirse_jornada('80000000-0000-0000-0000-000000000001', 'Empresa X', 'rh@empresa.test', 4),
   null, 'cuenta confirmada se inscribe a una jornada pública');
@@ -166,10 +171,10 @@ select throws_ok(
   $$select * from public.inscripciones_jornada$$,
   '42501', null, 'la lista de inscritos no es pública');
 
-select lives_ok(
+select throws_ok(
   $$insert into public.reportes (publicacion_id, motivo)
     values ('90000000-0000-0000-0000-000000000001', 'Contenido inapropiado')$$,
-  'anónimo puede reportar una publicación');
+  '42501', null, 'anónimo no reporta publicaciones');
 
 reset role;
 

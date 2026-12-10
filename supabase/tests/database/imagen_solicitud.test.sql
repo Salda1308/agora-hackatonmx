@@ -1,7 +1,7 @@
 -- T25: imagen propia de la solicitud. Fixtures exclusivas; todo se revierte.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, aud, role, email) values
   ('25000000-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 't25-fundacion-a@ejemplo.test'),
@@ -53,15 +53,21 @@ select throws_ok($$select public.publicar_solicitud('25200000-0000-0000-0000-000
   '42501', 'La imagen no pertenece a tu organización', 'rechaza una ruta propia que no existe');
 reset role;
 
-set local role anon;
-select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"25000000-0000-0000-0000-0000000000f1","role":"authenticated"}', true);
 select is((select medios from public.feed_publico(50) where titulo = 'Con imagen'),
   '[{"ruta": "25100000-0000-0000-0000-00000000000a/00000000-0000-0000-0000-0000000000a1.jpg", "tipo": "imagen"}]'::jsonb,
-  'el anónimo ve la imagen en el feed');
+  'con sesión se ve la imagen en el feed');
 select is((select medios from public.feed_publico(50) where titulo = 'Sin imagen'), '[]'::jsonb,
   'sin imagen el feed no trae medios');
 select is((select count(*)::int from storage.objects where bucket_id = 'publicaciones' and name like '25100000-%'), 1,
-  'el anónimo lee solo la imagen enlazada a una solicitud pública');
+  'con sesión se lee solo la imagen enlazada a una solicitud pública');
+reset role;
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is((select count(*)::int from storage.objects where bucket_id = 'publicaciones'), 0,
+  'el anónimo no lee imágenes');
 reset role;
 
 select * from finish();
