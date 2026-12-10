@@ -78,6 +78,7 @@ export function Recuperar({ restablecer }: { restablecer: boolean }) {
       <div className="reg-links">
         <a href="#/recuperar">Solicitar otro enlace</a>
         <a href="#/entrar">Volver a entrar</a>
+        <a href="#/">Explorar Ágora</a>
       </div>
     </Pantalla>
   )

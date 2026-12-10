@@ -138,6 +138,7 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
           {espera > 0 ? `Reenviar correo en ${espera} s` : enviando ? 'Reenviando…' : 'Reenviar correo'}
         </Button>
         {aviso ? <p className={aviso.tipo === 'error' ? 'reg-error' : 'reg-muted'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>{aviso.texto}</p> : null}
+        <a className="reg-center" href="#/">Explorar Ágora</a>
       </div>
     </Pantalla>
   )

@@ -132,7 +132,8 @@ function App() {
       <SessionControls />
       <div key={route.name} className="coco-screen">{screen}</div>
       {/* Las áreas de rol conservan su navegación interna; lo público usa el dock social. */}
-      {['role', 'fundacion', 'fundacion-publicar'].includes(route.name) ? <RoleDock route={route} />
+      {['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
+        : ['role', 'fundacion', 'fundacion-publicar'].includes(route.name) ? <RoleDock route={route} />
         : route.name === 'cuenta' ? <CuentaDock route={route} /> : <SiteDock route={route} />}
     </div>
   )
