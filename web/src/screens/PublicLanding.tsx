@@ -5,6 +5,6 @@ import { PortadaPublica } from '../features/feed/Portada'
 export function PublicLanding() {
   return <main className="screen social-home">
     <PortadaPublica />
-    <LegalFooter className="feed-end" />
+    <footer className="splash-footer"><LegalFooter /></footer>
   </main>
 }

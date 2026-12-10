@@ -109,12 +109,19 @@ export function PortadaPublica() {
     <span className="splash-deco splash-deco--1" aria-hidden="true" />
     <span className="splash-deco splash-deco--2" aria-hidden="true" />
     <span className="splash-deco splash-deco--3" aria-hidden="true" />
+    <span className="splash-deco splash-deco--4" aria-hidden="true" />
+    <span className="splash-deco splash-deco--5" aria-hidden="true" />
+    <span className="splash-deco splash-deco--6" aria-hidden="true" />
+    <span className="splash-deco splash-deco--7" aria-hidden="true" />
+    <span className="splash-deco splash-deco--8" aria-hidden="true" />
+    <span className="splash-deco splash-deco--9" aria-hidden="true" />
+    <span className="splash-deco splash-deco--10" aria-hidden="true" />
     <div className="splash-hero__top">
       <h2 className="splash-hero__word" aria-hidden="true">ágora</h2>
       <div className="splash-hero__stage">
         <Coco size={440} pose="saludando" animation="greet" className="splash-hero__coco" />
       </div>
-      <a className="splash-hero__cta" href={registroPaths.crearCuenta}>Dona ahora <Arrow /></a>
+      <a className="splash-hero__cta" href={registroPaths.entrar}>Dona ahora <Arrow /></a>
     </div>
     <span className="splash-wing splash-wing--left" aria-hidden="true"><i /></span>
     <span className="splash-wing splash-wing--right" aria-hidden="true"><i /></span>

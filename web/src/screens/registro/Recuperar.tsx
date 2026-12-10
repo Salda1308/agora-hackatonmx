@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { validarContrasena, validarCorreo } from '../../auth/alta-validacion'
 import { urlDeRegreso } from '../../auth/cuenta'
+import { registroPaths } from '../../auth/registro-routes'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { CabeceraAcceso, Campo, CaptchaCaja, Pantalla } from './comun'
+import { Marco } from '../fundacion/Marco'
+import { Campo, CaptchaCaja } from './comun'
 import { cuenta } from './datos'
 
 export function Recuperar({ restablecer }: { restablecer: boolean }) {
@@ -23,9 +25,18 @@ export function Recuperar({ restablecer }: { restablecer: boolean }) {
     ? 'Elige una contraseña nueva para tu cuenta.'
     : 'Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.'
 
+  const sinEnlace = restablecer && !user
+  const mensaje = restablecer
+    ? { titulo: 'Casi listo', texto: 'Elige una contraseña nueva y vuelve a entrar con ella.' }
+    : { titulo: '¿No recuerdas tu contraseña?', texto: 'Te enviamos un enlace al correo para que elijas una nueva.' }
+
   return (
-    <Pantalla>
-      <CabeceraAcceso titulo={titulo} texto={listo || (restablecer && !user) ? undefined : lead} />
+    <Marco>
+      <div className="reg-dual reg-dual--entrar">
+        <h1 className="visually-hidden">{titulo}</h1>
+        <section className="reg-dual__pane reg-dual__pane--entrar" aria-label={titulo}>
+          <Card>
+            <div className="reg-auth__form-head"><h2>{titulo}</h2>{listo || sinEnlace ? null : <p>{lead}</p>}</div>
       {listo ? (
         <p className="reg-note" role="status">
           {restablecer ? 'Contraseña guardada. Vuelve a entrar.' : 'Si el correo tiene cuenta, recibirá un enlace. Revisa spam y espera unos minutos.'}
@@ -33,7 +44,6 @@ export function Recuperar({ restablecer }: { restablecer: boolean }) {
       ) : restablecer && !user ? (
         <p className="reg-note">Necesitas abrir un enlace de recuperación vigente. Solicita uno nuevo.</p>
       ) : (
-        <Card>
           <form className="reg-form" aria-busy={ocupado} onSubmit={(e) => {
             e.preventDefault()
             if (ocupado) return
@@ -73,13 +83,21 @@ export function Recuperar({ restablecer }: { restablecer: boolean }) {
               {restablecer ? 'Guardar contraseña' : 'Enviar enlace'}
             </Button>
           </form>
-        </Card>
       )}
-      <div className="reg-links">
-        <a href="#/recuperar">Solicitar otro enlace</a>
-        <a href="#/entrar">Volver a entrar</a>
-        <a href="#/">Explorar Ágora</a>
+          </Card>
+          <div className="reg-links">
+            {listo || sinEnlace ? <a href="#/recuperar" onClick={() => setListo(false)}>Solicitar otro enlace</a> : null}
+            <a href="#/">Explorar Ágora</a>
+          </div>
+        </section>
+        <aside className="reg-dual__overlay">
+          <div className="reg-dual__msg reg-dual__msg--entrar">
+            <p className="page-title" role="presentation">{mensaje.titulo}</p>
+            <p className="page-lead">{mensaje.texto}</p>
+            <a className="reg-auth__switch" href={registroPaths.entrar}>Volver a entrar <span aria-hidden="true">↗</span></a>
+          </div>
+        </aside>
       </div>
-    </Pantalla>
+    </Marco>
   )
 }
