@@ -6,6 +6,7 @@ import { IconBookmark, IconBox, IconCheck, IconHeart, IconHome, IconList, IconPl
 import { dockNavigation, roleLabels } from './roles'
 import type { Role } from './roles'
 import { tieneAccesoModeracion } from './moderacion'
+import { SessionMenu } from './SessionMenu'
 import { useSession } from './useSession'
 import type { Route } from '../lib/router'
 
@@ -41,7 +42,7 @@ function useDockSession(): Resuelto | null {
 
 function claveActiva(route: Route, role: Role, moderador: boolean): string {
   if (route.name === 'cuenta') return 'cuenta'
-  if (moderador) return 'moderacion'
+  if (moderador) return route.name === 'moderacion' && route.vista !== 'resumen' ? route.vista : 'moderacion'
   if (role === 'fundacion' || role === 'tienda') {
     if (route.name === 'role' && route.role === role) return route.page
     if (route.name === 'fundacion') return 'solicitudes'
@@ -69,6 +70,6 @@ export function RoleDock({ route }: { route: Route }) {
     <a className="ui-dock__cta" href="#/solicitudes">Donar <span className="ui-dock__cta-arrow" aria-hidden="true">→</span></a>
   </> : undefined
   return <Dock activeKey={claveActiva(route, role, moderador)} start={items.slice(0, action ? 1 : 2)} end={items.slice(action ? 1 : 2)}
-    action={action} actions={actions}
+    action={action} actions={actions} session={<SessionMenu role={role} moderador={moderador} />}
     label={`Navegación de ${moderador ? 'moderación' : roleLabels[role].toLowerCase()}`} />
 }

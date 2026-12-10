@@ -113,3 +113,99 @@
   }
   .session-controls__error { max-width: 22rem; margin-left: auto; }
 }
+
+/* ---------- Tu sesión en la barra de navegación ---------- */
+.ui-dock__tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.session-menu { position: relative; }
+/* Disparador de contraste: relleno amarillo de marca con tinta, distinto de los enlaces, de Publicar (rojo) y de Donar (tinta). */
+.session-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--palette-ink-900);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring);
+}
+.session-menu__trigger:hover { filter: brightness(0.93); }
+.session-menu__trigger:active { transform: scale(0.96); }
+.session-menu__trigger[aria-expanded='true'] { filter: brightness(0.93); }
+.ui-dock .session-menu__trigger:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.session-menu__trigger svg { flex: none; width: 22px; height: 22px; }
+.session-menu__chevron {
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.session-menu__trigger[aria-expanded='true'] .session-menu__chevron { margin-top: 3px; transform: rotate(225deg); }
+.session-menu__panel {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  display: grid;
+  gap: var(--space-3);
+  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.session-menu__heading { display: grid; gap: 2px; margin: 0; }
+.session-menu__eyebrow { color: var(--color-text-muted); }
+.session-menu__role { font-size: var(--text-lg); font-weight: var(--font-weight-black); }
+.session-menu__panel > .ui-button { width: 100%; }
+.session-menu__roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.session-menu__roles .ui-button { min-width: 0; padding-inline: var(--space-1); }
+.session-menu__error {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-primary-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+/* Móvil: la barra es inferior. El botón queda junto a la píldora y el panel se abre hacia arriba. */
+@media (max-width: 1023px) {
+  .ui-dock--session { display: flex; align-items: center; gap: var(--space-2); }
+  .ui-dock--session .ui-dock__list { flex: 1 1 auto; min-width: 0; }
+  .ui-dock__tools { flex: none; }
+  .session-menu__trigger {
+    flex-direction: column;
+    gap: 2px;
+    width: 62px;
+    height: var(--dock-height);
+    padding: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-dock);
+  }
+  .session-menu__trigger-label { font-size: clamp(.55rem, 2.35vw, .7rem); }
+  .session-menu__chevron { display: none; }
+  .session-menu__panel { bottom: calc(100% + var(--space-3)); }
+}
+
+/* Escritorio: la barra es superior. Tu sesión va en el extremo derecho y el panel baja. */
+@media (min-width: 1024px) {
+  .session-menu__panel { top: calc(100% + var(--space-3)); }
+}
