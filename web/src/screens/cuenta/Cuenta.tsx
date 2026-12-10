@@ -17,7 +17,8 @@ import { OrganizationAvatar } from '../../components/ui/OrganizationAvatar'
 import { paths } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { useMiSolicitud } from '../registro/datos'
-import { vistaCuenta } from './vista'
+import { cargarMiCobro } from '../tienda/api'
+import { vistaCobro, vistaCuenta } from './vista'
 import { BajaCuenta } from './BajaCuenta'
 import { PerfilCuenta } from './PerfilCuenta'
 import './cuenta.css'
@@ -54,6 +55,7 @@ export default function Cuenta() {
       {vista === 'invitado' ? <Comprador /> : null}
       {vista === 'sin-perfil' && user && !esperandoEquipo && !esModerador ? <SinPerfil userId={user.id} /> : null}
       {tipoOrg && organizationId ? <Organizacion organizacionId={organizationId} tipo={tipoOrg} onEditar={() => setPestana('pagina')} /> : null}
+      {tipoOrg === 'tienda' && user && organizationId ? <CobroCuenta key={`${user.id}:${organizationId}`} organizacionId={organizationId} /> : null}
       {user && !esperandoEquipo ? <>
         <Seccion titulo="Seguridad y acceso">
           <Card className="cta-account-actions">
@@ -218,6 +220,19 @@ function Organizacion({ organizacionId, tipo, onEditar }: { organizacionId: stri
           </div>
         </div>
         <Button variant="outline" onClick={onEditar}>{tipo === 'tienda' ? 'Editar mi tienda' : 'Editar mi página pública'}</Button>
+      </Card>
+    </Seccion>
+  )
+}
+
+function CobroCuenta({ organizacionId }: { organizacionId: string }) {
+  const cobro = useLectura(cargarMiCobro, [organizacionId])
+  const vista = vistaCobro(cobro)
+  return (
+    <Seccion titulo="Cuenta de cobro">
+      <Card className="cta-hero" tone={vista.advertencia ? 'yellow' : 'surface'} role="status">
+        <strong>{vista.titulo}</strong>
+        <p className="cta-muted">{vista.texto}</p>
       </Card>
     </Seccion>
   )

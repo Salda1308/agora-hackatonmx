@@ -9,8 +9,9 @@ import type { OpcionFiltro } from '../../components/dash/Dash'
 import { categoryFor } from '../../features/requests/data'
 import { requestVisual } from '../../lib/request-visuals'
 import { formatoPesos } from '../fundacion/api'
-import { cargarMiTienda, cargarPedidos, marcarListo } from './api'
-import type { MiTienda, Pedido } from './api'
+import { vistaCobro } from '../cuenta/vista'
+import { cargarMiCobro, cargarMiTienda, cargarPedidos, marcarListo } from './api'
+import type { MiCobro, MiTienda, Pedido } from './api'
 import { Recogida } from './Recogida'
 
 type FiltroPedidos = 'preparando' | 'listo' | 'entregados' | 'todos'
@@ -47,8 +48,20 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<FiltroPedidos>('preparando')
   const [recogiendo, setRecogiendo] = useState<string | null>(null)
+  const [lecturaCobro, setLecturaCobro] = useState<{ tiendaId: string; dato: MiCobro | undefined } | null>(null)
+  const cobro = lecturaCobro?.tiendaId === tiendaId ? lecturaCobro.dato : null
+  const estadoCobro = vistaCobro(cobro)
   const lista = useRef<HTMLDivElement>(null)
   const riel = useRef<HTMLDivElement>(null)
+
+  // TiendaArea monta Pedidos solo con el rol tienda. Un fallo del cobro no tapa los pedidos.
+  useEffect(() => {
+    let vigente = true
+    cargarMiCobro()
+      .then((dato) => vigente && setLecturaCobro({ tiendaId, dato }))
+      .catch(() => vigente && setLecturaCobro({ tiendaId, dato: undefined }))
+    return () => { vigente = false }
+  }, [tiendaId, intento])
 
   useEffect(() => {
     let vigente = true
@@ -203,6 +216,15 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
           </div>
         </div>
       ) : null}
+
+      {estadoCobro.advertencia ? (
+        <div className="tda-aviso" role="status">
+          <div>
+            <strong>{estadoCobro.titulo}</strong>
+            <p>{estadoCobro.texto}</p>
+          </div>
+        </div>
+      ) : cobro === undefined ? <p className="tda-muted" role="status">{estadoCobro.texto}</p> : null}
 
       <div ref={lista} className="tda-ancla">
         <Seccion id="tda-pedidos" titulo="Pedidos"
