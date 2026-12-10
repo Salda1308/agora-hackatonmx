@@ -13,7 +13,7 @@ Antes de abrir el panel, cada moderador confirma su correo y configura TOTP con 
 
 No pedir documentos de identidad, datos bancarios, fotografías de personas ni contraseñas para decidir el alta. No guardar documentos de solicitantes en el repositorio. Si la evidencia pública no basta, rechazar con el dato concreto que falta y permitir corregir dentro de los límites de envío.
 
-Objetivo operativo propuesto: revisar en dos días hábiles. Es una meta de trabajo del equipo, no una garantía de respuesta automática. El grupo debe confirmar este plazo antes del piloto.
+Objetivo operativo: revisar en dos días hábiles, confirmado por la persona responsable del proyecto el 10 de diciembre de 2026. Es una meta de trabajo del equipo, no una garantía de respuesta automática.
 
 La lista inicial no muestra contactos. Abrir el detalle consulta solo esa solicitud y agrega un evento con la cuenta revisora. Aprobar requiere confirmar la revisión; rechazar exige un motivo de 5 a 500 caracteres. Ambas decisiones guardan el UUID de quien actuó en un registro que solo admite agregar. Se anuncia el resultado en el panel y en el estado de la solicitud de la persona; no se promete un correo automático de aprobación.
 
@@ -27,4 +27,4 @@ Fuentes oficiales consultadas el 2 de diciembre de 2026:
 - https://supabase.com/docs/guides/auth/auth-mfa: TOTP, niveles de garantía y comprobación de `aal` en base.
 - https://supabase.com/docs/guides/auth/auth-captcha: hCaptcha y Turnstile para registro, acceso y recuperación, sin requisito de plan pagado. Activación con proveedor y secreto en Auth; nunca en el cliente.
 
-Pendiente humano: revisar estos criterios con el grupo y confirmar el plazo operativo y los nombres de una o dos personas del equipo. La implementación no inventa ni agrega cuentas moderadoras reales.
+Pendiente humano: nombrar a una segunda persona moderadora (hoy hay una) y el canal para avisar un rechazo. La implementación no inventa ni agrega cuentas moderadoras reales.
