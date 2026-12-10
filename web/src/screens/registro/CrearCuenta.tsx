@@ -9,7 +9,7 @@ import { Card } from '../../components/ui/Card'
 import { LegalLinks } from '../../components/LegalLinks'
 import { Coco } from '../../components/ui/Coco'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
+import { BotonGoogle, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
 import { cuenta } from './datos'
 
 const ESPERA_REENVIO_S = 60
@@ -96,6 +96,7 @@ export function FormularioCrear({ activo }: { activo: boolean }) {
             {enviando ? 'Creando…' : 'Crear cuenta'}
           </Button>
         </form>
+        <BotonGoogle />
       </Card>
       <EnlacesCuenta actual="crear-cuenta" />
     </>

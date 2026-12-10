@@ -1,12 +1,13 @@
 import { supabase } from '../lib/supabase'
 import { useEffect, useRef } from 'react'
-import { esConfirmacionDeAlta, registroPaths } from './registro-routes.ts'
+import { esConfirmacionDeAlta, esRegresoDeProveedor, registroPaths } from './registro-routes.ts'
 import { roleNavigation } from './roles.ts'
 import { useSession } from './useSession.ts'
 
 // Se lee al cargar el módulo, antes de que supabase-js limpie el hash de la URL.
 const llegoDeRecuperacion = typeof window !== 'undefined' && new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type') === 'recovery'
 const llegoDeConfirmacion = typeof window !== 'undefined' && esConfirmacionDeAlta(window.location.hash)
+const llegoDeGoogle = typeof window !== 'undefined' && esRegresoDeProveedor(window.location.hash)
 
 /**
  * Tras confirmar el correo, la cuenta entra sola. Quien no tiene perfil va a su
@@ -32,4 +33,11 @@ export function useTrasConfirmar() {
     pendiente.current = false
     window.location.hash = role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
   }, [status, user, role])
+  // Tras entrar con Google, Entrar muestra el destino correcto (panel, cuenta o moderación).
+  const google = useRef(llegoDeGoogle)
+  useEffect(() => {
+    if (!google.current || status !== 'ready' || !user) return
+    google.current = false
+    window.location.hash = registroPaths.entrar
+  }, [status, user])
 }

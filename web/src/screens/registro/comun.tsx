@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Captcha } from '../../auth/Captcha'
+import { urlDeRegreso } from '../../auth/cuenta'
+import { LegalLinks } from '../../components/LegalLinks'
 import { fuerzaContrasena } from '../../auth/alta-validacion'
 import { registroPaths } from '../../auth/registro-routes'
 import { useSession } from '../../auth/useSession'
@@ -8,6 +10,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { Marco } from '../fundacion/Marco'
+import { cuenta } from './datos'
 
 /** Marco de las pantallas de acceso y alta: una columna centrada, angosta para acceso y ancha para formularios largos. */
 export function Pantalla({ children, ancha = false }: { children: ReactNode; ancha?: boolean }) {
@@ -131,6 +134,32 @@ export function EnlacesCuenta({ actual }: { actual: 'entrar' | 'crear-cuenta' })
         ? <a href={registroPaths.crearCuenta}>¿No tienes cuenta? Crear cuenta</a>
         : <a href={registroPaths.entrar}>¿Ya tienes cuenta? Entrar</a>}
       <a href={paths.home}>Explorar Ágora</a>
+    </div>
+  )
+}
+
+/** Entrar o crear cuenta con Google. La cuenta nace como donante; el rol de organización se pide después. */
+export function BotonGoogle() {
+  const [fallo, setFallo] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const continuar = async () => {
+    setFallo(null)
+    setEnviando(true)
+    try {
+      await cuenta.entrarConGoogle(urlDeRegreso(window.location))
+    } catch (err) {
+      setFallo(err instanceof Error ? err.message : 'No pudimos abrir Google. Vuelve a intentar.')
+      setEnviando(false)
+    }
+  }
+  return (
+    <div className="reg-google">
+      <p className="reg-google__o" aria-hidden="true">o</p>
+      <Button type="button" variant="outline" size="lg" block disabled={enviando} onClick={() => void continuar()}>
+        {enviando ? 'Abriendo Google…' : 'Continuar con Google'}
+      </Button>
+      <LegalLinks className="reg-muted" lead="Al continuar con Google aceptas el" />
+      {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
     </div>
   )
 }

@@ -6,6 +6,8 @@ La cuenta confirma su correo antes de donar o inscribirse. El rol donante se cre
 
 Rutas: `#/entrar`, `#/crear-cuenta`, `#/registro`, `#/registro/fundacion`, `#/registro/tienda`, `#/recuperar`, `#/restablecer` y `#/moderacion`. Las rutas del rol retirado no existen.
 
+Entrar y Crear cuenta ofrecen "Continuar con Google" (`signInWithOAuth`, regreso a la raíz de la app). Google entrega el correo confirmado, así que la cuenta nace como donante con nombre "Donante" (no se usa el nombre de Google para no chocar con la regla de nombres del equipo); fundación y tienda se piden después en `#/registro`. Al volver, la app lleva a `#/entrar`, que decide panel, cuenta o moderación. En el alojado se activa el proveedor Google en Auth con el cliente OAuth y la URI de redirección `https://<ref>.supabase.co/auth/v1/callback`; en local queda apagado.
+
 Los formularios de Auth usan hCaptcha. Configurar `VITE_CAPTCHA_SITE_KEY` pública en el build y el secreto solo en Auth o en el proceso local de Supabase. Sin sitekey los formularios quedan cerrados con un aviso. Al 7 de diciembre de 2026, hCaptcha está activo en el alojado y Render tiene la sitekey; no se configuró SMTP propio. Mantener los atajos demo desactivados porque no completan captcha; las cuentas demo locales se prueban con el captcha local desactivado o mediante el formulario normal con un captcha de prueba.
 
 El enlace de recuperación devuelve una sesión temporal de Auth y abre el formulario para guardar una contraseña nueva. Tras guardarla se cierra la sesión. Los mensajes no revelan si el correo está registrado.
