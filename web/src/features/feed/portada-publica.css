@@ -79,6 +79,16 @@
   text-decoration: none;
   box-shadow: var(--shadow-md);
 }
+.splash-hero__intro {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold, 700);
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
 .splash-hero__cta .portada-arrow { background: var(--color-accent); color: var(--palette-ink-900); }
 
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
@@ -100,10 +110,10 @@
   overflow: hidden;
   pointer-events: none;
   /* Difuminadas: translúcidas y con los bordes desvaneciéndose hacia el centro de la página. */
-  opacity: .32;
-  filter: blur(3px);
-  -webkit-mask-image: radial-gradient(closest-side at 50% 45%, #000 25%, transparent 100%);
-  mask-image: radial-gradient(closest-side at 50% 45%, #000 25%, transparent 100%);
+  opacity: .22;
+  filter: blur(7px);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 45%, #000 5%, transparent 95%);
+  mask-image: radial-gradient(closest-side at 50% 45%, #000 5%, transparent 95%);
 }
 .splash-wing > i {
   display: block;
