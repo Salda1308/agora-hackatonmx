@@ -335,7 +335,7 @@
 .reg-forgot {
   display: inline-flex;
   align-items: center;
-  justify-self: end;
+  justify-self: start;
   min-height: var(--tap-min);
   margin-block: calc(-1 * var(--space-3));
   font-weight: var(--font-weight-bold);
