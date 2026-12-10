@@ -105,7 +105,7 @@ Al 7 de diciembre de 2026, el widget para `agora-hackatonmx.onrender.com`, su se
 
 Los atajos demo que llaman Auth sin un captcha no sirven con esta protección activa. Mantener `VITE_DEMO_AUTH_ENABLED=false`; si se necesita comprobar una cuenta demo local, entrar desde el formulario normal completando el captcha. El seed conserva únicamente cuentas ficticias y nunca debe cargarse en producción.
 
-URLs locales: puerto 5173, con retornos permitidos para `127.0.0.1` y `localhost`. En el alojado, Site URL y Redirect URLs apuntan a `https://agora-hackatonmx.onrender.com/`. Recuperación usa el enlace de Auth y abre `#/restablecer`; no se cambió SMTP. Probar el correo en un buzón real antes del piloto. Los mensajes de recuperación no revelan si el correo existe.
+URLs locales: puerto 5173, con retornos permitidos para `127.0.0.1` y `localhost`. En el alojado, Site URL y Redirect URLs apuntan a `https://agora-hackatonmx.onrender.com/`. Recuperación usa el enlace de Auth y abre `#/restablecer`. Desde el 10 de diciembre de 2026 el alojado envía los correos de Auth por el SMTP de Gmail de la cuenta del proyecto (D13), con límite de 30 correos por hora; la contraseña de aplicación vive solo en el panel de Auth. Probar el correo en un buzón real antes del piloto. Los mensajes de recuperación no revelan si el correo existe.
 
 ## Aplicación de migraciones y Storage
 
