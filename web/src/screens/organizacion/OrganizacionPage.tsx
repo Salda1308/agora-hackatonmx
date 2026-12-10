@@ -16,6 +16,7 @@ import { paths } from '../../lib/router'
 import { requestVisual } from '../../lib/request-visuals'
 import { categoryFrom } from '../../features/feed/presentation'
 import { cleanImage, videoEmbed } from './media'
+import { PerfilPublico } from './PerfilPublico'
 import './organizacion.css'
 
 type Org = { id: string; nombre: string; slug: string; descripcion: string | null; direccion_publica: string | null; es_ejemplo: boolean }
@@ -23,19 +24,21 @@ type Media = { tipo: string; url: string; src?: string }
 type Post = { id: string; texto: string | null; creada_en: string; es_ejemplo: boolean; publicacion_medios: Media[] }
 type Need = { id: string; titulo: string; es_ejemplo: boolean }
 
-export default function OrganizacionPage({ slug, own = false, ownerRole }: { slug?: string; own?: boolean; ownerRole?: 'fundacion' | 'tienda' }) {
+/** `embedded`: dentro de Mi cuenta (sin pantalla propia, barra superior ni título). */
+export default function OrganizacionPage({ slug, own = false, ownerRole, embedded = false }: { slug?: string; own?: boolean; ownerRole?: 'fundacion' | 'tienda'; embedded?: boolean }) {
   const { organizationId, status } = useSession()
-  return own ? <RequireRole allowed={ownerRole ? [ownerRole] : ['fundacion', 'tienda']} pending={<Shell><p>Cargando sesión…</p></Shell>}
-    fallback={<Shell><EmptyState title="Ingresa con tu organización" description="Solo tu organización puede editar su página." /></Shell>}>
-    <Page key={`${organizationId}-${status}`} organizationId={organizationId ?? undefined} own />
+  return own ? <RequireRole allowed={ownerRole ? [ownerRole] : ['fundacion', 'tienda']} pending={<Shell embedded={embedded}><p>Cargando sesión…</p></Shell>}
+    fallback={<Shell embedded={embedded}><EmptyState title="Ingresa con tu organización" description="Solo tu organización puede editar su página." /></Shell>}>
+    <Page key={`${organizationId}-${status}`} organizationId={organizationId ?? undefined} own ownerRole={ownerRole} embedded={embedded} />
   </RequireRole> : <Page key={slug} slug={slug} />
 }
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, embedded = false }: { children: React.ReactNode; embedded?: boolean }) {
+  if (embedded) return <div className="org-embedded">{children}</div>
   return <main className="screen"><div className="screen__body screen__body--top org-page">
     <div className="topbar"><a className="ui-icon-button" href={paths.directory} aria-label="Volver a solicitudes">←</a><span className="brand">Ágora</span></div>{children}
   </div></main>
 }
-function Page({ slug, organizationId, own = false }: { slug?: string; organizationId?: string; own?: boolean }) {
+function Page({ slug, organizationId, own = false, ownerRole, embedded = false }: { slug?: string; organizationId?: string; own?: boolean; ownerRole?: 'fundacion' | 'tienda'; embedded?: boolean }) {
   const [org, setOrg] = useState<Org | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const [needs, setNeeds] = useState<Need[]>([])
@@ -141,19 +144,19 @@ function Page({ slug, organizationId, own = false }: { slug?: string; organizati
     if (!error) setReport(null)
     setBusy(false)
   }
-  if (loading) return <Shell><CocoLoading title="Coco está buscando la página…" size={96} /></Shell>
-  if (error) return <Shell><p role="alert">{error}</p><Button onClick={() => refresh(n => n + 1)}>Reintentar</Button></Shell>
-  if (!org) return <Shell><EmptyState title={own ? 'Tu página aún no está disponible' : 'Página no disponible'} description="Solo las organizaciones verificadas y activas tienen página pública." /></Shell>
-  return <Shell>
-    <header className="org-hero"><div className="org-hero__top"><Chip>✓ Organización verificada</Chip><Coco size={72} variant="portrait" /></div>
+  if (loading) return <Shell embedded={embedded}><CocoLoading title="Coco está buscando la página…" size={embedded ? 72 : 96} /></Shell>
+  if (error) return <Shell embedded={embedded}><p role="alert">{error}</p><Button onClick={() => refresh(n => n + 1)}>Reintentar</Button></Shell>
+  if (!org) return <Shell embedded={embedded}><EmptyState title={own ? 'Tu página aún no está disponible' : 'Página no disponible'} description="Solo las organizaciones verificadas y activas tienen página pública." /></Shell>
+  return <Shell embedded={embedded}>
+    {own && <PerfilPublico key={org.id} org={org} ownerRole={ownerRole} onSaved={() => refresh(n => n + 1)} />}
+    {!embedded && <header className="org-hero"><div className="org-hero__top"><Chip>✓ Organización verificada</Chip><Coco size={72} variant="portrait" /></div>
       {org.es_ejemplo && <SampleBadge />}<h1>{org.nombre}</h1>{org.descripcion && <p>{org.descripcion}</p>}
       {org.direccion_publica && <p className="org-muted">{org.direccion_publica}</p>}
-      {own && <Button variant="outline" href={paths.organization(org.slug)}>Ver página pública ↗</Button>}
-    </header>
+    </header>}
     {notice && <p role="status">{notice}</p>}
-    <section className="stack"><h2 className="section-title">Necesidades abiertas</h2>
+    {!(own && ownerRole === 'tienda') && <section className="stack"><h2 className="section-title">Necesidades abiertas</h2>
       {needs.length ? needs.map(n => <Card href={paths.request(n.id)} key={n.id} className="org-need"><img src={requestVisual(categoryFrom(n.titulo))} alt="" width="72" height="72" loading="lazy" /><span className="org-need__copy">{n.es_ejemplo && <SampleBadge />}<h3>{n.titulo}</h3><span>Ver unidades y ayudar <span aria-hidden="true">→</span></span></span></Card>) : <p className="org-muted">Por ahora no hay necesidades abiertas.</p>}
-    </section>
+    </section>}
     {own && <Button size="lg" block onClick={() => { setNotice(''); setComposing(true) }}>Comparte una actualización</Button>}
     {/* D8: publicar y editar en FormModal; misma lógica y llamadas. */}
     <FormModal open={composing} onClose={() => setComposing(false)} title="Comparte una actualización" description="Se publica en tu página y en el feed."

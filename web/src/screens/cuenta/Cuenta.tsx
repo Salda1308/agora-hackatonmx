@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { demoAccounts } from '../../auth/demo'
-import { rutaModeracion, tieneAccesoModeracion } from '../../auth/moderacion'
+import { tieneAccesoModeracion } from '../../auth/moderacion'
 import { categoriasFundacion } from '../../auth/alta-validacion'
 import { registroPaths } from '../../auth/registro-routes'
 import { roleLabels, roleNavigation } from '../../auth/roles'
@@ -16,27 +16,24 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { OrganizationAvatar } from '../../components/ui/OrganizationAvatar'
 import { paths } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
-import { cargarMisSolicitudes, formatoPesos } from '../fundacion/api'
-import type { MiSolicitud } from '../fundacion/api'
-import { cargarMisJornadas } from '../jornadas/api'
 import { useMiSolicitud } from '../registro/datos'
-import { cargarCatalogo, cargarMiTienda, cargarPedidos } from '../tienda/api'
-import type { Articulo, MiTienda, Pedido } from '../tienda/api'
-import { atajosCuenta, vistaCuenta } from './vista'
+import { vistaCuenta } from './vista'
 import { BajaCuenta } from './BajaCuenta'
 import { PerfilCuenta } from './PerfilCuenta'
-import type { VistaCuenta } from './vista'
 import './cuenta.css'
 
+const OrganizacionPage = lazy(() => import('../organizacion/OrganizacionPage'))
+
 /**
- * `#/cuenta` (D8): lo que cada rol ya puede leer, sus atajos y salir. No crea datos
- * ni permisos nuevos; si algo no se puede leer, se omite.
+ * `#/cuenta` (D8): identidad, acceso y baja de la cuenta. Fundación y tienda suman su página
+ * pública como pestaña de la misma cuenta. La navegación entre pantallas vive en la barra.
  */
 export default function Cuenta() {
   const { status, user, profile, role, organizationId, error, retry, signOut } = useSession()
   const vista = vistaCuenta({ status, hasUser: Boolean(user), role, organizationId })
   const [moderadorId, setModeradorId] = useState<string | null>(null)
   const [consultaId, setConsultaId] = useState<string | null>(null)
+  const [pestana, setPestana] = useState<Pestana>('cuenta')
   const userId = user?.id
   useEffect(() => {
     let vigente = true
@@ -48,6 +45,27 @@ export default function Cuenta() {
   }, [userId, status])
   const esModerador = Boolean(userId && moderadorId === userId)
   const esperandoEquipo = Boolean(userId && status === 'ready' && consultaId !== userId)
+  const tipoOrg = (vista === 'fundacion' || vista === 'tienda') && organizationId && !esperandoEquipo && !esModerador ? vista : null
+  const enPagina = tipoOrg !== null && pestana === 'pagina'
+
+  const contenido = (
+    <>
+      {user && status === 'ready' && !esperandoEquipo ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} nombreInicial={profile?.nombre_visible ?? null} puedeEditarNombre={!!profile} /> : null}
+      {vista === 'invitado' ? <Comprador /> : null}
+      {vista === 'sin-perfil' && user && !esperandoEquipo && !esModerador ? <SinPerfil userId={user.id} /> : null}
+      {tipoOrg && organizationId ? <Organizacion organizacionId={organizationId} tipo={tipoOrg} onEditar={() => setPestana('pagina')} /> : null}
+      {user && !esperandoEquipo ? <>
+        <Seccion titulo="Seguridad y acceso">
+          <Card className="cta-account-actions">
+            {esModerador ? <p>Para entrar al panel de moderación se verifica el código de tu app autenticadora.</p> : <p>Usa este identificador si necesitas pedir ayuda al equipo de Ágora.</p>}
+            <details><summary>Identificador de cuenta</summary><code>{user.id}</code></details>
+          </Card>
+        </Seccion>
+        {!esModerador ? <BajaCuenta /> : null}
+        <Salir />
+      </> : null}
+    </>
+  )
 
   return (
     <main className="screen">
@@ -64,42 +82,51 @@ export default function Cuenta() {
             action={
               <div className="wrap-row">
                 <Button variant="ink" onClick={() => void retry()}>Reintentar</Button>
-                <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>Salir</Button>
+                <Button variant="outline" onClick={() => void signOut().catch(() => {})}>Salir</Button>
               </div>
             }
           />
         ) : null}
         {esperandoEquipo ? <CocoLoading title="Preparando tu cuenta…" size={72} /> : null}
-        {user && status === 'ready' && !esperandoEquipo ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} nombreInicial={profile?.nombre_visible ?? null} puedeEditarNombre={!!profile} /> : null}
-        {vista === 'invitado' ? <Comprador /> : null}
-        {esModerador ? <EquipoCuenta /> : null}
-        {vista === 'sin-perfil' && user && !esperandoEquipo && !esModerador ? <SinPerfil userId={user.id} /> : null}
-        {vista === 'fundacion' && organizationId && !esperandoEquipo && !esModerador ? <Fundacion organizacionId={organizationId} /> : null}
-        {vista === 'tienda' && organizationId && !esperandoEquipo && !esModerador ? <Tienda tiendaId={organizationId} /> : null}
-        {user && !esperandoEquipo ? <>
-          <Seccion titulo="Seguridad y acceso">
-            <Card className="cta-account-actions">
-              <p>Gestiona tu acceso y los datos asociados a esta cuenta.</p>
-              {esModerador ? <Button variant="outline" href={rutaModeracion}>Abrir moderación</Button> : null}
-              <details><summary>Identificador de cuenta</summary><code>{user.id}</code></details>
-            </Card>
-          </Seccion>
-          {!esModerador ? <BajaCuenta /> : null}
-          <Salir />
-        </> : null}
+        {tipoOrg ? <Pestanas tipo={tipoOrg} activa={pestana} onChange={setPestana} /> : null}
+        {tipoOrg ? (
+          <div className="cta-panel" role="tabpanel" id={`cta-panel-${pestana}`} aria-labelledby={`cta-tab-${pestana}`}>
+            {enPagina ? <Suspense fallback={<CocoLoading title="Cargando tu página…" size={72} />}>
+              <OrganizacionPage own embedded ownerRole={tipoOrg} />
+            </Suspense> : contenido}
+          </div>
+        ) : <div className="cta-panel">{contenido}</div>}
       </div>
     </main>
   )
 }
 
-function EquipoCuenta() {
-  return <Seccion titulo="Equipo de Ágora">
-    <Card className="cta-invite">
-      <p>Revisa altas y atiende bloqueos desde el panel de moderación. Cada consulta de contacto y cada decisión queda registrada.</p>
-      <Button variant="ink" href={rutaModeracion}>Abrir panel de moderación</Button>
-      <p className="cta-muted">Para entrar, verifica el código actual de tu app autenticadora.</p>
-    </Card>
-  </Seccion>
+type Pestana = 'cuenta' | 'pagina'
+const PESTANAS: Pestana[] = ['cuenta', 'pagina']
+
+function Pestanas({ tipo, activa, onChange }: { tipo: 'fundacion' | 'tienda'; activa: Pestana; onChange: (p: Pestana) => void }) {
+  const etiquetas: Record<Pestana, string> = { cuenta: 'Mi cuenta', pagina: tipo === 'tienda' ? 'Mi tienda' : 'Mi página pública' }
+  function teclas(event: KeyboardEvent<HTMLDivElement>) {
+    const i = PESTANAS.indexOf(activa)
+    const destino = event.key === 'ArrowRight' ? PESTANAS[(i + 1) % PESTANAS.length]
+      : event.key === 'ArrowLeft' ? PESTANAS[(i + PESTANAS.length - 1) % PESTANAS.length]
+        : event.key === 'Home' ? PESTANAS[0] : event.key === 'End' ? PESTANAS[PESTANAS.length - 1] : null
+    if (!destino) return
+    event.preventDefault()
+    onChange(destino)
+    document.getElementById(`cta-tab-${destino}`)?.focus()
+  }
+  return (
+    <div className="cta-tabs" role="tablist" aria-label="Secciones de tu cuenta" onKeyDown={teclas}>
+      {PESTANAS.map((p) => (
+        <button key={p} type="button" role="tab" id={`cta-tab-${p}`} className="cta-tab"
+          aria-selected={activa === p} aria-controls={`cta-panel-${p}`} tabIndex={activa === p ? 0 : -1}
+          onClick={() => onChange(p)}>
+          {etiquetas[p]}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 /** Lee una vez; `null` mientras carga, `undefined` si falló (la sección se omite). */
@@ -119,33 +146,6 @@ function useLectura<T>(leer: () => Promise<T>, deps: unknown[]) {
   return valor?.clave === clave ? valor.dato : null
 }
 
-function Encabezado({ nombre, rol, children }: { nombre: string; rol: Role; children?: ReactNode }) {
-  return (
-    <Card className="cta-hero">
-      <div className="cta-hero__row">
-        <OrganizationAvatar name={nombre} />
-        <div className="cta-hero__copy">
-          <h2 className="cta-hero__name">{nombre}</h2>
-          <div className="wrap-row">
-            <Chip tone="ink">{roleLabels[rol]}</Chip>
-            {children}
-          </div>
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-function Atajos({ vista }: { vista: VistaCuenta }) {
-  return (
-    <nav className="cta-shortcuts" aria-label="Atajos">
-      {atajosCuenta(vista).map((a) => (
-        <Button key={a.href} variant="outline" href={a.href}>{a.etiqueta}</Button>
-      ))}
-    </nav>
-  )
-}
-
 function Seccion({ titulo, children, accion }: { titulo: string; children: ReactNode; accion?: ReactNode }) {
   return (
     <section className="cta-section" aria-label={titulo}>
@@ -162,17 +162,19 @@ function Salir() {
   const { signOut } = useSession()
   const [saliendo, setSaliendo] = useState(false)
   return (
-    <Button variant="ghost" block disabled={saliendo}
-      onClick={() => {
-        setSaliendo(true)
-        void signOut().catch(() => {}).finally(() => setSaliendo(false))
-      }}>
-      {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
-    </Button>
+    <div className="cta-signout">
+      <Button variant="outline" block disabled={saliendo}
+        onClick={() => {
+          setSaliendo(true)
+          void signOut().catch(() => {}).finally(() => setSaliendo(false))
+        }}>
+        {saliendo ? 'Saliendo…' : 'Cerrar sesión'}
+      </Button>
+    </div>
   )
 }
 
-/* Fundación */
+/* Organización (fundación o tienda) */
 
 interface OrgCuenta {
   id: string
@@ -195,148 +197,33 @@ async function cargarOrgCuenta(id: string): Promise<OrgCuenta> {
   return data as OrgCuenta
 }
 
-/** Publicaciones del feed (T24): solo el conteo; se gestionan en Mi página. */
-async function contarPublicaciones(organizacionId: string): Promise<number> {
-  if (!supabase) throw new Error('El servicio no está configurado.')
-  const { count, error } = await supabase
-    .from('publicaciones')
-    .select('id', { count: 'exact', head: true })
-    .eq('organizacion_id', organizacionId)
-  if (error) throw error
-  return count ?? 0
-}
-
-function EstadoOrg({ org }: { org: OrgCuenta }) {
-  if (org.suspendida) return <Chip tone="red">Suspendida</Chip>
-  return org.verificada ? <Chip tone="lime">✓ Verificada</Chip> : <Chip tone="yellow">Verificación pendiente</Chip>
-}
-
-const ESTADO_SOLICITUD: Record<MiSolicitud['estado'], string> = {
-  publicada: 'Publicadas', borrador: 'Borradores', cerrada: 'Completas', cancelada: 'Canceladas',
-}
-
-function Fundacion({ organizacionId }: { organizacionId: string }) {
+function Organizacion({ organizacionId, tipo, onEditar }: { organizacionId: string; tipo: 'fundacion' | 'tienda'; onEditar: () => void }) {
   const org = useLectura(() => cargarOrgCuenta(organizacionId), [organizacionId])
-  const solicitudes = useLectura(() => cargarMisSolicitudes(organizacionId), [organizacionId])
-  const jornadas = useLectura(() => cargarMisJornadas(organizacionId), [organizacionId])
-  const publicaciones = useLectura(() => contarPublicaciones(organizacionId), [organizacionId])
-  const [ahora] = useState(() => Date.now())
-
-  if (org === null) return <CocoLoading title="Cargando tu fundación…" size={88} />
-  const categoria = categoriasFundacion.find((c) => c.valor === org?.categoria)?.etiqueta
-  const conteo = (solicitudes ?? []).reduce<Record<string, number>>((n, s) => ({ ...n, [s.estado]: (n[s.estado] ?? 0) + 1 }), {})
-  const proximas = (jornadas ?? []).filter((j) => new Date(j.inicia_en).getTime() > ahora)
-  const porRevisar = (jornadas ?? []).reduce(
-    (n, j) => n + j.inscripciones_jornada.filter((i) => i.estado === 'pendiente').length, 0)
-
+  if (org === null) return <CocoLoading title="Cargando tu organización…" size={72} />
+  if (org === undefined) return null
+  const categoria = categoriasFundacion.find((c) => c.valor === org.categoria)?.etiqueta
   return (
-    <>
-      {org ? (
-        <Encabezado nombre={org.nombre} rol="fundacion">
-          <EstadoOrg org={org} />
-          {categoria ? <Chip tone="outline">{categoria}</Chip> : null}
-        </Encabezado>
-      ) : null}
-      <Atajos vista="fundacion" />
-
-      {publicaciones === null || publicaciones === undefined ? null : (
-        <Seccion titulo="Publicaciones" accion={<a className="section-link" href="#/fundacion/organizacion">Mi página</a>}>
-          <div className="cta-stats">
-            <Card className="cta-stat"><strong>{publicaciones}</strong><span>En el feed</span></Card>
-          </div>
-        </Seccion>
-      )}
-
-      <Seccion titulo="Mis solicitudes" accion={<a className="section-link" href={paths.fundacion}>Ver todas</a>}>
-        {solicitudes === null ? <CocoLoading title="Cargando…" size={64} /> : solicitudes === undefined ? null
-          : solicitudes.length === 0 ? (
-            <Card><p className="cta-muted">Aún no publicas solicitudes.</p></Card>
-          ) : (
-            <div className="cta-stats">
-              {(Object.keys(ESTADO_SOLICITUD) as MiSolicitud['estado'][]).filter((e) => conteo[e]).map((e) => (
-                <Card key={e} className="cta-stat"><strong>{conteo[e]}</strong><span>{ESTADO_SOLICITUD[e]}</span></Card>
-              ))}
+    <Seccion titulo={tipo === 'tienda' ? 'Tu tienda' : 'Tu fundación'}>
+      <Card className="cta-hero">
+        <div className="cta-hero__row">
+          <OrganizationAvatar name={org.nombre} src={org.logo_url} />
+          <div className="cta-hero__copy">
+            <h3 className="cta-hero__name">{org.nombre}</h3>
+            <div className="wrap-row">
+              <Chip tone="ink">{roleLabels[tipo]}</Chip>
+              {org.suspendida ? <Chip tone="red">Suspendida</Chip>
+                : org.verificada ? <Chip tone="lime">✓ Verificada</Chip> : <Chip tone="yellow">Verificación pendiente</Chip>}
+              {categoria ? <Chip tone="outline">{categoria}</Chip> : null}
             </div>
-          )}
-      </Seccion>
-
-      <Seccion titulo="Jornadas" accion={<a className="section-link" href={paths.fundacionJornadas}>Gestionar</a>}>
-        {jornadas === null ? <CocoLoading title="Cargando…" size={64} /> : jornadas === undefined ? null : (
-          <div className="cta-stats">
-            <Card className="cta-stat"><strong>{proximas.length}</strong><span>Próximas</span></Card>
-            <Card className="cta-stat"><strong>{porRevisar}</strong><span>Inscripciones por revisar</span></Card>
           </div>
-        )}
-      </Seccion>
-    </>
-  )
-}
-
-/* Tienda */
-
-const ESTADO_PEDIDO: Record<Pedido['estado'], { texto: string; tono: 'lime' | 'surface' | 'outline' }> = {
-  preparando: { texto: 'Por preparar', tono: 'lime' },
-  listo: { texto: 'Listo', tono: 'outline' },
-  recogido: { texto: 'Recogido', tono: 'outline' },
-  entregado: { texto: 'Entregado', tono: 'outline' },
-}
-
-function Tienda({ tiendaId }: { tiendaId: string }) {
-  const tienda = useLectura<MiTienda>(() => cargarMiTienda(tiendaId), [tiendaId])
-  const pedidos = useLectura<Pedido[]>(() => cargarPedidos(), [tiendaId])
-  const catalogo = useLectura<Articulo[]>(() => cargarCatalogo(tiendaId), [tiendaId])
-
-  if (tienda === null) return <CocoLoading title="Cargando tu tienda…" size={88} />
-  const visibles = (catalogo ?? []).filter((a) => a.activo).length
-
-  return (
-    <>
-      {tienda ? (
-        <Encabezado nombre={tienda.nombre} rol="tienda">
-          {tienda.suspendida ? <Chip tone="red">Suspendida</Chip>
-            : tienda.verificada ? <Chip tone="lime">✓ Verificada</Chip> : <Chip tone="yellow">Verificación pendiente</Chip>}
-        </Encabezado>
-      ) : null}
-      <Atajos vista="tienda" />
-
-      <Seccion titulo="Pedidos recientes" accion={<a className="section-link" href="#/tienda">Ver todos</a>}>
-        {pedidos === null ? <CocoLoading title="Cargando…" size={64} /> : pedidos === undefined ? null
-          : pedidos.length === 0 ? (
-            <Card><p className="cta-muted">Sin pedidos por ahora. Cuando alguien pague, aparece aquí.</p></Card>
-          ) : (
-            <ul className="cta-list">
-              {pedidos.slice(0, 3).map((p) => (
-                <li key={p.id}>
-                  <Card className="cta-row">
-                    <div className="cta-row__copy">
-                      <strong>{p.organizacion_nombre}</strong>
-                      <span className="cta-muted">{p.solicitud_titulo} · {formatoPesos(p.total_centavos)}</span>
-                    </div>
-                    <Chip tone={ESTADO_PEDIDO[p.estado].tono}>{ESTADO_PEDIDO[p.estado].texto}</Chip>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )}
-      </Seccion>
-
-      <Seccion titulo="Catálogo" accion={<a className="section-link" href="#/tienda/catalogo">Editar</a>}>
-        {catalogo === null ? <CocoLoading title="Cargando…" size={64} /> : catalogo === undefined ? null : (
-          <div className="cta-stats">
-            <Card className="cta-stat"><strong>{visibles}</strong><span>Artículos visibles</span></Card>
-            <Card className="cta-stat"><strong>{catalogo.length - visibles}</strong><span>Ocultos</span></Card>
-          </div>
-        )}
-      </Seccion>
-    </>
+        </div>
+        <Button variant="outline" onClick={onEditar}>{tipo === 'tienda' ? 'Editar mi tienda' : 'Editar mi página pública'}</Button>
+      </Card>
+    </Seccion>
   )
 }
 
 /* Comprador, invitado y alta */
-
-function Comprobantes() {
-  return <Seccion titulo="Mis donaciones"><Card href={paths.following}>Consultar donaciones y comprobantes de mi cuenta</Card></Seccion>
-}
 
 function Invitacion() {
   return (
@@ -367,8 +254,6 @@ function Comprador() {
           </div>
         ) : null}
       </Card>
-      <Atajos vista="invitado" />
-      <Comprobantes />
       <Invitacion />
       {demoEnabled ? <AccesoDemo /> : null}
     </>
@@ -416,8 +301,6 @@ function SinPerfil({ userId }: { userId: string }) {
 
   return (
     <>
-      <Atajos vista="sin-perfil" />
-
       {alta.carga === 'cargando' ? <CocoLoading title="Consultando tu solicitud…" size={64} /> : null}
       {solicitud ? (
         // Resumen; el detalle y las acciones viven en #/registro (T23).
@@ -438,7 +321,6 @@ function SinPerfil({ userId }: { userId: string }) {
         </Seccion>
       ) : null}
 
-      <Comprobantes />
       {alta.carga === 'listo' && !solicitud ? <Invitacion /> : null}
     </>
   )

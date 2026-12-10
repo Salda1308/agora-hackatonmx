@@ -26,3 +26,25 @@
 @media (min-width: 1024px) {
   .screen .org-page:has(> .ui-card .org-form) > section.stack:last-of-type { grid-column: 2; grid-row: 3 / span 2; }
 }
+
+/* Datos públicos editables (Mi cuenta > Mi página o Mi tienda). */
+.org-profile { display: grid; gap: var(--space-4); }
+.org-profile__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.org-profile__head .section-title { margin: 0; }
+.org-profile__head > div { display: grid; gap: var(--space-1); }
+.org-profile__form { display: grid; gap: var(--space-4); min-width: 0; }
+.org-profile__form .ui-button { justify-self: start; }
+.org-profile__ok, .org-profile__error { margin: 0; font-weight: var(--font-weight-bold); }
+.org-profile__ok { color: var(--color-text); }
+.org-profile__error { color: var(--color-primary-strong); }
+.org-counter { justify-self: end; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.org-counter--low { color: var(--color-text); font-weight: var(--font-weight-bold); }
+@media (max-width: 560px) {
+  .org-profile__head .ui-button, .org-profile__form .ui-button { width: 100%; justify-self: stretch; }
+}
+@media (min-width: 1024px) { .screen .org-page > .org-profile { grid-column: 1 / -1; } }
+
+/* Dentro de Mi cuenta: una columna, sin el diseño de dos columnas de la página propia. */
+.org-embedded { display: grid; gap: var(--space-5); min-width: 0; }
+.org-embedded p { margin: 0; }
+.org-embedded time { color: var(--color-text-muted); font-size: var(--text-sm); }

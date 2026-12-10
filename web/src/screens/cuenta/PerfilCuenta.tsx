@@ -149,8 +149,8 @@ export function PerfilCuenta({ user, role, esModerador, nombreInicial, puedeEdit
             <span>{ocupado ? 'Guardando…' : foto ? 'Cambiar foto' : 'Agregar foto'}</span>
             <input type="file" accept="image/*" onChange={(event) => void subir(event)} disabled={ocupado} aria-label="Elegir foto de perfil" />
           </label>
-          {foto ? <Button variant="ghost" disabled={ocupado} onClick={() => void quitarFoto()}>Quitar foto</Button> : null}
-          {puedeEditarNombre ? <Button variant="ghost" disabled={ocupado} onClick={() => { setEditando(!editando); setError(null) }}>
+          {foto ? <Button variant="outline" disabled={ocupado} onClick={() => void quitarFoto()}>Quitar foto</Button> : null}
+          {puedeEditarNombre ? <Button variant="outline" disabled={ocupado} onClick={() => { setEditando(!editando); setError(null) }}>
             {editando ? 'Cancelar edición' : 'Editar nombre'}
           </Button> : null}
         </div> : null}
