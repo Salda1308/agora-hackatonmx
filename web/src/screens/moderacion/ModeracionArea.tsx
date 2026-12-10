@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { registroPaths } from '../../auth/registro-routes'
 import { useSession } from '../../auth/useSession'
@@ -98,12 +98,20 @@ function Panel() {
   const [consultandoId, setConsultandoId] = useState<string | null>(null)
   const [desbloqueandoId, setDesbloqueandoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ tono: 'ok' | 'error'; texto: string } | null>(null)
+  const avisoRef = useRef<HTMLParagraphElement>(null)
   const [ocupado, setOcupado] = useState(false)
   const [accion, setAccion] = useState<{ tipo: 'aprobar' | 'rechazar'; alta: AltaPendiente } | null>(null)
 
   const [cuenta, setCuenta] = useState('')
   const [motivoBloqueo, setMotivoBloqueo] = useState('')
   const [tocadoBloqueo, setTocadoBloqueo] = useState(false)
+  const [confirmandoBloqueo, setConfirmandoBloqueo] = useState(false)
+
+  useEffect(() => {
+    if (!aviso || confirmandoBloqueo || accion) return
+    avisoRef.current?.focus({ preventScroll: true })
+    avisoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [aviso, confirmandoBloqueo, accion])
 
   useEffect(() => {
     let vigente = true
@@ -170,9 +178,7 @@ function Panel() {
       : 'Usa un identificador UUID válido de 36 caracteres.'
   const errorMotivoBloqueo = validarMotivo(motivoBloqueo)
 
-  async function bloquearCuenta(e: FormEvent) {
-    e.preventDefault()
-    setTocadoBloqueo(true)
+  async function bloquearCuenta() {
     if (errorCuenta || errorMotivoBloqueo || ocupado) return
     setOcupado(true)
     setAviso(null)
@@ -181,6 +187,7 @@ function Panel() {
       setCuenta('')
       setMotivoBloqueo('')
       setTocadoBloqueo(false)
+      setConfirmandoBloqueo(false)
       setAviso({ tono: 'ok', texto: 'Cuenta bloqueada. Se detuvo su actividad.' })
       setRevision((n) => n + 1)
     } catch (err) {
@@ -208,7 +215,7 @@ function Panel() {
       </div>
 
       {aviso ? (
-        <p className={`mod-banner mod-banner--${aviso.tono}`} role={aviso.tono === 'error' ? 'alert' : 'status'}>
+        <p ref={avisoRef} tabIndex={-1} className={`mod-banner mod-banner--${aviso.tono}`} role={aviso.tono === 'error' ? 'alert' : 'status'}>
           {aviso.texto}
         </p>
       ) : null}
@@ -335,7 +342,11 @@ function Panel() {
               <section className="mod-section-wrap" aria-labelledby="mod-bloquear-titulo">
                 <h2 id="mod-bloquear-titulo" className="mod-section">Bloquear una cuenta</h2>
                 <Card>
-                  <form className="mod-form" noValidate onSubmit={(e) => void bloquearCuenta(e)}>
+                  <form className="mod-form" noValidate onSubmit={(e: FormEvent) => {
+                    e.preventDefault()
+                    setTocadoBloqueo(true)
+                    if (!errorCuenta && !errorMotivoBloqueo && !ocupado) setConfirmandoBloqueo(true)
+                  }}>
                     <div className="mod-field">
                       <label htmlFor="mod-bloqueo-cuenta">Identificador de cuenta</label>
                       <input
@@ -459,6 +470,22 @@ function Panel() {
           }}
         />
       ) : null}
+      {confirmandoBloqueo ? <FormModal
+        open
+        onClose={() => { if (!ocupado) setConfirmandoBloqueo(false) }}
+        title="Confirmar bloqueo"
+        description="Esta cuenta no podrá donar, publicar, operar ni inscribirse mientras esté bloqueada."
+        submitLabel="Bloquear cuenta"
+        submittingLabel="Bloqueando…"
+        submitting={ocupado}
+        onSubmit={() => void bloquearCuenta()}
+      >
+        <div className="fm-form">
+          <p>Cuenta: <code className="mod-uuid">{cuentaLimpia}</code></p>
+          <p>Motivo: {motivoBloqueo.trim()}</p>
+          {aviso?.tono === 'error' ? <p className="fm-alert" role="alert">{aviso.texto}</p> : null}
+        </div>
+      </FormModal> : null}
     </div>
   )
 }
