@@ -1,7 +1,5 @@
 import { lazy, Suspense } from 'react'
 import { RoleDock } from './auth/RoleDock'
-import { SiteDock } from './components/SiteDock'
-import { CuentaDock } from './screens/cuenta/CuentaDock'
 import { RoleScreen } from './auth/RoleScreen'
 import { SessionControls } from './auth/SessionControls'
 import { useSession } from './auth/useSession'
@@ -146,11 +144,10 @@ function App() {
   return (
     <div className="app">
       <SessionControls />
-      <div key={route.name} className="coco-screen">{screen}</div>
-      {/* Las áreas de rol conservan su navegación interna; lo público usa el dock social. */}
+      <div key={route.name === 'crear-cuenta' ? 'entrar' : route.name} className="coco-screen">{screen}</div>
+      {/* Una sola barra por rol (donante, fundación, tienda o moderación), igual en todas las pantallas. */}
       {!user || ['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
-        : ['role', 'fundacion', 'fundacion-publicar'].includes(route.name) ? <RoleDock route={route} />
-        : route.name === 'cuenta' ? <CuentaDock route={route} /> : <SiteDock route={route} />}
+        : <RoleDock route={route} />}
     </div>
   )
 }

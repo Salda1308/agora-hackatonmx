@@ -1,32 +1,74 @@
+import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Dock } from '../components/ui/Dock'
 import type { DockItem } from '../components/ui/Dock'
-import { IconBookmark, IconBox, IconHome, IconList, IconPin, IconPlus, IconUser } from '../components/ui/icons'
-import { roleLabels, roleNavigation } from './roles'
+import { IconBookmark, IconBox, IconCheck, IconHeart, IconHome, IconList, IconPlus, IconSearch, IconUser } from '../components/ui/icons'
+import { dockNavigation, roleLabels } from './roles'
+import type { Role } from './roles'
+import { tieneAccesoModeracion } from './moderacion'
 import { useSession } from './useSession'
-import { paths } from '../lib/router'
 import type { Route } from '../lib/router'
 
-const icons = {
-  home: <IconHome />, directory: <IconList />, following: <IconBookmark />,
+const icons: Record<string, ReactNode> = {
+  home: <IconHome />, directory: <IconList />, jornadas: <IconHeart />, following: <IconBookmark />,
   solicitudes: <IconList />, publicar: <IconPlus />, organizacion: <IconHome />,
-  jornadas: <IconBookmark />, pedidos: <IconBox />, catalogo: <IconList />,
-  tareas: <IconPin />, entregas: <IconBox />, reconocimiento: <IconBookmark />,
+  pedidos: <IconBox />, catalogo: <IconList />, moderacion: <IconCheck />, cuenta: <IconUser />,
 }
 
-/** Adaptador: mantiene la API y el aspecto de Dock sin cambios compartidos. */
+interface Resuelto { userId: string; role: Role; moderador: boolean }
+
+/**
+ * Rol y equipo de moderación de la sesión, sin parpadeo: mientras el estado se recarga
+ * (eventos de Auth) o se consulta moderación, se conserva lo último resuelto del mismo usuario.
+ */
+function useDockSession(): Resuelto | null {
+  const { status, user, role, demoEnabled } = useSession()
+  const userId = user?.id
+  const [moderadorDe, setModeradorDe] = useState<{ userId: string; acceso: boolean } | null>(null)
+  const [ultimo, setUltimo] = useState<Resuelto | null>(null)
+  useEffect(() => {
+    let vigente = true
+    // Igual que SessionControls: la sesión demo no tiene equipo de moderación.
+    if (!userId || status !== 'ready' || demoEnabled) return
+    void tieneAccesoModeracion().then((acceso) => { if (vigente) setModeradorDe({ userId, acceso }) })
+    return () => { vigente = false }
+  }, [userId, status, demoEnabled])
+  const moderador = demoEnabled ? false : moderadorDe && moderadorDe.userId === userId ? moderadorDe.acceso : null
+  const listo = userId && status === 'ready' && role && moderador !== null ? { userId, role, moderador } : null
+  if (listo && (ultimo?.userId !== listo.userId || ultimo.role !== listo.role || ultimo.moderador !== listo.moderador)) setUltimo(listo)
+  return listo ?? (ultimo && ultimo.userId === userId ? ultimo : null)
+}
+
+function claveActiva(route: Route, role: Role, moderador: boolean): string {
+  if (route.name === 'cuenta') return 'cuenta'
+  if (moderador) return 'moderacion'
+  if (role === 'fundacion' || role === 'tienda') {
+    if (route.name === 'role' && route.role === role) return route.page
+    if (route.name === 'fundacion') return 'solicitudes'
+    return route.name === 'fundacion-publicar' ? 'publicar' : route.name
+  }
+  if (route.name === 'request') return 'directory'
+  return ['jornada', 'folio'].includes(route.name) ? 'jornadas' : route.name
+}
+
+/** Única barra de navegación de la sesión: sus entradas dependen solo del rol y de moderación. */
 export function RoleDock({ route }: { route: Route }) {
-  const { status, role } = useSession()
-  const dockRole = status === 'ready' && role ? role : 'comprador'
-  const active = route.name === 'role' && route.role === dockRole ? route.page
-    : route.name === 'request' ? 'directory' : route.name
-  const entries: DockItem[] = roleNavigation[dockRole].map((entry) => ({
+  const sesion = useDockSession()
+  if (!sesion) return null
+  const { role, moderador } = sesion
+  const entries: DockItem[] = dockNavigation(role, moderador).map((entry) => ({
     key: entry.id, label: entry.label, href: `#${entry.path}`, icon: icons[entry.id],
   }))
-  // D8: Cuenta al final de cada dock de rol. No va en roleNavigation para no crear una ruta de rol.
-  if (dockRole !== 'comprador') entries.push({ key: 'cuenta', label: 'Cuenta', href: paths.cuenta, icon: <IconUser /> })
   // Solo Publicar crea una acción; el resto son destinos normales, como en D3.
-  const action = dockRole === 'fundacion' ? entries.find((entry) => entry.key === 'publicar') : undefined
+  const action = !moderador && role === 'fundacion' ? entries.find((entry) => entry.key === 'publicar') : undefined
   const items = entries.filter((entry) => entry !== action)
-  return <Dock activeKey={active} start={items.slice(0, 1)} end={items.slice(1)} action={action}
-    label={`Navegación de ${roleLabels[dockRole].toLowerCase()}`} />
+  // D10: en escritorio, búsqueda y CTA solo para quien dona.
+  const dona = !moderador && (role === 'donante' || role === 'comprador')
+  const actions = dona ? <>
+    <a className="ui-icon-button" href="#/solicitudes" aria-label="Buscar causas"><IconSearch /></a>
+    <a className="ui-dock__cta" href="#/solicitudes">Donar <span className="ui-dock__cta-arrow" aria-hidden="true">→</span></a>
+  </> : undefined
+  return <Dock activeKey={claveActiva(route, role, moderador)} start={items.slice(0, action ? 1 : 2)} end={items.slice(action ? 1 : 2)}
+    action={action} actions={actions}
+    label={`Navegación de ${moderador ? 'moderación' : roleLabels[role].toLowerCase()}`} />
 }

@@ -56,3 +56,23 @@ export const roleNavigation = {
     { id: 'organizacion', label: 'Mi tienda', path: '/tienda/organizacion' },
   ],
 } as const
+
+export interface DockEntry { id: string; label: string; path: string }
+
+const cuentaEntry: DockEntry = { id: 'cuenta', label: 'Cuenta', path: '/cuenta' }
+
+/**
+ * Barra de navegación por rol, la misma en todas las pantallas autenticadas (incluida Cuenta).
+ * El moderador es un equipo aparte, no un rol de perfil: si lo es, su barra manda sobre el rol.
+ */
+export function dockNavigation(role: Role, moderador: boolean): readonly DockEntry[] {
+  if (moderador) return [{ id: 'moderacion', label: 'Moderación', path: '/moderacion' }, cuentaEntry]
+  if (role === 'fundacion' || role === 'tienda') return [...roleNavigation[role], cuentaEntry]
+  return [
+    { id: 'home', label: 'Inicio', path: '/' },
+    { id: 'directory', label: 'Solicitudes', path: '/solicitudes' },
+    { id: 'jornadas', label: 'Voluntariado', path: '/jornadas' },
+    { id: 'following', label: 'Siguiendo', path: '/siguiendo' },
+    cuentaEntry,
+  ]
+}
