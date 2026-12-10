@@ -129,7 +129,7 @@ La fundación publica con fecha futura de hasta 20 días. Al pagarse todas las u
 
 `cancelar_solicitud(uuid,text)` permite a la fundación cancelar sin pagos, reservas ni pedidos. La cancelación moderada se ejecuta solo por backend con `cancelar_solicitud_moderacion(solicitud_uuid, moderador_uuid::text, motivo)`. El segundo argumento ya no es un nombre libre: identifica una cuenta activa de `privado.moderadores`; se guardan actor_id y correo. Si la llamada lleva identidad de usuario, se exige que sea ese moderador con MFA aal2. La operación es atómica con su registro. No se añadió botón de cancelación en el panel.
 
-Después del retiro único de AGO-43, inhabilitar con suspendida, cancelada, retirada o activo=false y registrar cada acción en acciones_moderacion con actor_id. El retiro alojado y la guía de operación de AGO-44 siguen pendientes; no se ejecutan desde esta rama. La baja de cuenta sigue siendo la de P1.
+Después del retiro único de AGO-43, inhabilitar con suspendida, cancelada, retirada o activo=false y registrar cada acción en acciones_moderacion con actor_id. El retiro alojado sigue pendiente; la guía de operación de AGO-44 está en las secciones siguientes. La baja de cuenta sigue siendo la de P1.
 
 ## Cuenta de cobro de una tienda
 
