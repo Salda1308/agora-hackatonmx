@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Session } from '@supabase/supabase-js'
 import {
-  formularioVacio, fuerzaContrasena, normalizarTelefono, validarContrasena, validarCorreo, validarEnlace, validarSolicitud,
+  formularioVacio, fuerzaContrasena, normalizarTelefono, validarContrasena, validarCorreo, validarEnlace, validarNombreVisible, validarSolicitud,
 } from '../../src/auth/alta-validacion.ts'
 import { createAltaApi, mensajeServidor, parseMiSolicitud } from '../../src/auth/alta-api.ts'
 import { createCuentaApi, mensajeEntrada, urlDeRegreso } from '../../src/auth/cuenta.ts'
@@ -20,6 +20,13 @@ const fundacion = {
   nombreContacto: 'Ana López',
   telefono: '+52 664 123 4567',
 }
+
+test('nombre visible: 2 a 80 caracteres y sin arroba', () => {
+  assert.equal(validarNombreVisible('  Ana   María '), null)
+  assert.match(validarNombreVisible('A') ?? '', /Escribe/)
+  assert.match(validarNombreVisible('ana@ejemplo.mx') ?? '', /no un correo/)
+  assert.match(validarNombreVisible('x'.repeat(81)) ?? '', /80/)
+})
 
 test('correo: formato y dominios desechables', () => {
   assert.equal(validarCorreo('ana@ejemplo.mx'), null)
@@ -174,6 +181,9 @@ test('crear cuenta: sin metadata de rol y sin revelar si el correo existe', asyn
 
   assert.deepEqual(await api.crearCuenta(' Ana@Ejemplo.MX ', 'contrasena-larga', 'https://agora.mx/'), { confirmar: true })
   assert.deepEqual(llamadas[0], { email: 'ana@ejemplo.mx', password: 'contrasena-larga', options: { emailRedirectTo: 'https://agora.mx/' } })
+
+  await api.crearCuenta('ana@ejemplo.mx', 'contrasena-larga', undefined, undefined, '  Ana   María ')
+  assert.deepEqual(llamadas[1], { email: 'ana@ejemplo.mx', password: 'contrasena-larga', options: { data: { nombre_visible: 'Ana María' } } })
 
   respuesta = { data: { session: null }, error: { code: 'user_already_exists', status: 422 } }
   assert.deepEqual(await api.crearCuenta('ana@ejemplo.mx', 'contrasena-larga'), { confirmar: true })

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { validarContrasena, validarCorreo } from '../../auth/alta-validacion'
+import { validarContrasena, validarCorreo, validarNombreVisible } from '../../auth/alta-validacion'
 import { urlDeRegreso } from '../../auth/cuenta'
 import { registroPaths } from '../../auth/registro-routes'
 import { useSession } from '../../auth/useSession'
@@ -20,11 +20,13 @@ export function CrearCuenta() {
 
 function FormularioCrear() {
   const { user, status } = useSession()
+  const [nombre, setNombre] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [correo, setCorreo] = useState('')
   const [captcha,setCaptcha]=useState('')
   const [captchaRevision,setCaptchaRevision]=useState(0)
   const [contrasena, setContrasena] = useState('')
-  const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
+  const [errores, setErrores] = useState<{ nombre?: string; correo?: string; contrasena?: string; acepta?: string }>({})
   const [fallo, setFallo] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [enviadoA, setEnviadoA] = useState<string | null>(null)
@@ -44,17 +46,19 @@ function FormularioCrear() {
     e.preventDefault()
     if (enCurso.current) return
     const siguientes = {
+      nombre: validarNombreVisible(nombre) ?? undefined,
+      acepta: acepta ? undefined : 'Acepta los términos y el aviso de privacidad para continuar.',
       correo: validarCorreo(correo) ?? undefined,
       contrasena: validarContrasena(contrasena) ?? undefined,
     }
     setErrores(siguientes)
     setFallo(null)
-    if (siguientes.correo || siguientes.contrasena) return
+    if (siguientes.nombre || siguientes.correo || siguientes.contrasena || siguientes.acepta) return
     if(!captcha){setFallo('Completa la verificación antiabuso.');return}
     enCurso.current = true
     setEnviando(true)
     try {
-      const { confirmar } = await cuenta.crearCuenta(correo, contrasena, urlDeRegreso(window.location), captcha)
+      const { confirmar } = await cuenta.crearCuenta(correo, contrasena, urlDeRegreso(window.location), captcha, nombre)
       if (confirmar) setEnviadoA(correo.trim().toLowerCase())
       else window.location.hash = registroPaths.registro
     } catch (err) {
@@ -70,15 +74,26 @@ function FormularioCrear() {
     <Pantalla portada modo="crear">
       <CabeceraAcceso titulo="Comencemos juntos" texto="Crea tu cuenta para donar, participar y seguir las causas. Si representas una organización, después podrás pedir su alta." alterno="entrar" />
       <Card>
-        <div className="reg-auth__form-head"><span>Bienvenido a Ágora</span><h2>Crea tu cuenta</h2><p>Solo necesitamos tu correo y una contraseña. Tu nombre y foto se pueden añadir luego en Cuenta.</p></div>
+        <div className="reg-auth__form-head"><span>Bienvenido a Ágora</span><h2>Crea tu cuenta</h2><p>Tu nombre, tu correo y una contraseña. La foto la puedes añadir luego en Cuenta.</p></div>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
+          <Campo etiqueta="Nombre" error={errores.nombre} pista="Así te verá la comunidad. No uses tu correo.">
+            {(props) => <input {...props} type="text" autoComplete="name" value={nombre}
+              onChange={(e) => setNombre(e.target.value)} maxLength={80} required />}
+          </Campo>
           <Campo etiqueta="Correo" error={errores.correo} pista="Te enviaremos un enlace para confirmarlo.">
             {(props) => <input {...props} type="email" inputMode="email" autoComplete="email" value={correo}
               onChange={(e) => setCorreo(e.target.value)} maxLength={254} required />}
           </Campo>
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena}
             autoComplete="new-password" conMedidor />
-          <LegalLinks className="reg-muted" lead="Al crear tu cuenta, lees y aceptas el" />
+          <div className="reg-field">
+            <div className="reg-check">
+              <input id="acepta-terminos" type="checkbox" aria-label="Acepto los términos de uso y el aviso de privacidad" checked={acepta} aria-invalid={Boolean(errores.acepta)}
+                aria-describedby={errores.acepta ? 'acepta-terminos-error' : undefined} onChange={(e) => setAcepta(e.target.checked)} />
+              <LegalLinks className="reg-muted" lead="He leído y acepto el" />
+            </div>
+            {errores.acepta ? <span id="acepta-terminos-error" className="reg-field__error" role="alert">{errores.acepta}</span> : null}
+          </div>
           <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
           <Button type="submit" variant="ink" size="lg" block disabled={enviando}>

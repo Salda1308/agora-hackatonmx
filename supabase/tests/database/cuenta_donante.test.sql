@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(18);
 insert into auth.users(id,email,email_confirmed_at) values
  ('77000000-0000-0000-0000-000000000001','uno@ejemplo.test',now()),
  ('77000000-0000-0000-0000-000000000002','dos@ejemplo.test',now()),
@@ -40,5 +40,12 @@ select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-00000000
 select is((select count(*) from public.mis_donaciones()),0::bigint,'Otro donante no ve pagos ajenos');
 reset role;
 select is((select donante_id from public.pagos where id='77000000-0000-0000-0000-000000000020'),'77000000-0000-0000-0000-000000000001'::uuid,'Pago ligado a cuenta');
+insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
+ ('77000000-0000-0000-0000-000000000004','cuatro@ejemplo.test',now(),'{"nombre_visible":"  Ana   María  "}'),
+ ('77000000-0000-0000-0000-000000000005','cinco@ejemplo.test',now(),'{"nombre_visible":"x@y.mx"}'),
+ ('77000000-0000-0000-0000-000000000006','seis@ejemplo.test',now(),'{}');
+select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000004'),'Ana María','El nombre del registro se limpia y se guarda');
+select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000005'),'Donante','Un nombre con arroba se descarta');
+select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000006'),'Donante','Sin nombre queda Donante');
 select * from finish();
 rollback;

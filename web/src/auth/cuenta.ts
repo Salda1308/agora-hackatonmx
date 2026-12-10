@@ -57,11 +57,11 @@ export function createCuentaApi(client: CuentaClient | null) {
       if(error) throw new Error(error.code === 'weak_password' ? 'Usa una contraseña más segura.' : 'El enlace no es válido o venció. Solicita uno nuevo.')
     },
     /** Devuelve `confirmar: true` si hay que revisar el correo antes de entrar. */
-    async crearCuenta(email: string, password: string, redirectTo?: string, captchaToken?: string): Promise<{ confirmar: boolean }> {
+    async crearCuenta(email: string, password: string, redirectTo?: string, captchaToken?: string, nombre?: string): Promise<{ confirmar: boolean }> {
       const { data, error } = await cliente().auth.signUp({
         email: email.trim().toLowerCase(),
         password,
-        options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), ...(captchaToken ? { captchaToken } : {}) },
+        options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), ...(captchaToken ? { captchaToken } : {}), ...(nombre ? { data: { nombre_visible: nombre.trim().replace(/\s+/g, ' ') } } : {}) },
       })
       if (error) {
         const mensaje = mensajeRegistro(error)

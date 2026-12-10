@@ -65,6 +65,15 @@ export function validarCorreo(correo: string): string | null {
   return null
 }
 
+/** Nombre visible del registro: mismas reglas que aplica la base (2 a 80, sin arroba). */
+export function validarNombreVisible(nombre: string): string | null {
+  const valor = nombre.trim().replace(/\s+/g, ' ')
+  if (valor.length < 2) return 'Escribe tu nombre (mínimo 2 letras).'
+  if (valor.length > 80) return 'Usa un nombre de hasta 80 caracteres.'
+  if (valor.includes('@')) return 'Escribe tu nombre, no un correo.'
+  return null
+}
+
 export type FuerzaContrasena = 'corta' | 'debil' | 'buena' | 'fuerte'
 
 export function fuerzaContrasena(contrasena: string): FuerzaContrasena {
