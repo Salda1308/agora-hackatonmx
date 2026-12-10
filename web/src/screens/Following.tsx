@@ -24,7 +24,7 @@ export function Following() {
   return () => { vigente=false }
  },[user,intento])
  const resultado=lectura?.usuario===user?.id ? lectura : null
- return <main className="screen"><div className="screen__body screen__body--top">
+ return <main className="screen"><div className="screen__body screen__body--top fol">
   <div className="fol-head">
    <h1 className="page-title">Mis donaciones</h1>
    {user && supabase ? <Button variant="outline" className="fol-refresh" disabled={actualizando} onClick={()=>{setActualizando(true);setIntento(n=>n+1)}}>{actualizando ? 'Actualizando…' : 'Actualizar'}</Button> : null}

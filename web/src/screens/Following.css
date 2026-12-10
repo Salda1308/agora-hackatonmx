@@ -1,13 +1,21 @@
 /* Mis donaciones (#/siguiendo). Solo tokens semánticos; móvil primero. */
 
 /* Título a la izquierda y "Actualizar" a la derecha; en móvil estrecho el botón baja sin estirarse. */
+.fol {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+}
 .fol-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-3);
+  text-align: center;
 }
+.fol-msg { text-align: center; }
+.fol > .ui-button { justify-self: center; }
 .fol-head .page-title {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -58,9 +66,4 @@
   margin: 0;
 }
 
-@media (min-width: 1024px) {
-  .fol-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
+

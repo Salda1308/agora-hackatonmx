@@ -236,7 +236,7 @@
 }
 /* D9: en escritorio los formularios de acceso conservan un ancho de lectura. */
 @media (min-width: 1024px) {
-  .screen:has(.reg-auth):not(:has(.reg-dual)) { max-width: 640px; }
+  .screen:has(.reg-auth):not(:has(.reg-dual)) { max-width: 640px; margin-inline: auto; }
 }
 
 .reg-stack {
@@ -264,9 +264,10 @@
   margin-inline: auto;
 }
 .reg-links {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  justify-content: center;
   text-align: center;
 }
 .reg-links a {
