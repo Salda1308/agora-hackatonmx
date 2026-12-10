@@ -130,3 +130,163 @@ La fundación publica con fecha futura de hasta 20 días. Al pagarse todas las u
 `cancelar_solicitud(uuid,text)` permite a la fundación cancelar sin pagos, reservas ni pedidos. La cancelación moderada se ejecuta solo por backend con `cancelar_solicitud_moderacion(solicitud_uuid, moderador_uuid::text, motivo)`. El segundo argumento ya no es un nombre libre: identifica una cuenta activa de `privado.moderadores`; se guardan actor_id y correo. Si la llamada lleva identidad de usuario, se exige que sea ese moderador con MFA aal2. La operación es atómica con su registro. No se añadió botón de cancelación en el panel.
 
 Después del retiro único de AGO-43, inhabilitar con suspendida, cancelada, retirada o activo=false y registrar cada acción en acciones_moderacion con actor_id. El retiro alojado y la guía de operación de AGO-44 siguen pendientes; no se ejecutan desde esta rama. La baja de cuenta sigue siendo la de P1.
+
+## Cuenta de cobro de una tienda
+
+Una tienda cobra solo si tiene una fila en `public.tiendas_cobro` y un secreto de Supabase con el nombre que dice su `credencial_ref` (`PEY_TIENDA_<SLUG>`). No hay pantalla para esto: se hace en sesión, con dos personas, y cada acción deja una fila en `public.acciones_moderacion`.
+
+Papeles en cada procedimiento:
+
+- Quien autoriza: la persona que aprueba el paso por escrito en el chat del equipo.
+- Quien guarda el secreto: la persona que pega el valor en el panel de Supabase. No es quien ejecuta el SQL cuando hay dos personas disponibles.
+- Quien ejecuta: la persona con acceso a `postgres` que corre el SQL en el editor del panel.
+
+Reglas que no se rompen:
+
+- Ningún valor de clave, de webhook o de contraseña se escribe en chat, correo, captura, commit ni en la documentación. Solo se escribe el nombre del secreto.
+- Secreto primero, fila después. Con fila y sin secreto, `crear-cobro` responde `CONFIGURACION_INCOMPLETA`; sin fila responde `TIENDA_SIN_CUENTA`. Ninguno cobra.
+- Nada se borra: la fila de `tiendas_cobro` se conserva al retirar. `acciones_moderacion` solo admite inserts (los UPDATE, DELETE y TRUNCATE están bloqueados), así que una corrección se registra como una fila nueva.
+- Antes de anunciar a una tienda como lista para cobrar, se corre la prueba de $0.01 (`probar_cobro`).
+
+### habilitar_cobro
+
+1. Confirmar que la solicitud de alta de la tienda está aprobada y que el RFC pasó la revisión de moderación.
+2. Verificar la cuenta de cobro en vivo, con la pantalla de la tienda abierta: el titular coincide con el nombre de la solicitud, y los últimos 4 dígitos de la CLABE (si se muestran) se anotan sin guardar la cuenta completa. No se copia el RFC a ningún documento.
+3. Guardar el secreto `PEY_TIENDA_<SLUG>` en el panel de Supabase (Edge Functions, Secrets) con este formato, sustituyendo solo la clave en el panel:
+
+   ```json
+   { "apiKey": "<pegar en el panel>", "useLinkedAccount": true }
+   ```
+
+   Se usa `bankAccountId` en lugar de `useLinkedAccount` si la cuenta de cobro lo requiere. Nunca los dos: el código los rechaza. No usar `supabase secrets set` con el valor en la línea de comandos.
+4. Ejecutar en el editor SQL (una sola transacción). Sustituir `<solicitud_id>`, `<SLUG>`, `<S>`, `<J>` y los datos verificados:
+
+   ```sql
+   begin;
+   insert into public.tiendas_cobro (organizacion_id, titular_nombre, rfc, clabe_ultimos4, credencial_ref)
+   select p.organizacion_id, '<titular verificado>', s.rfc, '<4 dígitos o null>', 'PEY_TIENDA_<SLUG>'
+   from public.solicitudes_alta s
+   join public.perfiles p on p.id = s.usuario_id
+   where s.id = '<solicitud_id>' and s.estado = 'aprobada' and s.rol = 'tienda';
+
+   insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+   select '<quien ejecuta>', 'habilitar_cobro', 'organizaciones', p.organizacion_id,
+          'Titular y últimos 4 verificados en sesión. Autoriza: <S>. Secreto guardado por: <J>. Secreto: PEY_TIENDA_<SLUG>.'
+   from public.solicitudes_alta s
+   join public.perfiles p on p.id = s.usuario_id
+   where s.id = '<solicitud_id>';
+   commit;
+   ```
+
+   Si la tienda ya tiene fila, el `insert` falla por la clave primaria. Eso es la protección contra un alta duplicada; para cambiar una fila existente ver `rotar_cobro`, y para una tienda retirada ver `reactivar_cobro`.
+5. Comprobar sin exponer datos sensibles (no se selecciona `rfc`):
+
+   ```sql
+   select organizacion_id, titular_nombre, clabe_ultimos4, credencial_ref, actualizado_en
+   from public.tiendas_cobro where organizacion_id = '<organizacion_id>';
+   ```
+
+6. Si `pey-webhook` debe recibir los avisos de esta tienda, configurar su webhook en el portal de pey para la clave de Ágora y apuntar el secreto de firma a la lista `PEY_WEBHOOK_SECRETS` (lista de secretos separados por comas, sin valores en la documentación). Pey admite un webhook por clave, así que cada tienda con clave propia necesita su secreto en esa lista. Confirmar si el cambio exige redeploy de la función (por confirmar).
+
+### probar_cobro
+
+Hacer el cobro de prueba antes de anunciar la tienda:
+
+1. Usar una solicitud de prueba con un solo artículo de $0.01, claramente nombrado como prueba, publicada por una fundación verificada. El precio queda congelado al publicar.
+2. Quien autoriza confirma por escrito en el chat. Una persona del equipo paga $0.01 con QR desde su propia app bancaria. Repetir con enlace de pago y, si la tienda lo usa, con push.
+3. La tienda o quien revisa confirma en su propio movimiento que entró el monto a su cuenta. El pago debe quedar en `pagado` por webhook. No marcar nada a mano.
+4. Registrar la prueba (pago, método y resultado; el identificador del pago es un UUID, no un dato personal):
+
+   ```sql
+   insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+   values ('<quien ejecuta>', 'probar_cobro', 'pagos', '<pago_id>',
+           'Prueba de 0.01 por <QR o enlace o push>. Resultado: <pagado o el que sea>. Autoriza: <S>.');
+   ```
+
+5. Después, cerrar o cancelar la solicitud de prueba y desactivar el artículo, para que no se vea como donación real. El $0.01 queda en la cuenta de la tienda y no hay reembolso desde la plataforma.
+
+Si la prueba falla, la tienda no se anuncia y el cobro sigue sin habilitar. Los códigos de error y su causa probable están en `supabase/functions/crear-cobro/README.md`.
+
+### rotar_cobro
+
+Rotación sin cortar el servicio, o después de una sospecha de fuga (en ese caso, suspender primero, ver más abajo):
+
+1. La tienda crea una clave nueva y dedicada en su portal de pey y configura su webhook.
+2. Guardar el valor como un secreto nuevo `PEY_TIENDA_<SLUG>_V2` en el panel. El secreto anterior sigue ahí.
+3. Quien autoriza confirma por escrito. Ejecutar:
+
+   ```sql
+   begin;
+   update public.tiendas_cobro
+   set credencial_ref = 'PEY_TIENDA_<SLUG>_V2', actualizado_en = now()
+   where organizacion_id = '<organizacion_id>';
+
+   insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+   values ('<quien ejecuta>', 'rotar_cobro', 'organizaciones', '<organizacion_id>',
+           'Rotación a PEY_TIENDA_<SLUG>_V2. Autoriza: <S>. Motivo: <programada, evento o petición de la tienda>.');
+   commit;
+   ```
+
+4. Repetir la prueba de $0.01 con la clave nueva.
+5. Antes de revocar la clave anterior, revisar que no queden pagos pendientes de la tienda. Un pago en `creado` puede confirmarse con la clave anterior:
+
+   ```sql
+   select id, estado, metodo, monto_centavos, creado_en
+   from public.pagos
+   where tienda_id = '<organizacion_id>' and estado = 'creado'
+   order by creado_en;
+   ```
+
+   Esperar a que no queden pagos recientes en `creado`, o conciliarlos con el portal de pey. No marcar ninguno como `pagado` a mano.
+6. La tienda borra la clave anterior en su portal. Quien guarda el secreto borra `PEY_TIENDA_<SLUG>` del panel.
+
+### Suspender y reactivar
+
+Suspender frena las solicitudes nuevas de la tienda: `crear-cobro` responde 404 (`SOLICITUD_NO_DISPONIBLE`) para sus solicitudes. Es reversible.
+
+```sql
+begin;
+update public.organizaciones set suspendida = true where id = '<organizacion_id>';
+insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+values ('<quien ejecuta>', 'suspender', 'organizaciones', '<organizacion_id>', 'Motivo: <texto>. Autoriza: <S>.');
+commit;
+```
+
+Reactivar usa el mismo patrón con `suspendida = false` y la acción `reactivar`. Antes de reactivar una tienda que tuvo una sospecha de fuga, hacer la prueba de $0.01.
+
+### retirar_cobro
+
+Retirar se hace inhabilitando, no borrando (la fila se conserva con sus datos para conciliar pagos viejos):
+
+1. Quien autoriza decide el retiro y lo anota con el motivo.
+2. Revisar pagos en `creado` (consulta de `rotar_cobro`, paso 5) y conciliarlos antes de suspender, para no generar pagos sin pedido.
+3. Suspender la tienda (sección anterior).
+4. Decidir qué pasa con las solicitudes publicadas de esa tienda: cancelarlas o reasignarlas. No se dejan visibles con un cobro que va a fallar.
+5. La tienda borra su clave en el portal de pey. Quien guarda el secreto borra `PEY_TIENDA_<SLUG>` del panel. La fila de `tiendas_cobro` no se borra.
+6. Registrar la acción:
+
+   ```sql
+   insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+   values ('<quien ejecuta>', 'retirar_cobro', 'organizaciones', '<organizacion_id>',
+           'Cuenta de cobro inhabilitada: tienda suspendida, clave revocada por la tienda, secreto retirado, fila conservada. Autoriza: <S>. Motivo: <texto>.');
+   ```
+
+Hoy la tabla `tiendas_cobro` no tiene columna de inhabilitado, así que la señal de retiro es la suspensión más la fila `retirar_cobro` (por confirmar si se agrega la columna). Si alguien reactiva la tienda sin una nueva clave, `crear-cobro` responde `CONFIGURACION_INCOMPLETA` y no cobra.
+
+### reactivar_cobro
+
+Una tienda retirada reactivada es una rotación, porque la fila ya existe: la tienda crea una clave nueva, se guarda como `PEY_TIENDA_<SLUG>_V2` (o un nombre nuevo), se ejecuta el `update` de `rotar_cobro`, se quita la suspensión y se repite la prueba de $0.01. Registrar `reactivar_cobro` con el motivo y las dos personas.
+
+### Salida de una persona con acceso
+
+Quitar su acceso al proyecto de Supabase y a cualquier otro servicio el mismo día. Rotar los secretos del proyecto y de cada tienda con una sesión de `rotar_cobro`. Registrar `rotar_cobro` con el motivo "salida de persona con acceso", sin su nombre.
+
+## Guía de moderación (operación diaria)
+
+- Revisar cada día las alertas A1 a A8 de [docs/arquitectura/arquitectura-objetivo.md](../docs/arquitectura/arquitectura-objetivo.md), sección 6. Las de severidad Crítica y Alta se atienden el mismo día. El procedimiento por escenario está en [docs/arquitectura/entornos.md](../docs/arquitectura/entornos.md), sección 6.
+- Visitar el panel de Supabase cada 2 o 3 días para que el proyecto no quede pausado por inactividad (D1).
+- Recordatorio mensual: confirmar que cada clave de la tabla de `docs/arquitectura/entornos.md` sigue existiendo, que no hay accesos de personas que ya no están, que `PEY_MAXIMO_CENTAVOS` sigue en 20000 y que no quedan pagos viejos en `creado` sin conciliar.
+- Cambiar una clave solo por evento (sospecha de fuga, salida de una persona, cambio de tienda o de dominio), no por calendario.
+- No hay respaldo automático en el plan Free (D2). El respaldo manual está en `supabase/MONITOREO.md`.
+- Pagos sin conciliar: consultar `privado.pagos_sin_conciliar(30)` desde el editor SQL del panel. El esquema `privado` no está expuesto por la API, así que solo se consulta desde el editor SQL. El umbral de 30 minutos está pendiente de confirmar.
+- Las acciones de moderación quedan en `acciones_moderacion`. Por confirmar: si el campo `actor_id` queda vacío cuando el SQL se ejecuta desde el editor del panel (el disparador lo toma de `auth.uid()`).
