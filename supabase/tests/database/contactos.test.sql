@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(11);
 insert into public.jornadas(id,organizacion_id,titulo,inicia_en,termina_en,cupos)
 values('63000000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000001','Contacto prueba',now()+interval '1 day',now()+interval '2 days',5);
 insert into public.inscripciones_jornada(id,jornada_id,usuario_id,nombre_contacto,contacto,asistentes)
@@ -18,6 +18,12 @@ select throws_ok($$truncate privado.consultas_contacto$$,'42501','El registro de
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000004","role":"authenticated"}',true);
 select lives_ok($$select public.consultar_inscripcion('63000000-0000-0000-0000-000000000002')$$,'Titular consulta por vía auditada');
+select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
+select is(public.consultar_inscripcion('63000000-0000-0000-0000-000000000002'),null::jsonb,'UUID ajeno no da datos personales por el folio');
+select is(public.consultar_inscripcion('63000000-0000-0000-0000-000000000099'),null::jsonb,'UUID inexistente tampoco da datos');
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select throws_ok($$select public.consultar_inscripcion('63000000-0000-0000-0000-000000000002')$$,'42501',null,'anónimo no consulta una inscripción por UUID');
 reset role;
 select * from finish();
 rollback;

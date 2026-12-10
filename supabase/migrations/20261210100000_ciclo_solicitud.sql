@@ -162,7 +162,9 @@ begin
 
   select coalesce(sum(unidades_pagadas), 0) into v_pagadas
   from public.solicitud_articulos where solicitud_id = p_solicitud;
-  if v_pagadas > 0 or exists (select 1 from public.pedidos where solicitud_id = p_solicitud) then
+  if v_pagadas > 0
+     or exists (select 1 from public.pedidos where solicitud_id = p_solicitud)
+     or exists (select 1 from public.pagos where solicitud_id = p_solicitud and estado in ('creado', 'pagado')) then
     raise exception 'La solicitud ya recibió pagos: solo moderación puede cancelarla'
       using errcode = '42501';
   end if;
@@ -189,7 +191,23 @@ set search_path = ''
 as $$
 declare
   v_estado public.solicitud_estado;
+  v_actor uuid;
+  v_moderador text;
 begin
+  -- P1: el backend identifica una cuenta real del equipo, no un nombre libre.
+  v_actor := p_moderador::uuid;
+  select u.email into v_moderador
+  from privado.moderadores m join auth.users u on u.id = m.usuario_id
+  where m.usuario_id = v_actor and privado.cuenta_activa(m.usuario_id);
+  if v_moderador is null then
+    raise exception 'Indica una cuenta moderadora activa' using errcode = '42501';
+  end if;
+  if auth.uid() is not null then
+    perform privado.moderador_actual();
+    if auth.uid() <> v_actor then
+      raise exception 'No puedes atribuir una acción a otra cuenta' using errcode = '42501';
+    end if;
+  end if;
   if nullif(trim(p_motivo), '') is null then
     raise exception 'Moderación cancela con un motivo' using errcode = '23514';
   end if;
@@ -206,8 +224,8 @@ begin
       cancelada_por = 'moderacion', motivo_cancelacion = trim(p_motivo)
   where id = p_solicitud;
 
-  insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
-  values (p_moderador, 'cancelar_solicitud', 'solicitudes', p_solicitud, trim(p_motivo));
+  insert into public.acciones_moderacion (actor_id, moderador, accion, objetivo_tabla, objetivo_id, motivo)
+  values (v_actor, v_moderador, 'cancelar_solicitud', 'solicitudes', p_solicitud, trim(p_motivo));
 end;
 $$;
 
@@ -227,10 +245,14 @@ set search_path = ''
 as $$
 declare
   v_estado public.solicitud_estado;
+  v_cancelada_por text;
 begin
   if old.estado = 'preparando' and new.estado = 'listo' then
-    select estado into v_estado from public.solicitudes where id = new.solicitud_id;
-    if v_estado is distinct from 'cerrada' then
+    select estado, cancelada_por into v_estado, v_cancelada_por
+    from public.solicitudes where id = new.solicitud_id;
+    -- Excepción autorizada: entregar solo lo pagado tras cancelación moderada.
+    if v_estado is distinct from 'cerrada'
+       and not coalesce(v_estado = 'cancelada' and v_cancelada_por = 'moderacion', false) then
       raise exception 'La solicitud aún no cumple su meta ni venció su fecha'
         using errcode = '23514';
     end if;
@@ -300,3 +322,37 @@ $$;
 
 revoke all on function public.publicar_solicitud(uuid, text, jsonb, text, text, date) from public, anon;
 grant execute on function public.publicar_solicitud(uuid, text, jsonb, text, text, date) to authenticated;
+
+-- Los permisos por defecto de nuevas funciones no sustituyen estos GRANT explícitos.
+grant execute on function public.cerrar_solicitudes_vencidas() to service_role;
+grant execute on function public.cancelar_solicitud_moderacion(uuid, text, text) to service_role;
+
+-- DT-06: el UPDATE directo no puede saltarse las reglas de las RPC.
+create function privado.validar_transicion_solicitud()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.estado in ('cerrada', 'cancelada') and new.estado is distinct from old.estado then
+    raise exception 'Una solicitud cerrada o cancelada no se reabre' using errcode = '23514';
+  end if;
+  if new.estado = 'cancelada' and old.estado is distinct from 'cancelada' then
+    if new.cancelada_por is null or new.cerrada_motivo is distinct from 'cancelada' or new.cerrada_en is null then
+      raise exception 'Usa la función de cancelación para conservar la auditoría' using errcode = '42501';
+    end if;
+    if new.cancelada_por = 'fundacion' and (
+      exists(select 1 from public.solicitud_articulos where solicitud_id=new.id and unidades_pagadas>0)
+      or exists(select 1 from public.pedidos where solicitud_id=new.id)
+      or exists(select 1 from public.pagos where solicitud_id=new.id and estado in ('creado','pagado'))
+    ) then
+      raise exception 'La solicitud ya recibió pagos: solo moderación puede cancelarla' using errcode = '42501';
+    end if;
+  end if;
+  -- El cierre automático conserva motivo y fecha; el cliente carece de GRANT para inventarlos.
+  if new.estado = 'cerrada' and old.estado = 'publicada'
+     and (new.cerrada_en is null or new.cerrada_motivo not in ('meta','vencimiento') or new.cerrada_motivo is null) then
+    raise exception 'La solicitud se cierra por meta o vencimiento' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function privado.validar_transicion_solicitud() from public,anon,authenticated;
+create trigger solicitudes_y_validar_transicion before update of estado on public.solicitudes
+for each row execute function privado.validar_transicion_solicitud();

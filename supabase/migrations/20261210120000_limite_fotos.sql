@@ -28,6 +28,12 @@ begin
     return new;
   end if;
 
+  -- Serializa los contadores de una organización antes de contar: dos subidas
+  -- concurrentes no deben aceptar a la vez la quinta o la undécima imagen.
+  select p.organizacion_id into v_org
+  from public.publicaciones p where p.id = new.publicacion_id;
+  perform pg_advisory_xact_lock(hashtextextended('ago76:fotos:' || v_org::text, 0));
+
   -- 4 por publicación.
   select count(*) into v_en_publicacion
   from public.publicacion_medios
@@ -37,8 +43,6 @@ begin
   end if;
 
   -- 10 por organización al día.
-  select p.organizacion_id into v_org
-  from public.publicaciones p where p.id = new.publicacion_id;
 
   select count(*) into v_en_dia
   from public.publicacion_medios m

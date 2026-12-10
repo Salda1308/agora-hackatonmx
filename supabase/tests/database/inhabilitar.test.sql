@@ -9,9 +9,9 @@ select plan(8);
 
 -- Fixtures (como postgres, sin RLS) ------------------------------------------
 
-insert into auth.users (id, aud, role, email) values
-  ('c7800000-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 'fundacion-c78@ejemplo.test'),
-  ('c7800000-0000-0000-0000-0000000000a1', 'authenticated', 'authenticated', 'tienda-c78@ejemplo.test');
+insert into auth.users (id, aud, role, email, email_confirmed_at) values
+  ('c7800000-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 'fundacion-c78@ejemplo.test', now()),
+  ('c7800000-0000-0000-0000-0000000000a1', 'authenticated', 'authenticated', 'tienda-c78@ejemplo.test', now());
 
 insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada) values
   ('c7810000-0000-0000-0000-000000000001', 'fundacion', 'asilo', 'Fundación C78', 'fundacion-c78', true),
@@ -19,7 +19,10 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
 
 insert into public.perfiles (id, rol, organizacion_id) values
   ('c7800000-0000-0000-0000-0000000000f1', 'fundacion', 'c7810000-0000-0000-0000-000000000001'),
-  ('c7800000-0000-0000-0000-0000000000a1', 'tienda', 'c7810000-0000-0000-0000-000000000002');
+  ('c7800000-0000-0000-0000-0000000000a1', 'tienda', 'c7810000-0000-0000-0000-000000000002') on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id;
+
+insert into auth.users(id,aud,role,email,email_confirmed_at)
+values('c7800000-0000-0000-0000-0000000000d1','authenticated','authenticated','donante-c78@ejemplo.test',now());
 
 -- Solicitud con pago y pedido (lo que debe conservarse).
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos) values
@@ -30,9 +33,9 @@ insert into public.solicitudes (id, organizacion_id, tienda_id, titulo, estado, 
 insert into public.solicitud_articulos (id, solicitud_id, articulo_id, cantidad, unidades_pagadas) values
   ('c7840000-0000-0000-0000-000000000001', 'c7830000-0000-0000-0000-000000000001',
    'c7820000-0000-0000-0000-000000000001', 10, 2);
-insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, estado, pagado_en) values
+insert into public.pagos (id, solicitud_id, tienda_id, monto_centavos, metodo, estado, pagado_en, donante_id) values
   ('c7850000-0000-0000-0000-000000000001', 'c7830000-0000-0000-0000-000000000001',
-   'c7810000-0000-0000-0000-000000000002', 20000, 'qr', 'pagado', now());
+   'c7810000-0000-0000-0000-000000000002', 20000, 'qr', 'pagado', now(), 'c7800000-0000-0000-0000-0000000000d1');
 insert into public.pedidos (id, solicitud_id, tienda_id) values
   ('c7860000-0000-0000-0000-000000000001', 'c7830000-0000-0000-0000-000000000001', 'c7810000-0000-0000-0000-000000000002');
 
@@ -44,8 +47,8 @@ insert into public.publicaciones (id, organizacion_id, texto, consentimiento) va
 insert into public.jornadas (id, organizacion_id, titulo, inicia_en, termina_en, cupos) values
   ('c7880000-0000-0000-0000-000000000001', 'c7810000-0000-0000-0000-000000000001',
    'Jornada C78', now() + interval '1 day', now() + interval '1 day 3 hours', 5);
-insert into public.inscripciones_jornada (id, jornada_id, nombre_contacto, contacto, asistentes) values
-  ('c7890000-0000-0000-0000-000000000001', 'c7880000-0000-0000-0000-000000000001', 'Voluntaria', 'v@ejemplo.test', 1);
+insert into public.inscripciones_jornada (id, jornada_id, usuario_id, nombre_contacto, contacto, asistentes) values
+  ('c7890000-0000-0000-0000-000000000001', 'c7880000-0000-0000-0000-000000000001', 'c7800000-0000-0000-0000-0000000000f1', 'Voluntaria', 'v@ejemplo.test', 1);
 
 -- Como la fundación -----------------------------------------------------------
 

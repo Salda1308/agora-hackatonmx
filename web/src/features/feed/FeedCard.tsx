@@ -9,7 +9,7 @@ import { IconComment, IconHeart } from '../../components/ui/icons'
 import { paths } from '../../lib/router'
 import { RequestImage } from '../../components/RequestImage'
 import { SOON, toggleLike, type FeedItem } from './api'
-import { categoryFrom, extraNumber, extraText, formatDate, storeName } from './presentation'
+import { requestCategory, extraNumber, extraText, formatDate, storeName } from './presentation'
 
 export function FeedCard({ item, social, onComments, onChange }: {
   item: FeedItem; social: boolean; onComments: () => void; onChange: (item: FeedItem) => void
@@ -61,8 +61,8 @@ export function FeedCard({ item, social, onComments, onChange }: {
       </div>}
     </> : item.tipo === 'solicitud' ? <>
       <a className="feed-cause-visual" href={paths.request(item.id)} aria-label={`Ver causa: ${item.titulo}`}>
-        <RequestImage src={media.find(m => m.tipo === 'imagen')?.src} category={categoryFrom(`${item.titulo ?? ''} ${item.texto ?? ''} ${item.extra.categoria ?? ''}`)} title={item.titulo ?? ''} note />
-        <FloatingChip>{categoryFrom(`${item.titulo ?? ''} ${item.texto ?? ''} ${item.extra.categoria ?? ''}`)}</FloatingChip>
+        <RequestImage src={media.find(m => m.tipo === 'imagen')?.src} category={requestCategory(item)} title={item.titulo ?? ''} note />
+        <FloatingChip>{requestCategory(item)}</FloatingChip>
       </a>
       <div className="feed-card__copy">
         <h2><a href={paths.request(item.id)}>{item.titulo}</a></h2>

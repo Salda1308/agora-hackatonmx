@@ -72,7 +72,7 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
   const [descripcion, setDescripcion] = useState(previo?.descripcion ?? '')
   const [mananaISO] = useState(() => new Date(Date.now() + 86400000).toLocaleDateString('en-CA'))
   const [topeISO] = useState(() => new Date(Date.now() + 20 * 86400000).toLocaleDateString('en-CA'))
-  const [fechaLimite, setFechaLimite] = useState(topeISO)
+  const [fechaLimite, setFechaLimite] = useState(previo?.fechaLimite && previo.fechaLimite >= mananaISO && previo.fechaLimite <= topeISO ? previo.fechaLimite : topeISO)
   const [imagen, setImagen] = useState<File | null>(previo?.imagen ?? null)
   const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [errores, setErrores] = useState<ErroresPaso>({})
@@ -82,8 +82,8 @@ function Solicitud({ tienda, organizacionId }: { tienda: TiendaPublica; organiza
   const catalogo = useLectura(() => cargarCatalogo(tienda.id), [tienda.id])
 
   useEffect(() => {
-    if (!publicada) guardarBorrador({ organizacionId, tiendaId: tienda.id, cantidades, titulo, descripcion, imagen })
-  }, [organizacionId, tienda.id, cantidades, titulo, descripcion, imagen, publicada])
+    if (!publicada) guardarBorrador({ organizacionId, tiendaId: tienda.id, cantidades, titulo, descripcion, imagen, fechaLimite })
+  }, [organizacionId, tienda.id, cantidades, titulo, descripcion, imagen, fechaLimite, publicada])
 
   const primero = useRef(true)
   useEffect(() => {

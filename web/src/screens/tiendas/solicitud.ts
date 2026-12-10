@@ -119,6 +119,7 @@ export interface Borrador {
   titulo: string
   descripcion: string
   imagen: File | null
+  fechaLimite?: string
 }
 
 let guardado: Borrador | null = null

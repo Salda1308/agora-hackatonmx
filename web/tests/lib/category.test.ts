@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { categoryFor, CATEGORIES, type Category } from '../../src/lib/category.ts'
-import { categoryFrom } from '../../src/features/feed/presentation.ts'
+import { requestCategory, categoryFrom } from '../../src/features/feed/presentation.ts'
 
 // AGO-76 (bloque D): una sola función de clasificación. Estos casos usan nombres de
 // artículos reales del seed (supabase/datos-ejemplo/aplicar.sql) y vigilan que no se
@@ -67,4 +67,14 @@ test('las dos rutas (artículos y feed) devuelven lo mismo para la misma solicit
   for (const texto of solicitudes) {
     assert.equal(categoryFrom(texto), categoryFor(texto), `las rutas difieren para "${texto}"`)
   }
+})
+
+test('Inicio y Solicitudes clasifican la despensa real por sus artículos, aunque el título solo diga despensa', () => {
+  const titulo = 'Despensa de noviembre para la Casa de la Abuela'
+  const articulos = 'Arroz 1 kg (ejemplo) Paquete de pañales adulto (ejemplo)'
+  const inicio = requestCategory({ titulo, texto: 'Preparamos tres comidas al día', extra: { categoria: articulos } })
+  assert.equal(inicio, categoryFor(articulos))
+  assert.equal(inicio, 'Salud')
+  // El caso detecta la regresión: clasificar solo el título daría Alimentos.
+  assert.notEqual(inicio, categoryFor(titulo))
 })

@@ -7,6 +7,11 @@ import type { FeedItem } from './api'
 export function categoryFrom(value: unknown): Category {
   return categoryFor(value)
 }
+/** Mismos artículos que Solicitudes y tienda; el título solo sirve de respaldo. */
+export function requestCategory(item: Pick<FeedItem, 'titulo' | 'texto' | 'extra'>): Category {
+  const names = item.extra.categoria
+  return categoryFor(typeof names === 'string' && names.trim() ? names : `${item.titulo ?? ''} ${item.texto ?? ''}`)
+}
 export function extraText(item: FeedItem, key: string): string {
   return typeof item.extra[key] === 'string' ? item.extra[key] as string : ''
 }

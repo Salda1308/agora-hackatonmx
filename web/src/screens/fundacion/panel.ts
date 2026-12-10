@@ -1,3 +1,4 @@
+import { categoryFor, type Category } from '../../lib/category.ts'
 import type { MiSolicitud } from './api.ts'
 
 /** Estado que ve la fundación en su panel; se deriva del estado guardado y del avance de pagos. */
@@ -46,23 +47,12 @@ export function ordenarJornadas<T extends ConInicio>(jornadas: T[], ahora: numbe
   return [...proximas, ...pasadas]
 }
 
-export type Categoria = 'agua' | 'alimentos' | 'escolar' | 'herramientas' | 'higiene'
+export type Categoria = Lowercase<Category>
 
-// Higiene va antes que alimentos para que "pasta dental" no se lea como pasta de comida.
-const PALABRAS: [Categoria, RegExp][] = [
-  ['higiene', /higiene|jabon|cepillo|pasta dental|champu|shampoo|toalla|panal|desinfect|cloro|limpieza/],
-  ['agua', /agua|garraf|potable|filtro|botella/],
-  ['escolar', /escolar|cuaderno|lapiz|libro|mochila|util|papel|colores|crayola/],
-  ['herramientas', /herramient|martillo|pintura|cemento|clavo|taladro|pala\b|escoba|cubeta|foco|lamina/],
-  ['alimentos', /alimento|arroz|frijol|aceite|despensa|comida|leche|harina|pasta|lata|atun|azucar|cereal/],
-]
-
-const sinAcentos = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-
-/** Categoría para la ilustración de una solicitud; null cuando ningún texto la delata. */
-export function categoriaDe(...textos: (string | null | undefined)[]): Categoria | null {
-  const todo = sinAcentos(textos.filter(Boolean).join(' '))
-  return PALABRAS.find(([, re]) => re.test(todo))?.[0] ?? null
+/** El panel utiliza los mismos artículos y clasificación que las otras pantallas. */
+export function categoriaDe(titulo: string, ...nombres: (string | null | undefined)[]): Categoria {
+  const articulos = nombres.filter(Boolean).join(' ')
+  return categoryFor(articulos || titulo).toLowerCase() as Categoria
 }
 
 const cuenta = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`

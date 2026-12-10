@@ -1,6 +1,7 @@
+import { CATEGORIES } from '../../lib/category.ts'
 import type { Category, PublicRequest } from '../requests/data'
 import type { FeedItem } from './api'
-import { categoryFrom, extraNumber, storeName } from './presentation.ts'
+import { requestCategory, extraNumber, storeName } from './presentation.ts'
 
 /** Causa normalizada para la portada; sale de `useRequests` o, si no hay, del feed. */
 export type Cause = {
@@ -14,7 +15,7 @@ export type Cause = {
   store: string
 }
 
-export const PORTADA_CATEGORIES: Category[] = ['Alimentos', 'Agua', 'Higiene', 'Escolar', 'Herramientas']
+export const PORTADA_CATEGORIES: Category[] = CATEGORIES
 
 export function causeFromRequest(request: PublicRequest): Cause {
   return {
@@ -28,7 +29,7 @@ export function causeFromRequest(request: PublicRequest): Cause {
 export function causeFromFeed(item: FeedItem): Cause {
   return {
     id: item.id, title: item.titulo ?? '', org: item.organizacion_nombre,
-    category: categoryFrom(`${item.titulo ?? ''} ${item.texto ?? ''} ${item.extra.categoria ?? ''}`),
+    category: requestCategory(item),
     total: extraNumber(item, 'unidades_totales'), paid: extraNumber(item, 'unidades_pagadas'),
     sample: item.extra.ejemplo === true, store: storeName(item),
   }
