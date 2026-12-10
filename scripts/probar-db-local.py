@@ -32,7 +32,7 @@ def run(command, log):
 running = False
 success = False
 try:
-    run([bindir/'initdb', '-D', work/'data', '-U', 'postgres', '-A', 'trust', '--no-locale'], 'init.log')
+    run([bindir/'initdb', '-D', work/'data', '-U', 'postgres', '-A', 'trust', '--no-locale', '-E', 'UTF8'], 'init.log')
     run([bindir/'pg_ctl', '-D', work/'data', '-l', work/'server.log', '-o', f'-p {port} -h 127.0.0.1 -k {work}', 'start'], 'start.log')
     running = True
     run([bindir/'createdb', '-h', work, '-p', port, '-U', 'postgres', 'ago75'], 'createdb.log')

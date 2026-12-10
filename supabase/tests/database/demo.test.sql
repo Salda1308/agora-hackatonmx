@@ -80,8 +80,8 @@ select throws_ok($$update public.perfiles set organizacion_id = 'f2000000-0000-0
 select throws_ok($$update public.organizaciones set verificada = false$$,
   '42501', null, 'demo no concede privilegios de moderación');
 select lives_ok($$insert into public.solicitudes (organizacion_id, tienda_id, titulo, estado)
-  values ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Solicitud demo', 'publicada')$$,
-  'fundación demo puede publicar una solicitud propia');
+  values ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002', 'Solicitud demo', 'borrador')$$,
+  'fundación demo crea una solicitud propia en borrador');
 select throws_ok($$insert into public.catalogo_articulos (tienda_id, nombre, precio_centavos)
   values ('f2000000-0000-0000-0000-000000000002', 'Artículo ajeno', 1)$$,
   '42501', null, 'fundación no crea artículos de la tienda');
