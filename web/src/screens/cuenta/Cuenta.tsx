@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { demoAccounts } from '../../auth/demo'
+import { rutaModeracion, tieneAccesoModeracion } from '../../auth/moderacion'
 import { categoriasFundacion } from '../../auth/alta-validacion'
 import { registroPaths } from '../../auth/registro-routes'
 import { roleLabels, roleNavigation } from '../../auth/roles'
@@ -23,6 +24,7 @@ import { cargarCatalogo, cargarMiTienda, cargarPedidos } from '../tienda/api'
 import type { Articulo, MiTienda, Pedido } from '../tienda/api'
 import { atajosCuenta, vistaCuenta } from './vista'
 import { BajaCuenta } from './BajaCuenta'
+import { PerfilCuenta } from './PerfilCuenta'
 import type { VistaCuenta } from './vista'
 import './cuenta.css'
 
@@ -33,6 +35,17 @@ import './cuenta.css'
 export default function Cuenta() {
   const { status, user, role, organizationId, error, retry, signOut } = useSession()
   const vista = vistaCuenta({ status, hasUser: Boolean(user), role, organizationId })
+  const [moderadorId, setModeradorId] = useState<string | null>(null)
+  const userId = user?.id
+  useEffect(() => {
+    let vigente = true
+    if (!userId || status !== 'ready') return
+    void tieneAccesoModeracion().then((acceso) => {
+      if (vigente) setModeradorId(acceso ? userId : null)
+    })
+    return () => { vigente = false }
+  }, [userId, status])
+  const esModerador = Boolean(userId && moderadorId === userId)
 
   return (
     <main className="screen">
@@ -54,11 +67,22 @@ export default function Cuenta() {
             }
           />
         ) : null}
+        {user && status === 'ready' ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} /> : null}
         {vista === 'invitado' ? <Comprador /> : null}
-        {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} email={user.email ?? null} /> : null}
+        {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} /> : null}
         {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}
         {vista === 'tienda' && organizationId ? <Tienda tiendaId={organizationId} /> : null}
-        {user ? <><p className="cta-muted">Identificador de cuenta: <code>{user.id}</code></p><Button variant="ghost" href="#/moderacion">Área del equipo de Ágora</Button><BajaCuenta /><Salir /></> : null}
+        {user ? <>
+          <Seccion titulo="Seguridad y acceso">
+            <Card className="cta-account-actions">
+              <p>Gestiona tu acceso y los datos asociados a esta cuenta.</p>
+              {esModerador ? <Button variant="outline" href={rutaModeracion}>Abrir moderación</Button> : null}
+              <details><summary>Identificador de cuenta</summary><code>{user.id}</code></details>
+            </Card>
+          </Seccion>
+          {!esModerador ? <BajaCuenta /> : null}
+          <Salir />
+        </> : null}
       </div>
     </main>
   )
@@ -372,18 +396,12 @@ function AccesoDemo() {
 
 const ETIQUETA_ALTA = { pendiente: 'En revisión', aprobada: 'Aprobada', rechazada: 'No aprobada' } as const
 
-function SinPerfil({ userId, email }: { userId: string; email: string | null }) {
+function SinPerfil({ userId }: { userId: string }) {
   const alta = useMiSolicitud(userId)
   const solicitud = alta.solicitud
 
   return (
     <>
-      <Card className="cta-hero">
-        <div className="cta-hero__copy">
-          <strong>{email ?? 'Tu cuenta'}</strong>
-          <span className="cta-muted">Cuenta personal. Confirma tu correo para donar e inscribirte.</span>
-        </div>
-      </Card>
       <Atajos vista="sin-perfil" />
 
       {alta.carga === 'cargando' ? <CocoLoading title="Consultando tu solicitud…" size={64} /> : null}
