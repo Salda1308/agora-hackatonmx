@@ -94,9 +94,7 @@ export function SessionControls() {
               </div>
             </div>
           ) : null}
-          {user && status === 'ready' && (role === 'comprador' || role === 'donante') && !demoAccounts.some((a) => a.email === user.email) ? (
-            <Button variant="outline" href={registroPaths.registro} onClick={cerrar}>Mi solicitud de alta</Button>
-          ) : null}
+          {user && status === 'ready' ? <Button variant="outline" href="#/cuenta" onClick={cerrar}>Mi cuenta</Button> : null}
           {user && moderadorId === userId && !demoEnabled ? <Button variant="outline" href={rutaModeracion} onClick={cerrar}>Moderación</Button> : null}
           {user ? <Button variant="ghost" disabled={busy || loading}
             onClick={() => { void changeAccount() }}>Cerrar sesión</Button> : null}

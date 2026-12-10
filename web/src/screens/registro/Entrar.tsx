@@ -7,6 +7,7 @@ import { rutaModeracion, tieneAccesoModeracion } from '../../auth/moderacion'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { CabeceraAcceso, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta, EstadoSesion, Pantalla } from './comun'
 
@@ -24,6 +25,7 @@ function FormularioEntrar() {
   const [fallo, setFallo] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [moderadorId, setModeradorId] = useState<string | null>(null)
+  const [consultadoId, setConsultadoId] = useState<string | null>(null)
   const enCurso = useRef(false)
   const userId = user?.id
 
@@ -31,20 +33,21 @@ function FormularioEntrar() {
     let vigente = true
     if (!userId || status !== 'ready') return
     void tieneAccesoModeracion().then((acceso) => {
-      if (vigente) setModeradorId(acceso ? userId : null)
+      if (vigente) { setModeradorId(acceso ? userId : null); setConsultadoId(userId) }
     })
     return () => { vigente = false }
   }, [userId, status])
 
   if (user && status === 'ready' && role && !enviando) {
+    if (consultadoId !== userId) return <Pantalla><CocoLoading title="Comprobando tu acceso…" /></Pantalla>
     const esModerador = moderadorId === userId
-    const destino = esModerador ? rutaModeracion : role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
+    const destino = esModerador ? rutaModeracion : role === 'comprador' ? '#/cuenta' : `#${roleNavigation[role][0].path}`
     return (
       <Pantalla>
         <EmptyState pose="saludando" title="Ya entraste"
-          description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Sigue con tu solicitud de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
+          description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Revisa tu cuenta y tus solicitudes de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
           action={<div className="reg-actions">
-            <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi solicitud' : 'Ir a mi panel'}</Button>
+            <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi cuenta' : 'Ir a mi panel'}</Button>
             <Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
           </div>} />
       </Pantalla>
@@ -92,7 +95,7 @@ function FormularioEntrar() {
           <a className="reg-forgot" href="#/recuperar">Olvidé mi contraseña</a>
           <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
-          <Button type="submit" size="lg" block disabled={enviando || !captcha}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
+          <Button type="submit" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
         </form>
       </Card>
       <EnlacesCuenta actual="entrar" />

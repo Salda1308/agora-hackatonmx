@@ -80,7 +80,7 @@ function FormularioCrear() {
           <LegalLinks className="reg-muted" lead="Al crear tu cuenta, lees y aceptas el" />
           <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
-          <Button type="submit" size="lg" block disabled={enviando || !captcha}>
+          <Button type="submit" size="lg" block disabled={enviando}>
             {enviando ? 'Creando…' : 'Crear cuenta'}
           </Button>
         </form>
@@ -104,6 +104,7 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
   }, [espera])
 
   const reenviar = async () => {
+    if (!captcha) { setAviso({ tipo: 'error', texto: 'Completa la verificación antiabuso.' }); return }
     setEnviando(true)
     setAviso(null)
     try {
@@ -133,7 +134,7 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
       <div className="reg-stack">
         <Button variant="ink" size="lg" block href={registroPaths.entrar}>Ya confirmé, entrar</Button>
         <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
-        <Button variant="outline" block disabled={enviando || espera > 0 || !captcha} onClick={() => void reenviar()}>
+        <Button variant="outline" block disabled={enviando || espera > 0} onClick={() => void reenviar()}>
           {espera > 0 ? `Reenviar correo en ${espera} s` : enviando ? 'Reenviando…' : 'Reenviar correo'}
         </Button>
         {aviso ? <p className={aviso.tipo === 'error' ? 'reg-error' : 'reg-muted'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>{aviso.texto}</p> : null}

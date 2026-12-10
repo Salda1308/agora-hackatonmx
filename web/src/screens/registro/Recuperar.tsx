@@ -69,7 +69,7 @@ export function Recuperar({ restablecer }: { restablecer: boolean }) {
               </>
             )}
             {aviso ? <p className="reg-error" role="alert">{aviso}</p> : null}
-            <Button type="submit" size="lg" block disabled={ocupado || (!restablecer && !captcha)}>
+            <Button type="submit" size="lg" block disabled={ocupado}>
               {restablecer ? 'Guardar contraseña' : 'Enviar enlace'}
             </Button>
           </form>
