@@ -22,6 +22,7 @@ export interface Pedido {
   organizacion_nombre: string
   total_centavos: number
   articulos: { nombre: string; unidades: number; precio_centavos: number }[]
+  solicitud_articulos: { nombre: string; cantidad: number }[]
   intentos_restantes: number
   bloqueada: boolean
 }

@@ -8,7 +8,6 @@ const VISUALS: Record<Category, string> = {
   Herramientas: '/illustrations/herramientas.svg',
   Escolar: '/illustrations/escolar.svg',
   Abrigo: '/illustrations/abrigo.svg',
-  Salud: '/illustrations/salud.svg',
 }
 
 export function requestVisual(category: Category) {

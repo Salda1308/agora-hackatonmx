@@ -227,7 +227,7 @@ export function Pedidos({ tiendaId }: { tiendaId: string }) {
               {visibles.map((p) => (
                 <Fila key={p.id}
                   miniatura={<Mosaico tono={p.estado === 'preparando' ? 'amarillo' : 'crema'}>
-                    <img src={requestVisual(categoryFor(p.articulos.map((a) => a.nombre).join(' ')))} alt="" loading="lazy" />
+                    <img src={requestVisual(categoryFor(p.solicitud_articulos))} alt="" loading="lazy" />
                   </Mosaico>}
                   titulo={p.solicitud_titulo}
                   meta={<>

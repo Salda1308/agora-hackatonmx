@@ -9,6 +9,7 @@ export function categoryFrom(value: unknown): Category {
 }
 /** Mismos artículos que Solicitudes y tienda; el título solo sirve de respaldo. */
 export function requestCategory(item: Pick<FeedItem, 'titulo' | 'texto' | 'extra'>): Category {
+  if (Array.isArray(item.extra.articulos)) return categoryFor(item.extra.articulos)
   const names = item.extra.categoria
   return categoryFor(typeof names === 'string' && names.trim() ? names : `${item.titulo ?? ''} ${item.texto ?? ''}`)
 }

@@ -1,4 +1,4 @@
-import { categoryFor, type Category } from '../../lib/category.ts'
+import { categoryFor, type Category, type CategoryItem } from '../../lib/category.ts'
 import type { MiSolicitud } from './api.ts'
 
 /** Estado que ve la fundación en su panel; se deriva del estado guardado y del avance de pagos. */
@@ -50,9 +50,8 @@ export function ordenarJornadas<T extends ConInicio>(jornadas: T[], ahora: numbe
 export type Categoria = Lowercase<Category>
 
 /** El panel utiliza los mismos artículos y clasificación que las otras pantallas. */
-export function categoriaDe(titulo: string, ...nombres: (string | null | undefined)[]): Categoria {
-  const articulos = nombres.filter(Boolean).join(' ')
-  return categoryFor(articulos || titulo).toLowerCase() as Categoria
+export function categoriaDe(titulo: string, articulos: CategoryItem[] = []): Categoria {
+  return categoryFor(articulos.length ? articulos : titulo).toLowerCase() as Categoria
 }
 
 const cuenta = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`

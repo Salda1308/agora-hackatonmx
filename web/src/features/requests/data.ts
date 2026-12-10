@@ -111,7 +111,7 @@ export function useRequests(id?: string) {
                 latitude: org.latitud,
                 longitude: org.longitud,
                 category: categoryFor(
-                  row.solicitud_articulos.map((item) => item.nombre).join(' '),
+                  row.solicitud_articulos,
                 ),
                 recurring: row.recurrente,
                 updated: 'con datos de la organización',

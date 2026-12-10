@@ -51,10 +51,10 @@ test('la frase del banner une lo pendiente con comas y una y', () => {
 })
 
 test('la ilustración de una solicitud sale de las palabras de su título y artículos', () => {
-  assert.equal(categoriaDe('Despensa para el comedor', 'Arroz'), 'alimentos')
+  assert.equal(categoriaDe('Despensa para el comedor', [{ nombre: 'Arroz', cantidad: 20 }]), 'alimentos')
   assert.equal(categoriaDe('Garrafones de agua'), 'agua')
-  assert.equal(categoriaDe('Útiles', 'Cuadernos'), 'escolar')
-  assert.equal(categoriaDe('Kit', 'Pasta dental'), 'salud')
-  assert.equal(categoriaDe('Reparación', 'Martillo'), 'herramientas')
-  assert.equal(categoriaDe('Algo distinto', null), 'alimentos')
+  assert.equal(categoriaDe('Útiles', [{ nombre: 'Cuadernos', cantidad: 5 }]), 'escolar')
+  assert.equal(categoriaDe('Kit', [{ nombre: 'Pasta dental', cantidad: 3 }]), 'higiene')
+  assert.equal(categoriaDe('Reparación', [{ nombre: 'Martillo', cantidad: 1 }]), 'herramientas')
+  assert.equal(categoriaDe('Algo distinto'), 'alimentos')
 })
