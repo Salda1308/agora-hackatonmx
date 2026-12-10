@@ -18,6 +18,8 @@ Relación con los demás documentos:
 | [inventario.md](inventario.md) | Qué piezas existen hoy y su ruta en el repo |
 | Este documento | Dónde vive cada pieza, cómo se conectan y cómo se opera |
 | Modelo de datos y permisos (`modelo-datos.md`, se publica con AGO-26) | Quién puede ver y hacer qué, y el diagrama de tablas |
+| [flujos.md](flujos.md) | Recorridos del dinero y la entrega, con qué pasa cuando algo falla |
+| [retencion.md](retencion.md) | Cuánto tiempo se conserva cada dato y qué se borra o se inhabilita |
 
 ## 2. Arquitectura objetivo
 
@@ -34,7 +36,7 @@ flowchart LR
   end
 
   subgraph supabase["Supabase Free, una sola base"]
-    postgres["Postgres, esquemas public y privado, RLS<br/>acciones_moderacion y eventos_tarea"]
+    postgres["Postgres, esquemas public y privado, RLS<br/>acciones_moderacion"]
     auth["Auth"]
     storage["Storage: publicaciones"]
     realtime["Realtime: barra en vivo"]
@@ -60,12 +62,12 @@ flowchart LR
 | Capa | Estado objetivo |
 | --- | --- |
 | Web | Vite y React, build estático en Render, redespliegue en cada push a `main`, dominio `agoramx.app`, avisos legales por enlace |
-| Supabase | Plan Free: pausa tras 7 días sin actividad, sin respaldos, registros de 1 día, 500 MB de base, 1 GB de archivos, 5 GB de tráfico (páginas oficiales, consulta 2026-11-24). Auditoría en `acciones_moderacion` y `eventos_tarea` |
+| Supabase | Plan Free: pausa tras 7 días sin actividad, sin respaldos, registros de 1 día, 500 MB de base, 1 GB de archivos, 5 GB de tráfico (páginas oficiales, consulta 2026-11-24). Auditoría en `acciones_moderacion` |
 | Funciones | `crear-cobro`, `pey-webhook`, `estado-pago`, `t17-imagen` |
 | pey | Cobro CoDi por QR, notificación push o enlace; reserva de 15 minutos; la tienda es titular del cobro |
 | Moderación y alertas | Moderador o admin con revisión diaria y consola SQL; avisos en pantalla y panel |
 
-Flujos clave (el paso a paso va en el documento de recorridos):
+Flujos clave (el paso a paso va en [flujos.md](flujos.md)):
 
 - **Dinero.** El donante elige artículos. `crear-cobro` aparta las unidades 15 minutos y crea el cobro en pey con la credencial de la tienda; el monto lo calcula el servidor. pey avisa a `pey-webhook`, que verifica la firma, confirma con pey, aplica el pago una sola vez y emite un folio. El donante, con su cuenta, ve el estado en pantalla con su folio y después en "mis donaciones"; la tienda ve el pedido en su panel y la fundación ve la barra en vivo.
 - **Entrega.** La tienda marca el pedido listo cuando se cumple la meta. Una persona de la fundación va a la tienda con su código de recogida y la tienda lo teclea; con eso se cierra la entrega. No hay repartidor ni foto de entrega (MD7 de `modelo-datos.md`).
@@ -81,7 +83,7 @@ Seguridad y datos: quién puede qué, el diagrama de tablas y los riesgos de seg
 | La tienda es titular del cobro | `docs/piloto/carta.md`, `supabase/functions/crear-cobro/README.md` |
 | Webhook de pey idempotente (el mismo aviso dos veces no cobra ni crea dos pedidos) | `supabase/functions/pey-webhook/README.md` |
 | Reservas atómicas de 15 minutos (completas o nada; si no se paga, se liberan) | `supabase/functions/crear-cobro/README.md` |
-| Entrega cerrada con el código de recogida de la fundación (reemplaza la doble confirmación con repartidor, por AGO-26) | `supabase/migrations/20261114210000_recogida_con_codigo.sql`, [modelo-datos.md](modelo-datos.md) (MD7) |
+| Entrega cerrada con el código de recogida de la fundación (reemplaza la doble confirmación con repartidor, por AGO-26) | `supabase/migrations/20261202090000_recogida_fundacion.sql`, [modelo-datos.md](modelo-datos.md) (MD7) |
 
 ## 5. Decisiones de operación
 
@@ -111,7 +113,7 @@ Seguridad y datos: quién puede qué, el diagrama de tablas y los riesgos de seg
 | A4 | Anomalía del webhook | Marcas de anomalía en los metadatos del pago | Alta |
 | A5 | Base pausada o caída | Se nota en la visita de D1: la web no carga datos | Crítica |
 | A6 | Secretos | Recordatorio de calendario para revisar y rotar | Alta |
-| A7 | Entrega sin cerrar | Tareas abiertas o bloqueadas en `eventos_tarea` | Media |
+| A7 | Entrega sin cerrar | Pedidos `listo` sin recoger (`public.pedidos`) y recogidas bloqueadas por códigos incorrectos (`privado.intentos_recogida`) | Media |
 | A8 | Límites del plan Free | Revisión semanal del panel de Supabase | Baja |
 
 ## 7. Límites declarados para la entrega
