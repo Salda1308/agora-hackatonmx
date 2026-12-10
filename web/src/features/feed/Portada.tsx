@@ -7,7 +7,7 @@ import { ProgressBar } from '../../components/ui/Progress'
 import { IconHeart } from '../../components/ui/icons'
 import { paths } from '../../lib/router'
 import { requestVisual } from '../../lib/request-visuals'
-import { CATEGORIES, type Category } from '../requests/data'
+import { type Category } from '../requests/data'
 import { toggleLike, type FeedItem } from './api'
 import './portada-publica.css'
 import { categoryCounts, communityStats, missing, pickFeatured, urgentCauses, type Cause, type UrgentSort } from './portada-data'
@@ -99,43 +99,26 @@ export function Portada({ causes, feed, social, loading, onFeedChange }: {
 }
 
 /**
- * Portada del visitante sin sesión: el mismo hero del Inicio (copia, Coco, insignias) sin
- * causas, cifras ni feed, que solo se leen con sesión. Los botones llevan a crear la cuenta.
+ * Portada del visitante sin sesión. Hero estilo "splash": el nombre "ágora" en grande
+ * detrás, Coco saludando encima y un botón para donar. Debajo, las categorías como
+ * tarjetas de donación que invitan a crear la cuenta.
  */
 export function PortadaPublica() {
-  return <>
-    <section className="portada-hero" aria-labelledby="portada-title">
-      <div className="portada-hero__copy">
-        <h1 id="portada-title" className="portada-hero__title">Lo bueno se <em>comparte</em>.</h1>
-        <p className="portada-hero__lead">Elige una causa, dona las unidades que le faltan y sigue cómo llegan a la organización.</p>
-        <div className="portada-hero__actions">
-          <a className="portada-button portada-button--ink" href={registroPaths.crearCuenta}>Donar a una causa <Arrow /></a>
-          <a className="portada-button portada-button--outline" href={registroPaths.crearCuenta}>Ser voluntario</a>
-        </div>
+  return <section className="splash-hero splash-hero--intro" aria-labelledby="splash-title">
+    <h1 id="splash-title" className="visually-hidden">Ágora</h1>
+    <span className="splash-deco splash-deco--1" aria-hidden="true" />
+    <span className="splash-deco splash-deco--2" aria-hidden="true" />
+    <span className="splash-deco splash-deco--3" aria-hidden="true" />
+    <div className="splash-hero__top">
+      <h2 className="splash-hero__word" aria-hidden="true">ágora</h2>
+      <div className="splash-hero__stage">
+        <Coco size={440} pose="saludando" animation="greet" className="splash-hero__coco" />
       </div>
-      <div className="portada-hero__visual">
-        <div className="portada-stage" aria-hidden="true">
-          <div className="portada-orbit" />
-          <div className="portada-circle"><Coco size={320} pose="saludando" animation="greet" /></div>
-          <span className="portada-badge portada-badge--verified">Orgs<br />verificadas</span>
-          <span className="portada-badge portada-badge--store">Directo<br />a la tienda</span>
-          <span className="portada-mini"><Coco size={96} pose="caja-suministros" /></span>
-        </div>
-        <a className="portada-feature portada-feature--empty" href={registroPaths.entrar}>Entra para ver las causas abiertas y donar.</a>
-      </div>
-    </section>
-
-    <section className="portada-categories" aria-labelledby="portada-categories-title">
-      <h2 id="portada-categories-title" className="visually-hidden">Causas por categoría</h2>
-      <div className="portada-categories__row portada-categories__row--publica" data-scroll-x>
-        {CATEGORIES.map(name => <a key={name} className="portada-category" href={registroPaths.crearCuenta}>
-          <span className="portada-category__circle"><img src={requestVisual(name)} alt="" width="64" height="64" /></span>
-          <strong>{name}</strong><span className="feed-muted">Crea tu cuenta</span>
-        </a>)}
-      </div>
-      <p className="portada-invite">Las causas abiertas de cada categoría se ven al entrar. <a href={registroPaths.crearCuenta}>Crear una cuenta</a></p>
-    </section>
-  </>
+      <a className="splash-hero__cta" href={registroPaths.crearCuenta}>Dona ahora <Arrow /></a>
+    </div>
+    <span className="splash-wing splash-wing--left" aria-hidden="true"><i /></span>
+    <span className="splash-wing splash-wing--right" aria-hidden="true"><i /></span>
+  </section>
 }
 
 function UrgentCard({ cause, item, onFeedChange }: { cause: Cause; item?: FeedItem; onFeedChange: (item: FeedItem) => void }) {
