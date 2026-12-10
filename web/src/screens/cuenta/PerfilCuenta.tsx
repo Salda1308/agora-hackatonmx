@@ -32,10 +32,10 @@ async function prepararFoto(file: File): Promise<Blob> {
   }
 }
 
-export function PerfilCuenta({ user, role, esModerador }: { user: User; role: Role | null; esModerador: boolean }) {
+export function PerfilCuenta({ user, role, esModerador, nombreInicial, puedeEditarNombre }: { user: User; role: Role | null; esModerador: boolean; nombreInicial: string | null; puedeEditarNombre: boolean }) {
   const [foto, setFoto] = useState<string | null>(null)
   const fotoRef = useRef<string | null>(null)
-  const [nombre, setNombre] = useState(() => String(user.user_metadata?.display_name ?? ''))
+  const [nombre, setNombre] = useState(() => nombreInicial === 'Donante' || nombreInicial === 'Integrante' ? '' : nombreInicial ?? '')
   const [editando, setEditando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -102,10 +102,10 @@ export function PerfilCuenta({ user, role, esModerador }: { user: User; role: Ro
   async function guardarNombre() {
     if (!supabase || ocupado) return
     const limpio = nombre.trim().replace(/\s+/g, ' ')
-    if (limpio.length > 80) { setError('Usa un nombre de 80 caracteres o menos.'); return }
+    if (limpio.length < 2 || limpio.length > 80) { setError('Usa un nombre de 2 a 80 caracteres.'); return }
     setOcupado(true)
     setError(null)
-    const { error: fallo } = await supabase.auth.updateUser({ data: { display_name: limpio } })
+    const { error: fallo } = await supabase.from('perfiles').update({ nombre_visible: limpio }).eq('id', user.id)
     if (fallo) setError('No pudimos guardar el nombre.')
     else { setNombre(limpio); setEditando(false); setAviso('Nombre actualizado.') }
     setOcupado(false)
@@ -131,15 +131,15 @@ export function PerfilCuenta({ user, role, esModerador }: { user: User; role: Ro
             </div>
           </div>
         </div>
-        {!esDemo ? <div className="cta-profile__actions">
+        {!esDemo && user.email_confirmed_at ? <div className="cta-profile__actions">
           <label className="cta-profile__upload">
             <span>{ocupado ? 'Guardando…' : foto ? 'Cambiar foto' : 'Agregar foto'}</span>
             <input type="file" accept="image/*" onChange={(event) => void subir(event)} disabled={ocupado} aria-label="Elegir foto de perfil" />
           </label>
           {foto ? <Button variant="ghost" disabled={ocupado} onClick={() => void quitarFoto()}>Quitar foto</Button> : null}
-          <Button variant="ghost" disabled={ocupado} onClick={() => { setEditando(!editando); setError(null) }}>
+          {puedeEditarNombre ? <Button variant="ghost" disabled={ocupado} onClick={() => { setEditando(!editando); setError(null) }}>
             {editando ? 'Cancelar edición' : 'Editar nombre'}
-          </Button>
+          </Button> : null}
         </div> : null}
         {editando ? <div className="cta-profile__edit">
           <label htmlFor="cta-nombre">Nombre visible</label>

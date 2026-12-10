@@ -33,7 +33,7 @@ import './cuenta.css'
  * ni permisos nuevos; si algo no se puede leer, se omite.
  */
 export default function Cuenta() {
-  const { status, user, role, organizationId, error, retry, signOut } = useSession()
+  const { status, user, profile, role, organizationId, error, retry, signOut } = useSession()
   const vista = vistaCuenta({ status, hasUser: Boolean(user), role, organizationId })
   const [moderadorId, setModeradorId] = useState<string | null>(null)
   const userId = user?.id
@@ -67,7 +67,7 @@ export default function Cuenta() {
             }
           />
         ) : null}
-        {user && status === 'ready' ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} /> : null}
+        {user && status === 'ready' ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} nombreInicial={profile?.nombre_visible ?? null} puedeEditarNombre={!!profile} /> : null}
         {vista === 'invitado' ? <Comprador /> : null}
         {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} /> : null}
         {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}

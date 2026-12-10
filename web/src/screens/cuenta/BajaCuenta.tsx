@@ -34,7 +34,7 @@ export function BajaCuenta() {
   return (
     <section className="cta-section" aria-label="Baja de cuenta">
       <h2 className="section-title">Baja de cuenta</h2>
-      <p className="cta-muted">La baja inhabilita tu acceso y oculta tu nombre y comentarios. Conservamos pagos, pedidos y registros necesarios para auditoría. Si tu organización tiene operaciones abiertas, te pediremos terminarlas o contactar al equipo. No puedes deshacer la baja desde esta pantalla.</p>
+      <p className="cta-muted">La baja inhabilita tu acceso y oculta tu nombre público y comentarios. Quita tu foto de perfil antes de continuar; si ya diste de baja la cuenta, pide su retirada por el canal ARCO. Conservamos pagos, pedidos y registros necesarios para auditoría. Si tu organización tiene operaciones abiertas, te pediremos terminarlas o contactar al equipo. No puedes deshacer la baja desde esta pantalla.</p>
       {!abierta ? <Button variant="outline" onClick={() => setAbierta(true)}>Eliminar mi cuenta</Button> : (
         <div className="cta-level">
           <p>Para confirmar, escribe <strong>ELIMINAR</strong>. Este es el segundo paso.</p>
