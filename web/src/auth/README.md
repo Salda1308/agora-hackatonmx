@@ -12,6 +12,8 @@ El enlace de recuperación devuelve una sesión temporal de Auth y abre el formu
 
 El estado de sesión se limpia durante un cambio de cuenta. Los intentos de cobro en el navegador se separan por cuenta; el historial de donaciones se consulta en servidor con la sesión titular. Los bloqueos se aplican en base incluso si el navegador conserva un JWT anterior.
 
-Mi cuenta ofrece baja lógica con dos pasos: abrir la sección y escribir `ELIMINAR`. La base impide operar con un JWT anterior a la baja. Cuentas del equipo y cuentas demo se gestionan fuera de ese flujo. Una organización con operaciones abiertas debe terminarlas o escribir al canal ARCO.
+Mi cuenta concentra las solicitudes de alta, el nombre visible y la foto personal opcional. El nombre se guarda en `perfiles.nombre_visible`; la foto se convierte a JPEG en el navegador y se guarda en el bucket privado `avatares`, bajo la ruta exclusiva de la cuenta. Solo la persona titular puede leer, reemplazar o quitar su foto. La pertenencia al equipo sigue en `privado.moderadores`, nunca en datos editables.
+
+Mi cuenta ofrece baja lógica con dos pasos: abrir la sección y escribir `ELIMINAR`. La base impide operar con un JWT anterior a la baja. Antes de la baja se debe quitar la foto opcional; después, la retirada de una foto almacenada se solicita por el canal ARCO. Cuentas del equipo y cuentas demo se gestionan fuera de ese flujo. Una organización con operaciones abiertas debe terminarlas o escribir al canal ARCO.
 
 Procedimientos, configuración de retorno y límites de la verificación local: [MODERACION.md](../../../supabase/MODERACION.md).

@@ -42,6 +42,19 @@ export function PerfilCuenta({ user, role, esModerador, nombreInicial, puedeEdit
   const [aviso, setAviso] = useState<string | null>(null)
   const esDemo = user.email?.endsWith('@demo.agora.test') ?? false
 
+  useEffect(() => {
+    let vigente = true
+    if (supabase && puedeEditarNombre) {
+      void supabase.from('perfiles').select('nombre_visible').eq('id', user.id).maybeSingle().then(({ data }) => {
+        if (vigente && data) {
+          const guardado = data.nombre_visible
+          setNombre(guardado === 'Donante' || guardado === 'Integrante' ? '' : guardado ?? '')
+        }
+      })
+    }
+    return () => { vigente = false }
+  }, [user.id, puedeEditarNombre])
+
   function mostrarFoto(blob: Blob) {
     if (fotoRef.current) URL.revokeObjectURL(fotoRef.current)
     fotoRef.current = URL.createObjectURL(blob)
