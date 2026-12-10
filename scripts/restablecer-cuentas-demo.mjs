@@ -1,4 +1,4 @@
-// T19: deja las cuatro cuentas demo con su correo y la contraseña publicada.
+// T19: deja las tres cuentas demo con su correo y la contraseña publicada.
 // Uso: SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=... node scripts/restablecer-cuentas-demo.mjs
 // La llave service_role nunca se guarda en el repositorio.
 
@@ -6,7 +6,6 @@ const PASSWORD = 'Agora-demo-2026!';
 const CUENTAS = [
   ['f1000000-0000-0000-0000-000000000001', 'fundacion@demo.agora.test'],
   ['f1000000-0000-0000-0000-000000000002', 'tienda@demo.agora.test'],
-  ['f1000000-0000-0000-0000-000000000003', 'donante-legado@demo.agora.test'],
   ['f1000000-0000-0000-0000-000000000004', 'comprador@demo.agora.test'],
 ];
 

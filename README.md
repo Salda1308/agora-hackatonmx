@@ -108,16 +108,15 @@ Las credenciales van en variables de entorno o secretos del backend; nunca en el
 
 ## Cuentas de demostración
 
-`supabase/seed.sql` precarga organizaciones ficticias marcadas con `es_ejemplo` y cuatro cuentas de Supabase Auth. Localmente se aplica con `npx supabase db reset` (borra la base local).
+`supabase/seed.sql` precarga organizaciones ficticias marcadas con `es_ejemplo` y tres cuentas de Supabase Auth. Localmente se aplica con `npx supabase db reset` (borra la base local).
 
 | Rol | Correo ficticio | Perfil |
 |---|---|---|
 | Fundación | `fundacion@demo.agora.test` | Fundación Casa de la Abuela (ejemplo) |
 | Tienda | `tienda@demo.agora.test` | Tienda Despensa del Barrio (ejemplo) |
 | Donante | `comprador@demo.agora.test` | Donante sin organización |
-| Donante histórico | `donante-legado@demo.agora.test` | Donante sin organización |
 
-Contraseña pública de las cuatro cuentas, solo para la demo: `Agora-demo-2026!`. Son cuentas públicas de pruebas locales. Nunca cargarlas ni habilitarlas en producción.
+Contraseña pública de las tres cuentas, solo para la demo: `Agora-demo-2026!`. Son cuentas públicas de pruebas locales. Nunca cargarlas ni habilitarlas en producción.
 
 Protección de las cuentas demo:
 
@@ -129,7 +128,7 @@ Protección de las cuentas demo:
 SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<llave> node scripts/restablecer-cuentas-demo.mjs
 ```
 
-El script deja las cuatro cuentas con su correo, la contraseña publicada, el correo confirmado y sin bloqueo. Termina con código 1 si alguna falla.
+El script deja las tres cuentas con su correo, la contraseña publicada, el correo confirmado y sin bloqueo. Termina con código 1 si alguna falla.
 
 ## Modelo de datos
 

@@ -26,7 +26,6 @@ select
 from (values
   ('f1000000-0000-0000-0000-000000000001'::uuid, 'fundacion@demo.agora.test', 'Fundación demo'),
   ('f1000000-0000-0000-0000-000000000002'::uuid, 'tienda@demo.agora.test', 'Tienda demo'),
-  ('f1000000-0000-0000-0000-000000000003'::uuid, 'donante-legado@demo.agora.test', 'Donante demo'),
   ('f1000000-0000-0000-0000-000000000004'::uuid, 'comprador@demo.agora.test', 'Comprador demo')
 ) as demo(id, email, nombre)
 on conflict (id) do nothing;
@@ -39,14 +38,13 @@ select id, id, id::text, 'email',
 from auth.users
 where id in (
   'f1000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000002',
-  'f1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000004'
+  'f1000000-0000-0000-0000-000000000004'
 )
 on conflict (provider_id, provider) do nothing;
 
 insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
   ('f1000000-0000-0000-0000-000000000001', 'fundacion', 'f2000000-0000-0000-0000-000000000001', 'Fundación demo'),
-  ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo'),
-  ('f1000000-0000-0000-0000-000000000003', 'donante', null, 'Donante demo')
+  ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo')
 on conflict (id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id, nombre_visible=excluded.nombre_visible;
 
 -- Las cuentas confirmadas sin organización tienen perfil donante automático.
@@ -251,10 +249,9 @@ on conflict (id) do nothing;
 insert into public.me_gusta (tipo, objetivo_id, usuario_id)
 values
   ('publicacion', 'f2400000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000004'),
-  ('publicacion', 'f2400000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000003'),
   ('publicacion', 'f2400000-0000-0000-0000-000000000002', 'f1000000-0000-0000-0000-000000000004'),
   ('solicitud', 'f5200000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000004'),
-  ('jornada', 'f1800000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000003')
+  ('jornada', 'f1800000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000004')
 on conflict do nothing;
 insert into public.comentarios (id, tipo, objetivo_id, usuario_id, texto, creado_en)
 values
@@ -263,7 +260,7 @@ values
   ('f2410000-0000-0000-0000-000000000002', 'publicacion', 'f2400000-0000-0000-0000-000000000002',
    'f1000000-0000-0000-0000-000000000001', 'Gracias a todos los que nos apoyan.', now() - interval '25 hours'),
   ('f2410000-0000-0000-0000-000000000003', 'jornada', 'f1800000-0000-0000-0000-000000000001',
-   'f1000000-0000-0000-0000-000000000003', 'Ahí estaré con dos amigos.', now() - interval '30 hours')
+   'f1000000-0000-0000-0000-000000000004', 'Ahí estaré con dos amigos.', now() - interval '30 hours')
 on conflict (id) do nothing;
 commit;
 -- T24 FIN.
