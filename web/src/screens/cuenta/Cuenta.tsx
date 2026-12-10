@@ -36,16 +36,18 @@ export default function Cuenta() {
   const { status, user, profile, role, organizationId, error, retry, signOut } = useSession()
   const vista = vistaCuenta({ status, hasUser: Boolean(user), role, organizationId })
   const [moderadorId, setModeradorId] = useState<string | null>(null)
+  const [consultaId, setConsultaId] = useState<string | null>(null)
   const userId = user?.id
   useEffect(() => {
     let vigente = true
     if (!userId || status !== 'ready') return
     void tieneAccesoModeracion().then((acceso) => {
-      if (vigente) setModeradorId(acceso ? userId : null)
+      if (vigente) { setModeradorId(acceso ? userId : null); setConsultaId(userId) }
     })
     return () => { vigente = false }
   }, [userId, status])
   const esModerador = Boolean(userId && moderadorId === userId)
+  const esperandoEquipo = Boolean(userId && status === 'ready' && consultaId !== userId)
 
   return (
     <main className="screen">
@@ -67,12 +69,14 @@ export default function Cuenta() {
             }
           />
         ) : null}
-        {user && status === 'ready' ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} nombreInicial={profile?.nombre_visible ?? null} puedeEditarNombre={!!profile} /> : null}
+        {esperandoEquipo ? <CocoLoading title="Preparando tu cuenta…" size={72} /> : null}
+        {user && status === 'ready' && !esperandoEquipo ? <PerfilCuenta key={user.id} user={user} role={role} esModerador={esModerador} nombreInicial={profile?.nombre_visible ?? null} puedeEditarNombre={!!profile} /> : null}
         {vista === 'invitado' ? <Comprador /> : null}
-        {vista === 'sin-perfil' && user ? <SinPerfil userId={user.id} /> : null}
-        {vista === 'fundacion' && organizationId ? <Fundacion organizacionId={organizationId} /> : null}
-        {vista === 'tienda' && organizationId ? <Tienda tiendaId={organizationId} /> : null}
-        {user ? <>
+        {esModerador ? <EquipoCuenta /> : null}
+        {vista === 'sin-perfil' && user && !esperandoEquipo && !esModerador ? <SinPerfil userId={user.id} /> : null}
+        {vista === 'fundacion' && organizationId && !esperandoEquipo && !esModerador ? <Fundacion organizacionId={organizationId} /> : null}
+        {vista === 'tienda' && organizationId && !esperandoEquipo && !esModerador ? <Tienda tiendaId={organizationId} /> : null}
+        {user && !esperandoEquipo ? <>
           <Seccion titulo="Seguridad y acceso">
             <Card className="cta-account-actions">
               <p>Gestiona tu acceso y los datos asociados a esta cuenta.</p>
@@ -86,6 +90,16 @@ export default function Cuenta() {
       </div>
     </main>
   )
+}
+
+function EquipoCuenta() {
+  return <Seccion titulo="Equipo de Ágora">
+    <Card className="cta-invite">
+      <p>Revisa altas y atiende bloqueos desde el panel de moderación. Cada consulta de contacto y cada decisión queda registrada.</p>
+      <Button variant="ink" href={rutaModeracion}>Abrir panel de moderación</Button>
+      <p className="cta-muted">Para entrar, verifica el código actual de tu app autenticadora.</p>
+    </Card>
+  </Seccion>
 }
 
 /** Lee una vez; `null` mientras carga, `undefined` si falló (la sección se omite). */
