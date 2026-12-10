@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
+import { BotonGoogle, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
 
 /** Panel de inicio de sesión del acceso; `activo` indica si es el modo visible. */
 export function FormularioEntrar({ activo }: { activo: boolean }) {
@@ -94,6 +94,7 @@ export function FormularioEntrar({ activo }: { activo: boolean }) {
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
           <Button type="submit" variant="ink" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
         </form>
+        <BotonGoogle />
       </Card>
       <EnlacesCuenta actual="entrar" />
     </>

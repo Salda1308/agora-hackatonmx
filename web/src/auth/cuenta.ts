@@ -70,6 +70,11 @@ export function createCuentaApi(client: CuentaClient | null) {
       }
       return { confirmar: !data.session }
     },
+    /** Lleva a Google; al volver, supabase-js lee la sesión del hash. */
+    async entrarConGoogle(redirectTo: string) {
+      const { error } = await cliente().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+      if (error) throw new Error(esRed(error) ? sinConexion : 'No pudimos abrir Google. Vuelve a intentar.')
+    },
     async reenviarConfirmacion(email: string, redirectTo?: string, captchaToken?: string) {
       const { error } = await cliente().auth.resend({
         type: 'signup',

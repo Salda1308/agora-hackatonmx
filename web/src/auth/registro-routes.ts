@@ -37,6 +37,12 @@ export function esConfirmacionDeAlta(hash: string): boolean {
   return params.has('access_token') && ['signup', 'email'].includes(params.get('type') ?? '')
 }
 
+/** El hash de llegada trae una sesión de Google (el flujo implícito incluye provider_token). */
+export function esRegresoDeProveedor(hash: string): boolean {
+  const params = new URLSearchParams(hash.replace(/^#/, ''))
+  return params.has('access_token') && params.has('provider_token')
+}
+
 /** Mensaje legible si el enlace de confirmación falló (vencido o ya usado). */
 export function errorDeRetorno(hash: string): string | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''))

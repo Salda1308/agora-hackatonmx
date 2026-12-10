@@ -6,7 +6,7 @@ import {
 } from '../../src/auth/alta-validacion.ts'
 import { createAltaApi, mensajeServidor, parseMiSolicitud } from '../../src/auth/alta-api.ts'
 import { createCuentaApi, mensajeEntrada, urlDeRegreso } from '../../src/auth/cuenta.ts'
-import { errorDeRetorno, esConfirmacionDeAlta } from '../../src/auth/registro-routes.ts'
+import { errorDeRetorno, esConfirmacionDeAlta, esRegresoDeProveedor } from '../../src/auth/registro-routes.ts'
 import { createSessionStore } from '../../src/auth/session-store.ts'
 import { parseHash } from '../../src/lib/router.ts'
 
@@ -134,6 +134,26 @@ test('retorno del enlace de confirmación', () => {
   assert.match(errorDeRetorno('#error=access_denied&error_code=otp_expired') ?? '', /venció/)
   assert.equal(errorDeRetorno('#/entrar'), null)
   assert.equal(urlDeRegreso({ origin: 'https://agora.mx', pathname: '/app/' }), 'https://agora.mx/app/')
+})
+
+test('regreso de Google: solo con access_token y provider_token', () => {
+  assert.equal(esRegresoDeProveedor('#access_token=a&provider_token=g&refresh_token=b'), true)
+  assert.equal(esRegresoDeProveedor('#access_token=a&refresh_token=b&type=signup'), false)
+  assert.equal(esRegresoDeProveedor('#/entrar'), false)
+  assert.deepEqual(parseHash('#access_token=a&provider_token=g'), { name: 'auth-callback' })
+})
+
+test('entrar con Google: proveedor google y regreso a la app', async () => {
+  const llamadas: unknown[] = []
+  let error: { status?: number; name?: string } | null = null
+  const api = createCuentaApi({ auth: { signInWithOAuth: async (args: unknown) => { llamadas.push(args); return { data: {}, error } } } } as never)
+  await api.entrarConGoogle('https://agora.mx/')
+  assert.deepEqual(llamadas[0], { provider: 'google', options: { redirectTo: 'https://agora.mx/' } })
+  error = { status: 400 }
+  await assert.rejects(api.entrarConGoogle('https://agora.mx/'), /abrir Google/)
+  error = { status: 0 }
+  await assert.rejects(api.entrarConGoogle('https://agora.mx/'), /conexión/)
+  await assert.rejects(createCuentaApi(null).entrarConGoogle('https://agora.mx/'), /no está disponible/)
 })
 
 test('alta-api: llama al contrato y muestra solo errores legibles', async () => {
