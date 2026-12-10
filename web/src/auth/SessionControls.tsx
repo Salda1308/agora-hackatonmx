@@ -51,7 +51,7 @@ export function SessionControls() {
       <details ref={details}>
         <summary ref={summary} className="session-controls__summary">
           <span>{demoEnabled ? 'Acceso de demostración' : user ? 'Tu sesión' : 'Tu cuenta'}</span>
-          <strong>{loading ? 'Cargando…' : user && role ? roleLabels[role] : demoEnabled ? 'Visitante' : 'Entrar'}</strong>
+          <strong>{loading ? 'Cargando…' : user && moderadorId === userId && !demoEnabled ? 'Equipo Ágora' : user && role ? roleLabels[role] : demoEnabled ? 'Visitante' : 'Entrar'}</strong>
         </summary>
         <div className="session-controls__panel" aria-busy={busy || loading}>
           {demoEnabled ? <>

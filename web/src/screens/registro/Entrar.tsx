@@ -1,5 +1,5 @@
 import { Captcha } from '../../auth/Captcha'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { validarCorreo } from '../../auth/alta-validacion'
 import { errorDeRetorno, registroPaths } from '../../auth/registro-routes'
@@ -25,16 +25,28 @@ function FormularioEntrar() {
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({})
   const [fallo, setFallo] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [moderadorId, setModeradorId] = useState<string | null>(null)
   const enCurso = useRef(false)
+  const userId = user?.id
+
+  useEffect(() => {
+    let vigente = true
+    if (!userId || status !== 'ready') return
+    void tieneAccesoModeracion().then((acceso) => {
+      if (vigente) setModeradorId(acceso ? userId : null)
+    })
+    return () => { vigente = false }
+  }, [userId, status])
 
   if (user && status === 'ready' && role && !enviando) {
-    const destino = role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
+    const esModerador = moderadorId === userId
+    const destino = esModerador ? rutaModeracion : role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
     return (
       <Marco>
         <EmptyState pose="saludando" title="Ya entraste"
-          description={role === 'comprador' ? 'Sigue con tu solicitud de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
+          description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Sigue con tu solicitud de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
           action={<div className="wrap-row">
-            <Button variant="ink" href={destino}>{role === 'comprador' ? 'Ir a mi solicitud' : 'Ir a mi panel'}</Button>
+            <Button variant="ink" href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi solicitud' : 'Ir a mi panel'}</Button>
             <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
           </div>} />
       </Marco>
