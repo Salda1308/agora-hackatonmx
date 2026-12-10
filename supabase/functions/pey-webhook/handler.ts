@@ -4,12 +4,13 @@
 // (pey puede reintentar; el efecto sigue siendo único), 200 en lo demás,
 // incluidos eventos desconocidos o anómalos, que se registran sin financiar.
 import { Candidato, interpretarEvento, redact } from "./evento.ts";
-import { verificarFirma } from "./firma.ts";
+import { leerSecretos, verificarFirma } from "./firma.ts";
 import { Consulta } from "./pey.ts";
 import { Almacen, Pago } from "./store.ts";
 
 export type Dependencias = {
-  secreto: string | undefined;
+  secreto?: string;
+  secretos?: string;
   almacen: Almacen | null;
   apiKeyDe: (credencialRef: string) => string | null;
   consultar: (apiKey: string, transactionId: string) => Promise<Consulta>;
@@ -38,6 +39,7 @@ const respuesta = (status: number, texto: string) =>
 
 export function crearHandler(deps: Dependencias) {
   const ahora = deps.ahora ?? (() => Date.now());
+  const secretos = leerSecretos(deps.secretos, deps.secreto);
 
   async function procesar(
     c: Candidato,
@@ -163,12 +165,12 @@ export function crearHandler(deps: Dependencias) {
     const body = await req.text();
     if (body.length > MAX_BODY) return respuesta(413, "payload too large");
 
-    if (!deps.secreto) {
+    if (secretos.length === 0) {
       deps.log({ msg: "pey-webhook: secreto no configurado" });
       return respuesta(503, "not configured");
     }
     const firma = await verificarFirma(
-      deps.secreto,
+      secretos,
       req.headers,
       body,
       Math.floor(ahora() / 1000),

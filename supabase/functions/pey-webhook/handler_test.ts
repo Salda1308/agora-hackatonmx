@@ -2,6 +2,7 @@
 // confirmación con pey simulado y registro sin datos del pagador.
 import { crearHandler, Dependencias } from "./handler.ts";
 import { interpretarEvento } from "./evento.ts";
+import { leerSecretos } from "./firma.ts";
 import { leerApiKey, leerTransaccion } from "./pey.ts";
 import { Almacen, Anomalia, Pago } from "./store.ts";
 import {
@@ -39,6 +40,7 @@ function entorno(opciones: {
   transaccion?: unknown;
   httpPey?: number;
   secreto?: string | undefined;
+  secretos?: string;
 } = {}) {
   const logs: Record<string, unknown>[] = [];
   const anomalias: Anomalia[] = [];
@@ -81,6 +83,7 @@ function entorno(opciones: {
   };
   const deps: Dependencias = {
     secreto: "secreto" in opciones ? opciones.secreto : SECRETO_PRUEBA,
+    secretos: opciones.secretos,
     almacen,
     apiKeyDe: (ref) => ref === "PEY_TIENDA_TEST" ? "clave-ficticia" : null,
     consultar: (_k, id) => {
@@ -112,6 +115,105 @@ function entorno(opciones: {
 
 const qr = () =>
   eventoCodi("qr", { transactionId: TX, pagoId: PAGO_ID, numRef: 1401 });
+
+Deno.test("secretos: combina lista y legado, limpia vacíos y duplicados", () => {
+  igual(
+    leerSecretos(
+      " , whsec_prueba_a, whsec_prueba_b, whsec_prueba_a, ",
+      " whsec_prueba_c ",
+    ),
+    [
+      "whsec_prueba_a",
+      "whsec_prueba_b",
+      "whsec_prueba_c",
+    ],
+  );
+  igual(leerSecretos(undefined, " whsec_prueba_a "), ["whsec_prueba_a"]);
+  igual(leerSecretos(" , , ", "  "), []);
+});
+
+Deno.test("firma: acepta cada secreto de la lista y también el legado", async () => {
+  const claves = ["whsec_" + btoa("prueba-a"), "whsec_" + btoa("prueba-b")];
+  for (const clave of [...claves, SECRETO_PRUEBA]) {
+    const e = entorno({ secretos: ` , ${claves.join(", ")}, ${claves[0]}, ` });
+    const r = await e.handler(await peticionFirmada(qr(), { secreto: clave }));
+    igual(r.status, 200);
+    igual(r.headers.get("access-control-allow-origin"), null);
+    igual(e.confirmados, [TX]);
+    const visible = JSON.stringify(e.logs) + await r.text();
+    for (const secreto of [...claves, SECRETO_PRUEBA]) {
+      assert(!visible.includes(secreto));
+      assert(!visible.includes(secreto.slice(6)));
+    }
+  }
+  const soloLista = entorno({ secreto: undefined, secretos: claves.join(",") });
+  igual(
+    (await soloLista.handler(
+      await peticionFirmada(qr(), { secreto: claves[1] }),
+    )).status,
+    200,
+  );
+});
+
+Deno.test("firma: rotación retira claves y una clave malformada no bloquea las demás", async () => {
+  const retirada = "whsec_" + btoa("prueba-retirada");
+  const activa = "whsec_" + btoa("prueba-activa");
+  const e = entorno({ secreto: undefined, secretos: `whsec_!, ${activa}` });
+  const r = await e.handler(await peticionFirmada(qr(), { secreto: retirada }));
+  igual(r.status, 401);
+  igual(e.consultas, []);
+  igual(e.confirmados, []);
+  const visible = JSON.stringify(e.logs) + await r.text();
+  assert(!visible.includes(activa));
+  assert(!visible.includes(retirada));
+  igual(
+    (await e.handler(await peticionFirmada(qr(), { secreto: activa }))).status,
+    200,
+  );
+  const mal = entorno({ secreto: undefined, secretos: "whsec_!" });
+  igual((await mal.handler(await peticionFirmada(qr()))).status, 401);
+  igual(mal.consultas, []);
+});
+
+Deno.test("firma: sin claves configuradas responde 503 sin consultar pey", async () => {
+  for (
+    const opciones of [
+      { secreto: undefined },
+      { secreto: " ", secretos: " , , " },
+    ]
+  ) {
+    const e = entorno(opciones);
+    igual((await e.handler(await peticionFirmada(qr()))).status, 503);
+    igual(e.consultas, []);
+    igual(e.confirmados, []);
+  }
+});
+
+Deno.test("firma: admite varias firmas v1 y rechaza versión desconocida o longitud distinta", async () => {
+  const e = entorno();
+  const crear = async () => await peticionFirmada(qr());
+  const multiple = await crear();
+  multiple.headers.set(
+    "webhook-signature",
+    `v1,falsa ${multiple.headers.get("webhook-signature")} v1,otra`,
+  );
+  igual((await e.handler(multiple)).status, 200);
+  for (
+    const cambiar of [
+      (s: string) => s.replace("v1,", "v2,"),
+      (s: string) => s.slice(0, -1),
+      (s: string) => s + "A",
+      (s: string) => s.replace(/.$/, "!"),
+    ]
+  ) {
+    const req = await crear();
+    req.headers.set(
+      "webhook-signature",
+      cambiar(req.headers.get("webhook-signature")!),
+    );
+    igual((await e.handler(req)).status, 401);
+  }
+});
 
 Deno.test("firma: rechaza firma falsa, sin headers, vieja y secreto ausente", async () => {
   const e = entorno();

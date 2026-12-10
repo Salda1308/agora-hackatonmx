@@ -10,10 +10,22 @@ function bytesToBase64(bytes: ArrayBuffer): string {
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  // Siempre recorre los 44 caracteres del HMAC esperado, incluso si la firma
+  // recibida tiene otra longitud. No termina al encontrar una diferencia.
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ b.charCodeAt(i);
+  }
   return diff === 0;
+}
+
+export function leerSecretos(lista?: string, anterior?: string): string[] {
+  return [
+    ...new Set(
+      [...(lista ?? "").split(","), anterior ?? ""]
+        .map((secreto) => secreto.trim()).filter(Boolean),
+    ),
+  ];
 }
 
 export async function firmar(
@@ -38,7 +50,7 @@ export async function firmar(
 }
 
 export async function verificarFirma(
-  secret: string,
+  secretos: string | readonly string[],
   headers: Headers,
   body: string,
   ahoraSegundos: number,
@@ -50,15 +62,20 @@ export async function verificarFirma(
   if (!/^[0-9]{1,12}$/.test(timestamp)) return "invalida";
   if (Math.abs(ahoraSegundos - Number(timestamp)) > 300) return "invalida";
 
-  let expected: string;
-  try {
-    expected = await firmar(secret, id, timestamp, body);
-  } catch {
-    return "invalida";
+  const recibidas = signatures.split(" ").filter((s) => s.startsWith("v1,"))
+    .map((s) => s.slice(3));
+  let coincidencias = 0;
+  for (const secreto of typeof secretos === "string" ? [secretos] : secretos) {
+    let expected: string;
+    try {
+      expected = await firmar(secreto, id, timestamp, body);
+    } catch {
+      // Una clave mal configurada no impide validar las demás ni se registra.
+      continue;
+    }
+    for (const sig of recibidas) {
+      coincidencias |= Number(timingSafeEqual(sig, expected));
+    }
   }
-  const ok = signatures
-    .split(" ")
-    .map((s) => s.split(",")[1] ?? "")
-    .some((sig) => timingSafeEqual(sig, expected));
-  return ok ? "valida" : "invalida";
+  return coincidencias ? "valida" : "invalida";
 }
