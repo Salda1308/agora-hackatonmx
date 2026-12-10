@@ -42,8 +42,10 @@ function App() {
   useTrasConfirmar()
 
   const needsSession = requiereSesion(route)
-  if (status === 'loading') return <div className="app"><CocoLoading title="Comprobando tu sesión…" /></div>
-  if (needsSession && (!user || status !== 'ready')) {
+  // El cargador global solo cubre la resolución inicial sin sesión; signIn, signOut y los
+  // eventos de Auth también publican `loading` y no deben desmontar la pantalla abierta.
+  if (status === 'loading' && !user && (needsSession || route.name === 'home')) return <div className="app"><CocoLoading title="Comprobando tu sesión…" /></div>
+  if (needsSession && (!user || status === 'error')) {
     return <div className="app"><SessionControls /><main className="screen"><div className="screen__body">
       <EmptyState title={status === 'error' ? 'No pudimos comprobar tu sesión' : 'Entra para continuar'}
         description={status === 'error' ? 'Reintenta la conexión para abrir esta sección.' : 'Las solicitudes, jornadas, comunidad y cuenta están disponibles al entrar.'}

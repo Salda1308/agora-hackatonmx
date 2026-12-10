@@ -29,7 +29,7 @@ insert into public.jornadas (id, organizacion_id, titulo, ubicacion, inicia_en, 
   ('18200000-0000-0000-0000-000000000003', '18100000-0000-0000-0000-00000000000c', 'Del colectivo',
    'Secreto', now() + interval '1 day', now() + interval '1 day 3 hours', 3);
 
--- Visitante anónimo ------------------------------------------------------
+-- Cuenta con sesión ------------------------------------------------------
 
 update auth.users set email_confirmed_at=now() where email_confirmed_at is null;
 set local role authenticated;
@@ -41,7 +41,7 @@ select isnt(
 
 select results_eq(
   $$select ocupados from public.cupos_ocupados_jornadas(array['18200000-0000-0000-0000-000000000001'::uuid])$$,
-  array[2], 'el visitante ve cuántos cupos están ocupados');
+  array[2], 'con sesión se ve cuántos cupos están ocupados');
 
 select throws_ok(
   $$select public.inscribirse_jornada('18200000-0000-0000-0000-000000000001', 'Empresa Dos', 'dos@ejemplo.test', 2)$$,
@@ -57,13 +57,18 @@ select throws_ok(
 
 select is_empty(
   $$select id from public.jornadas where id = '18200000-0000-0000-0000-000000000003'$$,
-  'el visitante no ve la jornada ni el lugar del colectivo');
+  'con sesión no se ve la jornada ni el lugar del colectivo');
 
 select is_empty(
   $$select * from public.cupos_ocupados_jornadas(array['18200000-0000-0000-0000-000000000003'::uuid])$$,
   'tampoco su ocupación');
 
 set local role anon;
+select throws_ok($$select * from public.cupos_ocupados_jornadas(array['18200000-0000-0000-0000-000000000001'::uuid])$$,
+  '42501', null, 'el visitante no ve cupos');
+select throws_ok($$select id from public.jornadas$$, '42501', null, 'el visitante no lee jornadas');
+select throws_ok($$select id from public.catalogo_articulos$$, '42501', null, 'el visitante no lee el catálogo');
+select throws_ok($$select id from public.publicacion_medios$$, '42501', null, 'el visitante no lee medios de publicaciones');
 select throws_ok(
   $$select nombre_contacto from public.inscripciones_jornada$$,
   '42501', null, 'la lista de nombres no es pública');
