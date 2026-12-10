@@ -45,3 +45,38 @@ export function ordenarJornadas<T extends ConInicio>(jornadas: T[], ahora: numbe
   const pasadas = jornadas.filter((j) => !esProxima(j, ahora)).sort((a, b) => tiempo(b) - tiempo(a))
   return [...proximas, ...pasadas]
 }
+
+export type Categoria = 'agua' | 'alimentos' | 'escolar' | 'herramientas' | 'higiene'
+
+// Higiene va antes que alimentos para que "pasta dental" no se lea como pasta de comida.
+const PALABRAS: [Categoria, RegExp][] = [
+  ['higiene', /higiene|jabon|cepillo|pasta dental|champu|shampoo|toalla|panal|desinfect|cloro|limpieza/],
+  ['agua', /agua|garraf|potable|filtro|botella/],
+  ['escolar', /escolar|cuaderno|lapiz|libro|mochila|util|papel|colores|crayola/],
+  ['herramientas', /herramient|martillo|pintura|cemento|clavo|taladro|pala\b|escoba|cubeta|foco|lamina/],
+  ['alimentos', /alimento|arroz|frijol|aceite|despensa|comida|leche|harina|pasta|lata|atun|azucar|cereal/],
+]
+
+const sinAcentos = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+/** Categoría para la ilustración de una solicitud; null cuando ningún texto la delata. */
+export function categoriaDe(...textos: (string | null | undefined)[]): Categoria | null {
+  const todo = sinAcentos(textos.filter(Boolean).join(' '))
+  return PALABRAS.find(([, re]) => re.test(todo))?.[0] ?? null
+}
+
+const cuenta = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+/** Frase de estado del banner: lo que la fundación tiene pendiente hoy. */
+export function fraseDeEstado({ abiertas, recogidas, porRevisar }: { abiertas: number; recogidas: number; porRevisar: number }) {
+  const partes = [
+    abiertas > 0 ? cuenta(abiertas, 'solicitud abierta', 'solicitudes abiertas') : '',
+    recogidas > 0 ? cuenta(recogidas, 'recogida por confirmar', 'recogidas por confirmar') : '',
+    porRevisar > 0 ? cuenta(porRevisar, 'inscripción por revisar', 'inscripciones por revisar') : '',
+  ].filter(Boolean)
+  if (partes.length === 0) return 'Todo al día. Publica una solicitud o convoca un voluntariado.'
+  const ultima = partes.pop() as string
+  return `${partes.length ? `${partes.join(', ')} y ` : ''}${ultima}.`
+}
+
+export type FiltroPanel = 'todo' | 'solicitudes' | 'voluntariado' | 'recogidas'

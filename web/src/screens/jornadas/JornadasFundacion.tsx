@@ -2,18 +2,21 @@ import { useEffect, useState } from 'react'
 import { RequireRole } from '../../auth/RequireRole'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
-import { Chip, SampleBadge } from '../../components/ui/Chip'
+import { SampleBadge } from '../../components/ui/Chip'
+import { Coco } from '../../components/ui/Coco'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { ProgressBar } from '../../components/ui/Progress'
 import { IconPlus } from '../../components/ui/icons'
+import { Fila, Filtros, Hero, Lista, Mosaico, PanelRiel, Seccion } from '../../components/dash/Dash'
 import { paths } from '../../lib/router'
 import { cambiarEstado, cargarMisJornadas, formatoHorario } from './api'
 import type { EstadoInscripcion, Inscripcion, JornadaConInscripciones } from './api'
-import { Encabezado, Pagina } from '../fundacion/Pagina'
+import { Pagina } from '../fundacion/Pagina'
 import { EstadoChip } from './JornadasArea'
-import './jornadas.css'
+import { coincide, contarPorFiltro, filtroInicial } from './inscripciones'
+import type { FiltroInscripciones } from './inscripciones'
+import './jornadas-fundacion.css'
 
 /** Jornadas de la fundación (T18). Protegida con RequireRole; RLS autoriza cada dato. */
 export default function JornadasFundacion() {
@@ -41,6 +44,7 @@ function Gestion({ organizacionId }: { organizacionId: string }) {
   const [jornadas, setJornadas] = useState<JornadaConInscripciones[] | null>(null)
   const [error, setError] = useState(false)
   const [intento, setIntento] = useState(0)
+  const [filtro, setFiltro] = useState<FiltroInscripciones | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -57,68 +61,102 @@ function Gestion({ organizacionId }: { organizacionId: string }) {
   }, [organizacionId, intento])
 
   const recargar = () => setIntento((n) => n + 1)
+  const todas = (jornadas ?? []).flatMap((j) => j.inscripciones_jornada ?? [])
+  const cuentas = contarPorFiltro(todas)
+  // Mientras la persona no elija, se abre donde hay trabajo pendiente.
+  const activo = filtro ?? filtroInicial(cuentas)
+  const elegir = (f: FiltroInscripciones) => setFiltro(f)
 
   return (
-    <Pagina ancho="ancha" atras={paths.fundacion}>
-      <Encabezado
-        titulo="Mis jornadas"
-        descripcion="Revisa las inscripciones de tus voluntarios."
-        accion={<Button href={paths.fundacionVoluntariado} icon={<IconPlus />}>Convocar voluntariado</Button>}
-      />
-
-      {error ? (
-        <EmptyState title="No se pudieron cargar" action={<Button variant="ink" onClick={recargar}>Reintentar</Button>} />
-      ) : jornadas === null ? (
-        <CocoLoading title="Cargando jornadas…" size={88} />
-      ) : jornadas.length === 0 ? (
-        <EmptyState
-          title="Aún no hay jornadas"
-          description="Abre una con fecha, lugar y cupos."
-          pose="saludando"
-          action={<Button href={paths.fundacionVoluntariado} icon={<IconPlus />}>Convocar voluntariado</Button>}
+    <main className="screen dash dash--riel jf">
+      <div className="dash__main">
+        <Hero
+          tono="amarillo"
+          titulo="Mis jornadas"
+          texto={jornadas ? (cuentas['por-revisar'] > 0 ? `${cuentas['por-revisar']} ${cuentas['por-revisar'] === 1 ? 'inscripción espera' : 'inscripciones esperan'} tu respuesta.` : 'Estás al día con tus voluntarios.') : 'Revisa las inscripciones de tus voluntarios.'}
+          accion={<Button variant="ink" href={paths.fundacionVoluntariado} icon={<IconPlus />}>Convocar voluntariado</Button>}
+          ilustracion={<Coco pose="pulgar-arriba" size={168} />}
         />
-      ) : (
-        <ul className="jor-list">
-          {jornadas.map((j) => (
-            <li key={j.id}>
-              <TarjetaJornada jornada={j} onCambio={recargar} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Pagina>
+        {error ? (
+          <EmptyState title="No se pudieron cargar" action={<Button variant="ink" onClick={recargar}>Reintentar</Button>} />
+        ) : jornadas === null ? (
+          <CocoLoading title="Cargando jornadas…" size={88} />
+        ) : jornadas.length === 0 ? (
+          <EmptyState
+            title="Aún no hay jornadas"
+            description="Abre una con fecha, lugar y cupos para que lleguen voluntarios."
+            pose="saludando"
+            action={<Button href={paths.fundacionVoluntariado} icon={<IconPlus />}>Convocar voluntariado</Button>}
+          />
+        ) : (
+          <>
+            <Filtros
+              etiqueta="Filtrar inscripciones"
+              valor={activo}
+              onCambio={(v) => elegir(v as FiltroInscripciones)}
+              opciones={[
+                { valor: 'por-revisar', etiqueta: 'Por revisar', cuenta: cuentas['por-revisar'] },
+                { valor: 'aceptadas', etiqueta: 'Aceptadas', cuenta: cuentas.aceptadas },
+                { valor: 'todas', etiqueta: 'Todas', cuenta: cuentas.todas },
+              ]}
+            />
+            {jornadas.every((j) => !(j.inscripciones_jornada ?? []).some((i) => coincide(i, activo))) ? (
+              <div className="jf-vacio">
+                <p>
+                  {activo === 'por-revisar' ? 'No hay inscripciones por revisar. Cuando alguien se inscriba, la verás aquí.'
+                    : activo === 'aceptadas' ? 'Todavía no has aceptado inscripciones.'
+                    : 'Aún no hay inscripciones en tus jornadas.'}
+                </p>
+                {activo !== 'todas' ? <Button variant="outline" className="fnd-btn-sm" onClick={() => elegir('todas')}>Ver todas</Button> : null}
+              </div>
+            ) : jornadas.map((j) => <SeccionJornada key={j.id} jornada={j} filtro={activo} onCambio={recargar} />)}
+          </>
+        )}
+      </div>
+
+      <aside className="dash__riel" aria-label="Resumen de jornadas">
+        <PanelRiel titulo="Tus jornadas" pie={<Button variant="ghost" className="fnd-btn-sm" href={paths.fundacion}>Volver al panel</Button>}>
+          {jornadas === null ? <p className="jf-nota">{error ? 'No disponible.' : 'Consultando…'}</p>
+            : jornadas.length === 0 ? <p className="jf-nota">Aún no tienes jornadas.</p>
+            : <ul className="jf-resumen">
+              {jornadas.map((j) => {
+                const porRevisar = (j.inscripciones_jornada ?? []).filter((i) => i.estado === 'pendiente').length
+                return (
+                  <li key={j.id}>
+                    <a href={`#jornada-${j.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`jornada-${j.id}`)?.scrollIntoView({ block: 'start' }) }}>{j.titulo}</a>
+                    <span>{j.ocupados} de {j.cupos} cupos{porRevisar > 0 ? ` · ${porRevisar} por revisar` : ''}</span>
+                  </li>
+                )
+              })}
+            </ul>}
+        </PanelRiel>
+      </aside>
+    </main>
   )
 }
 
-function TarjetaJornada({ jornada, onCambio }: { jornada: JornadaConInscripciones; onCambio: () => void }) {
-  const inscripciones = [...(jornada.inscripciones_jornada ?? [])].sort((a, b) => a.creada_en.localeCompare(b.creada_en))
-  const porRevisar = inscripciones.filter((i) => i.estado === 'pendiente').length
+function SeccionJornada({ jornada, filtro, onCambio }: { jornada: JornadaConInscripciones; filtro: FiltroInscripciones; onCambio: () => void }) {
+  const todas = [...(jornada.inscripciones_jornada ?? [])].sort((a, b) => a.creada_en.localeCompare(b.creada_en))
+  const visibles = todas.filter((i) => coincide(i, filtro))
+  if (visibles.length === 0 && filtro !== 'todas') return null
   return (
-    <Card className="jor-item">
-      <div className="jor-item__head">
-        <h2 className="jor-item__title">{jornada.titulo}</h2>
-        {porRevisar > 0 ? <Chip tone="yellow">{porRevisar} por revisar</Chip> : null}
-      </div>
-      {jornada.es_ejemplo ? <SampleBadge /> : null}
-      <p className="jor-muted">{formatoHorario(jornada.inicia_en, jornada.termina_en)}</p>
-      <ProgressBar
-        value={jornada.ocupados}
-        max={jornada.cupos}
-        label="Cupos"
-        detail={`${jornada.ocupados} de ${jornada.cupos}`}
-        tone="ink"
-        size="sm"
-      />
-      {inscripciones.length === 0 ? (
-        <p className="jor-muted">Sin inscripciones todavía.</p>
-      ) : (
-        <ul className="jor-list jor-list--tight">
-          {inscripciones.map((i) => (
-            <FilaInscripcion key={i.id} inscripcion={i} onCambio={onCambio} />
-          ))}
-        </ul>
-      )}
-    </Card>
+    <div id={`jornada-${jornada.id}`} className="jf-jornada">
+      <Seccion
+        id={`jf-titulo-${jornada.id}`}
+        titulo={jornada.titulo}
+        nota={formatoHorario(jornada.inicia_en, jornada.termina_en)}
+        accion={jornada.es_ejemplo ? <SampleBadge /> : undefined}
+      >
+        <div className="jf-cupos">
+          <ProgressBar value={jornada.ocupados} max={Math.max(jornada.cupos, 1)} label="Cupos" detail={`${jornada.ocupados} de ${jornada.cupos}`} tone="ink" size="sm" />
+        </div>
+        {visibles.length === 0 ? <p className="jf-nota">Sin inscripciones todavía.</p> : (
+          <Lista>
+            {visibles.map((i) => <FilaInscripcion key={i.id} inscripcion={i} onCambio={onCambio} />)}
+          </Lista>
+        )}
+      </Seccion>
+    </div>
   )
 }
 
@@ -152,29 +190,26 @@ function FilaInscripcion({ inscripcion, onCambio }: { inscripcion: Inscripcion; 
   }
 
   return (
-    <li className="jor-row">
-      <div className="jor-item__head">
-        <div className="jor-row__copy">
-          <strong>{inscripcion.nombre_contacto}</strong>
-          <span className="jor-muted">
-            {inscripcion.asistentes} {inscripcion.asistentes === 1 ? 'persona' : 'personas'} · {inscripcion.contacto}
-          </span>
-        </div>
-        <EstadoChip estado={inscripcion.estado} fundacion />
-      </div>
-      {acciones.length > 0 ? (
-        <div className="jor-actions">
+    <Fila
+      miniatura={<Mosaico tono={inscripcion.estado === 'pendiente' ? 'amarillo' : 'lima'}>{inscripcion.nombre_contacto.trim().charAt(0).toUpperCase() || '?'}</Mosaico>}
+      titulo={inscripcion.nombre_contacto}
+      meta={`${inscripcion.asistentes} ${inscripcion.asistentes === 1 ? 'persona' : 'personas'} · ${inscripcion.contacto}`}
+      estado={<EstadoChip estado={inscripcion.estado} fundacion />}
+      accion={acciones.length > 0 ? (
+        <div className="jf-acciones">
           {acciones.map((a) => (
-            <Button key={a.estado} variant={a.variante} disabled={enviando} onClick={() => void cambiar(a.estado)}>
+            <Button key={a.estado} variant={a.variante} className="fnd-btn-sm" disabled={enviando} onClick={() => void cambiar(a.estado)}>
               {a.texto}
             </Button>
           ))}
         </div>
-      ) : null}
-      {inscripcion.estado === 'asistio' ? (
-        <a className="section-link" href={paths.folio(inscripcion.id)}>Ver constancia para compartir</a>
-      ) : null}
-      {fallo ? <p className="jor-error" role="alert">{fallo}</p> : null}
-    </li>
+      ) : undefined}
+      extra={
+        <>
+          {inscripcion.estado === 'asistio' ? <a className="section-link" href={paths.folio(inscripcion.id)}>Ver constancia para compartir</a> : null}
+          {fallo ? <p className="jf-error" role="alert">{fallo}</p> : null}
+        </>
+      }
+    />
   )
 }

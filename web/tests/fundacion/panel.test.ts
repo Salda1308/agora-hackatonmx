@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { avanceDe, contarProximas, esProxima, estadoVisible, ordenarJornadas, resumenSolicitudes } from '../../src/screens/fundacion/panel.ts'
+import { avanceDe, categoriaDe, contarProximas, fraseDeEstado, esProxima, estadoVisible, ordenarJornadas, resumenSolicitudes } from '../../src/screens/fundacion/panel.ts'
 
 const art = (cantidad: number, unidades_pagadas: number, precio_centavos = 1000) => ({ nombre: 'Arroz', cantidad, unidades_pagadas, precio_centavos })
 const sol = (estado: 'borrador' | 'publicada' | 'cerrada' | 'cancelada', ...articulos: ReturnType<typeof art>[]) => ({ estado, solicitud_articulos: articulos })
@@ -40,4 +40,21 @@ test('las jornadas se ordenan con las próximas primero (la más cercana arriba)
     jornada('pasada-reciente', '2026-12-05T09:00:00Z'), jornada('cercana', '2026-12-12T09:00:00Z'),
   ], ahora)
   assert.deepEqual(orden.map((j) => j.id), ['cercana', 'lejana', 'pasada-reciente', 'pasada-vieja'])
+})
+
+test('la frase del banner une lo pendiente con comas y una y', () => {
+  assert.equal(fraseDeEstado({ abiertas: 2, recogidas: 1, porRevisar: 0 }), '2 solicitudes abiertas y 1 recogida por confirmar.')
+  assert.equal(fraseDeEstado({ abiertas: 1, recogidas: 0, porRevisar: 0 }), '1 solicitud abierta.')
+  assert.equal(fraseDeEstado({ abiertas: 3, recogidas: 2, porRevisar: 4 }), '3 solicitudes abiertas, 2 recogidas por confirmar y 4 inscripciones por revisar.')
+  assert.equal(fraseDeEstado({ abiertas: 0, recogidas: 0, porRevisar: 1 }), '1 inscripción por revisar.')
+  assert.match(fraseDeEstado({ abiertas: 0, recogidas: 0, porRevisar: 0 }), /^Todo al día/)
+})
+
+test('la ilustración de una solicitud sale de las palabras de su título y artículos', () => {
+  assert.equal(categoriaDe('Despensa para el comedor', 'Arroz'), 'alimentos')
+  assert.equal(categoriaDe('Garrafones de agua'), 'agua')
+  assert.equal(categoriaDe('Útiles', 'Cuadernos'), 'escolar')
+  assert.equal(categoriaDe('Kit', 'Pasta dental'), 'higiene')
+  assert.equal(categoriaDe('Reparación', 'Martillo'), 'herramientas')
+  assert.equal(categoriaDe('Algo distinto', null), null)
 })

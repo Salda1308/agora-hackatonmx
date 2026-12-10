@@ -1,53 +1,49 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
-import { cargarRecogidas } from './entregas-api'
+import { IconBox } from '../../components/ui/icons'
+import { Fila, Mosaico } from '../../components/dash/Dash'
 import type { RecogidaFundacion } from './entregas-api'
 
-/** Recogidas en tienda que la fundación aún debe confirmar con el código. */
-export function Recepciones() {
-  const [pedidos, setPedidos] = useState<RecogidaFundacion[] | null>(null)
-  const [error, setError] = useState(false)
-  const [intento, setIntento] = useState(0)
-  useEffect(() => {
-    let vigente = true
-    const leer = () => cargarRecogidas().then((p) => {
-      if (vigente) { setPedidos(p); setError(false) }
-    }).catch(() => { if (vigente) { setPedidos((anterior) => anterior ?? []); setError(true) } })
-    void leer()
-    const timer = window.setInterval(() => void leer(), 10000)
-    return () => { vigente = false; window.clearInterval(timer) }
-  }, [intento])
-  const pendientes = (pedidos ?? []).filter((p) => p.estado !== 'entregado')
+/** Estado de la recogida y, cuando ya existe, el código que la fundación muestra en la tienda. */
+export function EstadoRecogida({ recogida }: { recogida: RecogidaFundacion }) {
+  if (recogida.codigo_recogida) {
+    return <span className="pf-codigo" aria-label={`Código de recogida ${recogida.codigo_recogida}`}>{recogida.codigo_recogida}</span>
+  }
+  return recogida.bloqueada ? <Chip tone="red">Código bloqueado</Chip> : <Chip tone="yellow">En preparación</Chip>
+}
+
+/** Fila de una recogida por confirmar, con el mismo vocabulario que solicitudes y jornadas. */
+export function FilaRecogida({ recogida }: { recogida: RecogidaFundacion }) {
+  const lugar = `${recogida.tienda_nombre}${recogida.tienda_direccion ? ` · ${recogida.tienda_direccion}` : ''}`
   return (
-    <section className="fnd-section" aria-labelledby="fnd-recogidas">
-      <header className="fnd-section__head">
-        <div>
-          <h2 id="fnd-recogidas">Recogidas por confirmar</h2>
-          <p className="fnd-section__lead">Muestra el código en la tienda; la tienda lo teclea para confirmar.</p>
-        </div>
-        <Button variant="outline" className="fnd-btn-sm" onClick={() => setIntento((n) => n + 1)}>Actualizar</Button>
-      </header>
-      {error ? <p className="fnd-error" role="alert">No se pudieron consultar las recogidas.</p> : null}
-      {pedidos === null && !error ? <p className="fnd-empty">Consultando recogidas…</p>
-        : pendientes.length === 0 ? <p className="fnd-empty">No tienes recogidas pendientes.</p>
-        : <ul className="fnd-rows">
-          {pendientes.map((p) => (
-            <li key={p.id} className="fnd-row">
-              <div className="fnd-row__main">
-                <h3 className="fnd-row__title">{p.solicitud_titulo}</h3>
-                <p className="fnd-row__meta">{p.tienda_nombre}{p.tienda_direccion ? ` · ${p.tienda_direccion}` : ''}</p>
-              </div>
-              <div className="fnd-row__side">
-                {p.codigo_recogida
-                  ? <span className="fnd-code" aria-label={`Código de recogida ${p.codigo_recogida}`}>{p.codigo_recogida}</span>
-                  : p.bloqueada
-                    ? <><Chip tone="red">Código bloqueado</Chip><span className="fnd-row__detail">Contacta al equipo de Ágora.</span></>
-                    : <Chip tone="yellow">En preparación</Chip>}
-              </div>
-            </li>
-          ))}
-        </ul>}
-    </section>
+    <Fila
+      miniatura={<Mosaico tono="lima"><IconBox /></Mosaico>}
+      titulo={recogida.solicitud_titulo}
+      meta={<><span className="pf-tipo"><IconBox />Recogida</span>{lugar}</>}
+      extra={recogida.bloqueada ? <p className="pf-nota">Contacta al equipo de Ágora para desbloquearla.</p> : null}
+      estado={<EstadoRecogida recogida={recogida} />}
+    />
+  )
+}
+
+/** Pendiente compacto del riel: título, tienda y botón para mostrar el código sin salir del panel. */
+export function PendienteRecogida({ recogida }: { recogida: RecogidaFundacion }) {
+  const [visible, setVisible] = useState(false)
+  const codigo = recogida.codigo_recogida
+  return (
+    <li className="pf-pendiente">
+      <span className="pf-pendiente__icono" aria-hidden="true"><IconBox /></span>
+      <div className="pf-pendiente__texto">
+        <strong>{recogida.solicitud_titulo}</strong>
+        <span>{recogida.tienda_nombre}</span>
+        {visible && codigo ? <span className="pf-codigo" aria-label={`Código de recogida ${codigo}`}>{codigo}</span> : null}
+      </div>
+      {codigo ? (
+        <Button variant="outline" className="fnd-btn-sm" aria-expanded={visible} onClick={() => setVisible((v) => !v)}>
+          {visible ? 'Ocultar' : 'Ver código'}
+        </Button>
+      ) : recogida.bloqueada ? <Chip tone="red">Bloqueado</Chip> : <Chip tone="yellow">Preparando</Chip>}
+    </li>
   )
 }

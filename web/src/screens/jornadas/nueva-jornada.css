@@ -1,0 +1,51 @@
+/* Convocar un voluntariado, paso a paso. Nada se sale de su contenedor a 360 px. */
+.nj .screen__body > * { min-width: 0; }
+.nj-cabeza { display: grid; gap: var(--space-3); max-width: 720px; width: 100%; margin-inline: auto; }
+.nj-cabeza .page-title { text-wrap: balance; overflow-wrap: anywhere; }
+
+.nj-cuerpo { display: grid; gap: var(--space-5); width: 100%; max-width: 720px; margin-inline: auto; min-width: 0; }
+.nj-form { display: grid; gap: var(--space-5); min-width: 0; }
+.nj-paso {
+  display: grid; gap: var(--space-4); align-content: start; min-width: 0;
+  padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2);
+}
+.nj-paso h2 { font-size: var(--text-xl); text-wrap: balance; }
+.nj-paso h2:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
+.nj-ayuda { margin: 0; color: var(--color-text-muted); }
+.nj-campos { display: grid; gap: var(--space-4); min-width: 0; }
+.nj-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
+.nj-form input, .nj-form textarea { min-width: 0; max-width: 100%; }
+.nj-form input[type='date'], .nj-form input[type='time'] { appearance: none; -webkit-appearance: none; display: block; }
+@media (max-width: 340px) { .nj-par { grid-template-columns: minmax(0, 1fr); } }
+
+.nj-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.nj-nav > .ui-button { flex: 1 1 140px; max-width: 240px; }
+
+/* Revisión: tres grupos en una sola superficie, cada uno con su Editar. */
+.nj-revision { display: grid; min-width: 0; }
+.nj-grupo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--color-border); min-width: 0; }
+.nj-grupo:first-child { border-top: 0; padding-top: 0; }
+.nj-grupo dl { margin: 0; display: grid; gap: var(--space-3); min-width: 0; flex: 1; }
+.nj-dato { display: grid; gap: 2px; min-width: 0; }
+.nj-dato dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+.nj-dato dd { margin: 0; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; white-space: pre-line; }
+.nj-dato--vacio { color: var(--color-text-muted); font-weight: var(--font-weight-regular); }
+.nj-nota { margin: var(--space-3) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.nj-lado { display: none; }
+@media (min-width: 1024px) {
+  .nj-cuerpo { max-width: 960px; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-6); align-items: start; }
+  .nj-cabeza { max-width: 960px; }
+  .nj-lado { display: block; position: sticky; top: 104px; }
+  .nj-vista { margin: 0; display: grid; gap: var(--space-3); }
+  .nj-paso { padding: var(--space-6); }
+}
+
+/* Listo */
+.nj-listo { display: grid; justify-items: center; gap: var(--space-3); text-align: center; padding-top: var(--space-6); }
+.nj-listo h1 { font-size: var(--text-2xl); text-wrap: balance; }
+.nj-listo h1:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.nj-listo p { margin: 0; color: var(--color-text-muted); max-width: 44ch; }
+
+/* El encabezado recibe foco al cambiar de paso para anunciarlo; no es un control, así que sin aro. */
+.nj h2:focus, .nj h1:focus, .nj-listo h1:focus { outline: none; }

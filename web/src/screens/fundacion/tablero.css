@@ -1,0 +1,112 @@
+/*
+ * Panel y Publicar de la fundación. Se apoya en el kit dash-* (components/dash) y solo
+ * agrega la composición propia: banner, lista y riel; y las dos opciones de publicar.
+ */
+
+/* ---------- Panel ---------- */
+.pf { padding-inline: var(--space-4); }
+.pf__hero, .pf__lista { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.pf__lista { gap: var(--space-5); }
+.pf__riel { min-width: 0; }
+
+/* En móvil el riel se reparte: "Por hacer" va bajo el banner y "Resumen" al final de la lista. */
+@media (max-width: 1023px) {
+  .pf__riel { display: contents; }
+  .pf__hero { order: 1; }
+  .pf__riel > .dash-panel:nth-child(2) { order: 2; }
+  .pf__lista { order: 3; }
+  .pf__riel > .dash-panel:nth-child(1) { order: 4; }
+}
+
+@media (min-width: 1024px) {
+  .pf {
+    padding-inline: 0;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-7);
+    row-gap: var(--space-5);
+    align-items: start;
+  }
+  .pf__hero { grid-column: 1; grid-row: 1; }
+  .pf__lista { grid-column: 1; grid-row: 2; }
+  .pf__riel { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 104px; max-height: calc(100dvh - 120px); overflow: auto; }
+}
+
+/* Etiqueta del tipo (solicitud, voluntariado, recogida) dentro de la línea de datos de cada fila. */
+.pf-tipo { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: var(--space-2); color: var(--color-text); font-weight: var(--font-weight-bold); }
+.pf-tipo svg { width: 14px; height: 14px; flex: none; }
+.dash-mosaico svg { width: 26px; height: 26px; }
+.dash-mosaico--azul { color: var(--color-ink); }
+.dash-fila__cuerpo .pf-avance { display: grid; gap: var(--space-2); max-width: 300px; margin-top: var(--space-2); justify-items: start; }
+.dash-fila__cuerpo .pf-avance .ui-progress { width: 100%; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.pf-nota { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.pf-codigo {
+  justify-self: start; display: inline-block; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm);
+  background: var(--color-ink); color: var(--color-on-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-lg); font-weight: var(--font-weight-black); letter-spacing: 0.12em;
+}
+
+.pf-vacio { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-5); border: 1.5px dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2); }
+.pf-vacio p { margin: 0; color: var(--color-text-muted); max-width: 52ch; }
+.pf-vacio--grande { justify-items: center; text-align: center; padding: var(--space-7) var(--space-5); }
+.pf-vacio--grande p { color: var(--color-text); }
+
+/* Riel: resumen como lista compacta con separadores. */
+.pf-resumen { margin: 0; display: grid; }
+.pf-dato { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.pf-dato:first-child { border-top: 0; padding-top: 0; }
+.pf-dato dt { color: var(--color-text-muted); }
+.pf-dato dd { margin: 0; font-weight: var(--font-weight-black); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+
+.pf-pendientes { list-style: none; margin: 0; padding: 0; display: grid; }
+.pf-pendiente { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.pf-pendiente:first-child { border-top: 0; padding-top: 0; }
+.pf-pendiente__icono { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--color-lime-soft); color: var(--color-ink); }
+.pf-pendiente__icono--azul { background: var(--color-blue-soft); }
+.pf-pendiente__icono svg { width: 22px; height: 22px; }
+.pf-pendiente__texto { min-width: 0; display: grid; gap: 2px; justify-items: start; }
+.pf-pendiente__texto strong { overflow-wrap: anywhere; }
+.pf-pendiente__texto span:not(.pf-codigo) { color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .pf-pendiente { grid-template-columns: auto minmax(0, 1fr); }
+  .pf-pendiente > .ui-button, .pf-pendiente > .ui-chip { grid-column: 2; justify-self: start; }
+}
+
+/* ---------- Publicar ---------- */
+.pub { display: grid; gap: var(--space-5); }
+@media (min-width: 760px) { .pub { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } }
+
+.pub-opcion {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: space-between; gap: var(--space-5);
+  min-height: 300px; padding: var(--space-6); border-radius: var(--radius-lg);
+}
+.pub-opcion--donar { background: var(--color-accent); color: var(--color-on-accent); }
+.pub-opcion--voluntariado { background: var(--color-ink); color: var(--color-on-ink); }
+.pub-opcion__texto { display: grid; gap: var(--space-3); max-width: 24ch; position: relative; z-index: 1; }
+.pub-opcion h2 { font-size: var(--text-2xl); line-height: var(--leading-snug); text-wrap: balance; }
+.pub-opcion p { margin: 0; text-wrap: pretty; }
+.pub-opcion--donar p { color: var(--color-on-accent); }
+.pub-opcion__arte { position: absolute; z-index: 0; right: -12px; bottom: -8px; pointer-events: none; display: grid; justify-items: end; }
+.pub-opcion__arte img { display: block; width: clamp(120px, 24vw, 190px); height: auto; filter: drop-shadow(0 8px 14px rgb(13 17 48 / .22)); }
+.pub-opcion__arte--fondo::before {
+  content: ''; position: absolute; z-index: -1; inset: auto -30px -50px auto; width: 210px; height: 210px; border-radius: 42% 58% 55% 45%;
+  background: var(--color-primary);
+}
+.pub-opcion__arte--ilustracion img { width: clamp(96px, 20vw, 150px); }
+.pub-opcion .ui-button { justify-self: start; position: relative; z-index: 1; }
+.pub-opcion--donar .ui-button--ink { background: var(--color-ink); color: var(--color-on-ink); }
+.pub-opcion--voluntariado .ui-button--accent { background: var(--color-accent); color: var(--color-on-accent); }
+.pub-opcion__nota { font-size: var(--text-sm); }
+@media (max-width: 520px) {
+  .pub-opcion { min-height: 0; padding: var(--space-5); padding-bottom: calc(var(--space-5) + 56px); }
+  .pub-opcion__texto { max-width: 18ch; }
+  .pub-opcion__arte img { width: 108px; }
+}
+
+/* Filtro activo legible en el tema oscuro: rojo lleno con texto claro. */
+.pf .dash-filtro[aria-pressed='true'],
+.jf .dash-filtro[aria-pressed='true'] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+.pf .dash-filtro[aria-pressed='true'] .dash-filtro__cuenta,
+.jf .dash-filtro[aria-pressed='true'] .dash-filtro__cuenta { background: rgba(255, 255, 255, 0.24); color: #fff; }
