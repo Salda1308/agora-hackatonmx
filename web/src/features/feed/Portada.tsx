@@ -106,6 +106,13 @@ export function Portada({ causes, feed, social, loading, onFeedChange }: {
 export function PortadaPublica() {
   return <section className="splash-hero splash-hero--intro" aria-labelledby="splash-title">
     <h1 id="splash-title" className="visually-hidden">Ágora</h1>
+    <span className="splash-big splash-big--halo" aria-hidden="true" />
+    <span className="splash-big splash-big--disc" aria-hidden="true" />
+    <span className="splash-big splash-big--ring" aria-hidden="true" />
+    <span className="splash-big splash-big--ring2" aria-hidden="true" />
+    <span className="splash-ghost splash-ghost--1" aria-hidden="true">ágora</span>
+    <span className="splash-ghost splash-ghost--2" aria-hidden="true">ágora</span>
+    <span className="splash-vertical" aria-hidden="true">Lo bueno se comparte</span>
     <span className="splash-deco splash-deco--1" aria-hidden="true" />
     <span className="splash-deco splash-deco--2" aria-hidden="true" />
     <span className="splash-deco splash-deco--3" aria-hidden="true" />

@@ -93,15 +93,17 @@
 .splash-wing {
   position: absolute;
   z-index: 1;
-  bottom: calc(-1 * var(--space-4));
-  width: clamp(240px, 36vw, 480px);
+  /* Un tercio queda bajo el borde: se ve 2/3 del ala, pegada al piso. */
+  bottom: calc(clamp(260px, 38vw, 520px) / -3);
+  width: clamp(260px, 38vw, 520px);
   aspect-ratio: 1;
   overflow: hidden;
   pointer-events: none;
   /* Difuminadas: translúcidas y con los bordes desvaneciéndose hacia el centro de la página. */
-  opacity: .5;
-  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 45%, transparent 100%);
-  mask-image: radial-gradient(closest-side at 50% 50%, #000 45%, transparent 100%);
+  opacity: .32;
+  filter: blur(3px);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 45%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 45%, #000 25%, transparent 100%);
 }
 .splash-wing > i {
   display: block;
@@ -111,9 +113,9 @@
   background-size: 100% 100%;
   animation: splash-wing-flap 0.7s steps(8) infinite;
 }
-.splash-wing--left { left: calc(-1 * var(--space-9)); }
+.splash-wing--left { left: calc(-1 * clamp(40px, 6vw, 90px)); }
 .splash-wing--left > i { background-image: url('/ala-derecha-strip.png'); }
-.splash-wing--right { right: calc(-1 * var(--space-9)); }
+.splash-wing--right { right: calc(-1 * clamp(40px, 6vw, 90px)); }
 .splash-wing--right > i { background-image: url('/ala-izquierda-strip.png'); }
 
 @keyframes splash-wing-flap {
@@ -171,3 +173,23 @@
 .splash-footer p { margin: 0; }
 .splash-footer a { color: var(--color-on-ink); font-weight: var(--font-weight-bold); }
 .splash-footer a:hover { color: var(--color-accent); }
+
+/* ---------- Formas grandes: letras fantasma, discos y anillos recortados por el borde ---------- */
+.splash-big,
+.splash-ghost,
+.splash-vertical { position: absolute; z-index: 0; pointer-events: none; user-select: none; }
+.splash-big { aspect-ratio: 1; border-radius: 50%; }
+/* Halo claro detrás de Coco. */
+.splash-big--halo { top: 50%; left: 50%; width: min(86vw, 900px); transform: translate(-50%, -46%); background: radial-gradient(closest-side, rgb(255 255 255 / .62), rgb(255 255 255 / 0)); }
+/* Disco rojo enorme que sale por la esquina superior derecha. */
+.splash-big--disc { top: -16vw; right: -14vw; width: 44vw; min-width: 260px; background: var(--color-primary); opacity: .92; }
+/* Anillos gigantes que salen por la izquierda. */
+.splash-big--ring { bottom: 6%; left: -20vw; width: 46vw; min-width: 280px; border: clamp(14px, 2.6vw, 38px) solid rgb(255 255 255 / .5); }
+.splash-big--ring2 { top: 22%; right: -9vw; width: 24vw; min-width: 150px; border: clamp(6px, 1.2vw, 16px) solid var(--color-ink); opacity: .16; }
+/* Letras gigantes translúcidas, recortadas por el borde. */
+.splash-ghost { font-weight: var(--font-weight-black); line-height: .8; letter-spacing: -0.06em; color: #fff; white-space: nowrap; }
+.splash-ghost--1 { top: -4vw; left: -8vw; font-size: clamp(9rem, 38vw, 34rem); opacity: .3; }
+.splash-ghost--2 { bottom: -7vw; right: -10vw; font-size: clamp(9rem, 44vw, 40rem); opacity: .2; filter: blur(2px); }
+/* Texto vertical al costado, como una etiqueta de revista. */
+.splash-vertical { display: none; top: 50%; left: clamp(16px, 3vw, 48px); transform: translateY(-50%) rotate(180deg); writing-mode: vertical-rl; color: var(--color-ink); font-size: clamp(1rem, 1.7vw, 1.6rem); font-weight: var(--font-weight-black); letter-spacing: .32em; text-transform: uppercase; }
+@media (min-width: 720px) { .splash-vertical { display: block; } }
