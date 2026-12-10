@@ -7,8 +7,9 @@ import { ProgressBar } from '../../components/ui/Progress'
 import { IconHeart } from '../../components/ui/icons'
 import { paths } from '../../lib/router'
 import { requestVisual } from '../../lib/request-visuals'
-import type { Category } from '../requests/data'
+import { CATEGORIES, type Category } from '../requests/data'
 import { toggleLike, type FeedItem } from './api'
+import './portada-publica.css'
 import { categoryCounts, communityStats, missing, pickFeatured, urgentCauses, type Cause, type UrgentSort } from './portada-data'
 
 const units = (n: number) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`
@@ -93,6 +94,46 @@ export function Portada({ causes, feed, social, loading, onFeedChange }: {
       {urgent.length ? <ul className="portada-grid" data-scroll-x>
         {urgent.map(cause => <li key={cause.id}><UrgentCard cause={cause} item={social ? feed.find(i => i.tipo === 'solicitud' && i.id === cause.id) : undefined} onFeedChange={onFeedChange} /></li>)}
       </ul> : <p className="portada-empty">{loading ? 'Buscando causas abiertas…' : category ? `No hay causas abiertas de ${category.toLowerCase()} por ahora.` : 'No hay causas abiertas por ahora.'} <a href={paths.directory}>Ver todas las causas</a></p>}
+    </section>
+  </>
+}
+
+/**
+ * Portada del visitante sin sesión: el mismo hero del Inicio (copia, Coco, insignias) sin
+ * causas, cifras ni feed, que solo se leen con sesión. Los botones llevan a crear la cuenta.
+ */
+export function PortadaPublica() {
+  return <>
+    <section className="portada-hero" aria-labelledby="portada-title">
+      <div className="portada-hero__copy">
+        <h1 id="portada-title" className="portada-hero__title">Lo bueno se <em>comparte</em>.</h1>
+        <p className="portada-hero__lead">Elige una causa, dona las unidades que le faltan y sigue cómo llegan a la organización.</p>
+        <div className="portada-hero__actions">
+          <a className="portada-button portada-button--ink" href={registroPaths.crearCuenta}>Donar a una causa <Arrow /></a>
+          <a className="portada-button portada-button--outline" href={registroPaths.crearCuenta}>Ser voluntario</a>
+        </div>
+      </div>
+      <div className="portada-hero__visual">
+        <div className="portada-stage" aria-hidden="true">
+          <div className="portada-orbit" />
+          <div className="portada-circle"><Coco size={320} pose="saludando" animation="greet" /></div>
+          <span className="portada-badge portada-badge--verified">Orgs<br />verificadas</span>
+          <span className="portada-badge portada-badge--store">Directo<br />a la tienda</span>
+          <span className="portada-mini"><Coco size={96} pose="caja-suministros" /></span>
+        </div>
+        <a className="portada-feature portada-feature--empty" href={registroPaths.entrar}>Entra para ver las causas abiertas y donar.</a>
+      </div>
+    </section>
+
+    <section className="portada-categories" aria-labelledby="portada-categories-title">
+      <h2 id="portada-categories-title" className="visually-hidden">Causas por categoría</h2>
+      <div className="portada-categories__row portada-categories__row--publica" data-scroll-x>
+        {CATEGORIES.map(name => <a key={name} className="portada-category" href={registroPaths.crearCuenta}>
+          <span className="portada-category__circle"><img src={requestVisual(name)} alt="" width="64" height="64" /></span>
+          <strong>{name}</strong><span className="feed-muted">Crea tu cuenta</span>
+        </a>)}
+      </div>
+      <p className="portada-invite">Las causas abiertas de cada categoría se ven al entrar. <a href={registroPaths.crearCuenta}>Crear una cuenta</a></p>
     </section>
   </>
 }

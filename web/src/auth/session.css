@@ -8,7 +8,10 @@
   font-size: var(--text-sm);
 }
 .public-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(100%, 1200px); min-height: 4.75rem; margin: auto; padding: .5rem 1rem; }
-.public-nav__brand { color: var(--color-ink); font-size: 1.8rem; font-weight: 900; letter-spacing: -.07em; text-decoration: none; }
+.public-nav__brand { display: inline-flex; align-items: center; gap: 0; color: var(--color-ink); font-size: 1.8rem; font-weight: 900; letter-spacing: -.07em; line-height: 1; text-decoration: none; }
+.public-nav__brand .ui-coco { flex: none; }
+/* Sin dock flotante, la barra pública no necesita el hueco que el escritorio reserva arriba. */
+.app:has(> .public-nav) { padding-top: 0; }
 .public-nav__brand span { color: var(--color-primary); }
 .public-nav__links { display: flex; align-items: center; gap: clamp(.75rem, 3vw, 2rem); }
 .public-nav__links a { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; font-weight: 800; text-decoration: none; }

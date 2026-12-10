@@ -1,0 +1,7 @@
+/* Invitación estática de la portada pública: categorías como enlaces a crear cuenta, sin datos. */
+.portada-category { text-decoration: none; }
+.portada-invite { margin: var(--space-3) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); text-align: center; }
+.portada-invite a { font-weight: var(--font-weight-bold); }
+@media (min-width: 720px) {
+  .portada-categories__row--publica { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

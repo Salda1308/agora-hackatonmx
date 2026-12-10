@@ -9,13 +9,10 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { CabeceraAcceso, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta, EstadoSesion, Pantalla } from './comun'
+import { CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
 
-export function Entrar() {
-  return <EstadoSesion><FormularioEntrar /></EstadoSesion>
-}
-
-function FormularioEntrar() {
+/** Panel de inicio de sesión del acceso; `activo` indica si es el modo visible. */
+export function FormularioEntrar({ activo }: { activo: boolean }) {
   const { user, role, status, signIn, signOut } = useSession()
   const [correo, setCorreo] = useState('')
   const [captcha,setCaptcha]=useState('')
@@ -39,18 +36,18 @@ function FormularioEntrar() {
   }, [userId, status])
 
   if (user && status === 'ready' && role && !enviando) {
-    if (consultadoId !== userId) return <Pantalla><CocoLoading title="Comprobando tu acceso…" /></Pantalla>
+    if (consultadoId !== userId) return <div className="reg-auth"><CocoLoading title="Comprobando tu acceso…" /></div>
     const esModerador = moderadorId === userId
     const destino = esModerador ? rutaModeracion : role === 'comprador' ? '#/cuenta' : `#${roleNavigation[role][0].path}`
     return (
-      <Pantalla>
+      <div className="reg-auth">
         <EmptyState pose="saludando" title="Ya entraste"
           description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Revisa tu cuenta y tus solicitudes de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
           action={<div className="reg-actions">
             <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi cuenta' : 'Ir a mi panel'}</Button>
             <Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
           </div>} />
-      </Pantalla>
+      </div>
     )
   }
 
@@ -82,8 +79,7 @@ function FormularioEntrar() {
 
   const retorno = errorDeRetorno(window.location.hash)
   return (
-    <Pantalla portada modo="entrar">
-      <CabeceraAcceso titulo="Qué bueno verte de nuevo" texto="Entra para continuar donde lo dejaste y seguir moviendo ayuda." alterno="crear" />
+    <>
       {retorno ? <p className="reg-error" role="alert">{retorno}</p> : null}
       <Card>
         <div className="reg-auth__form-head"><span>Tu cuenta</span><h2>Iniciar sesión</h2><p>Ingresa con tu correo y contraseña.</p></div>
@@ -94,12 +90,12 @@ function FormularioEntrar() {
           </Campo>
           <CampoContrasena valor={contrasena} onCambio={setContrasena} error={errores.contrasena} autoComplete="current-password" />
           <a className="reg-forgot" href="#/recuperar">Olvidé mi contraseña</a>
-          <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
+          {activo ? <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} /> : null}
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
           <Button type="submit" variant="ink" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
         </form>
       </Card>
       <EnlacesCuenta actual="entrar" />
-    </Pantalla>
+    </>
   )
 }

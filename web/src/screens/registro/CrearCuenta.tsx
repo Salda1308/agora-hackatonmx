@@ -9,16 +9,13 @@ import { Card } from '../../components/ui/Card'
 import { LegalLinks } from '../../components/LegalLinks'
 import { Coco } from '../../components/ui/Coco'
 import { EmptyState } from '../../components/ui/EmptyState'
-import { CabeceraAcceso, CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta, EstadoSesion, Pantalla } from './comun'
+import { CampoContrasena, Campo, CaptchaCaja, EnlacesCuenta } from './comun'
 import { cuenta } from './datos'
 
 const ESPERA_REENVIO_S = 60
 
-export function CrearCuenta() {
-  return <EstadoSesion><FormularioCrear /></EstadoSesion>
-}
-
-function FormularioCrear() {
+/** Panel de alta del acceso; `activo` indica si es el modo visible. */
+export function FormularioCrear({ activo }: { activo: boolean }) {
   const { user, status } = useSession()
   const [nombre, setNombre] = useState('')
   const [acepta, setAcepta] = useState(false)
@@ -35,10 +32,10 @@ function FormularioCrear() {
   if (enviadoA) return <RevisaTuCorreo correo={enviadoA} />
   if (user && status === 'ready' && !enviando) {
     return (
-      <Pantalla>
+      <div className="reg-auth">
         <EmptyState pose="saludando" title="Ya tienes sesión" description="Sigue con tu solicitud de alta."
           action={<div className="reg-actions"><Button variant="ink" block href={registroPaths.registro}>Ir a mi solicitud</Button></div>} />
-      </Pantalla>
+      </div>
     )
   }
 
@@ -71,8 +68,7 @@ function FormularioCrear() {
   }
 
   return (
-    <Pantalla portada modo="crear">
-      <CabeceraAcceso titulo="Comencemos juntos" texto="Crea tu cuenta para donar, participar y seguir las causas. Si representas una organización, después podrás pedir su alta." alterno="entrar" />
+    <>
       <Card>
         <div className="reg-auth__form-head"><span>Bienvenido a Ágora</span><h2>Crea tu cuenta</h2><p>Tu nombre, tu correo y una contraseña. La foto la puedes añadir luego en Cuenta.</p></div>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
@@ -94,7 +90,7 @@ function FormularioCrear() {
             </div>
             {errores.acepta ? <span id="acepta-terminos-error" className="reg-field__error" role="alert">{errores.acepta}</span> : null}
           </div>
-          <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
+          {activo ? <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} /> : null}
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
           <Button type="submit" variant="ink" size="lg" block disabled={enviando}>
             {enviando ? 'Creando…' : 'Crear cuenta'}
@@ -102,7 +98,7 @@ function FormularioCrear() {
         </form>
       </Card>
       <EnlacesCuenta actual="crear-cuenta" />
-    </Pantalla>
+    </>
   )
 }
 
@@ -135,7 +131,7 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
   }
 
   return (
-    <Pantalla>
+    <div className="reg-auth">
       <div className="reg-stack reg-hero" role="status">
         <Coco size={120} pose="pulgar-arriba" animation="celebrate" />
         <h1 className="page-title">Revisa tu correo</h1>
@@ -156,6 +152,6 @@ function RevisaTuCorreo({ correo }: { correo: string }) {
         {aviso ? <p className={aviso.tipo === 'error' ? 'reg-error' : 'reg-muted'} role={aviso.tipo === 'error' ? 'alert' : 'status'}>{aviso.texto}</p> : null}
         <a className="reg-center" href="#/">Explorar Ágora</a>
       </div>
-    </Pantalla>
+    </div>
   )
 }
