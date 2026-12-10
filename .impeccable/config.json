@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/public/privacidad.html"
+        ],
+        "createdAt": "2026-12-10T20:48:13.837Z",
+        "reason": "Fondo crema es el token de marca existente (--palette-cream-100 de tokens.css); esta ronda no tocó estilos, solo texto legal. Decidió el agente con evidencia del diff, sin confirmación del usuario."
+      },
+      {
+        "rule": "aphoristic-cadence",
+        "value": "*",
+        "files": [
+          "web/public/privacidad.html"
+        ],
+        "createdAt": "2026-12-10T20:48:13.853Z",
+        "reason": "Texto legal literal con frases cortas obligadas (avisos, plazos, 'no es asesoría legal'); no es copy de marketing. Decidió el agente con evidencia, sin confirmación del usuario."
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/public/terminos.html"
+        ],
+        "createdAt": "2026-12-10T20:48:13.871Z",
+        "reason": "Fondo crema es el token de marca existente (--palette-cream-100 de tokens.css); esta ronda no tocó estilos, solo texto legal. Decidió el agente con evidencia del diff, sin confirmación del usuario."
+      },
+      {
+        "rule": "aphoristic-cadence",
+        "value": "*",
+        "files": [
+          "web/public/terminos.html"
+        ],
+        "createdAt": "2026-12-10T20:48:13.885Z",
+        "reason": "Texto legal literal con frases cortas obligadas (avisos, plazos, 'no es asesoría legal'); no es copy de marketing. Decidió el agente con evidencia, sin confirmación del usuario."
+      }
+    ]
+  }
+}
