@@ -10,10 +10,10 @@ import { paths } from '../../lib/router'
 import { Marco } from '../fundacion/Marco'
 
 /** Marco de las pantallas de acceso y alta: una columna centrada, angosta para acceso y ancha para formularios largos. */
-export function Pantalla({ children, ancha = false }: { children: ReactNode; ancha?: boolean }) {
+export function Pantalla({ children, ancha = false, portada = false }: { children: ReactNode; ancha?: boolean; portada?: boolean }) {
   return (
     <Marco>
-      <div className={ancha ? 'reg-auth reg-auth--ancha' : 'reg-auth'}>{children}</div>
+      <div className={['reg-auth', ancha ? 'reg-auth--ancha' : '', portada ? 'reg-auth--portada' : ''].filter(Boolean).join(' ')}>{children}</div>
     </Marco>
   )
 }
@@ -22,6 +22,7 @@ export function Pantalla({ children, ancha = false }: { children: ReactNode; anc
 export function CabeceraAcceso({ titulo, texto }: { titulo: string; texto?: ReactNode }) {
   return (
     <header className="reg-auth__head">
+      <span className="reg-auth__eyebrow">Tu espacio en Ágora</span>
       <h1 className="page-title">{titulo}</h1>
       {texto ? <p className="page-lead">{texto}</p> : null}
     </header>

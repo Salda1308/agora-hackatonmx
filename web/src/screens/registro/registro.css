@@ -26,6 +26,69 @@
   max-width: none;
   gap: var(--space-6);
 }
+.reg-auth__eyebrow { display: none; }
+.reg-auth--portada {
+  max-width: 31rem;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+  box-shadow: var(--shadow-md);
+}
+.reg-auth--portada .reg-auth__head {
+  position: relative;
+  isolation: isolate;
+  min-height: 198px;
+  align-content: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-5) var(--space-8);
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--color-primary-strong), var(--color-primary) 72%);
+  color: var(--palette-white);
+}
+.reg-auth--portada .reg-auth__head::before,
+.reg-auth--portada .reg-auth__head::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 170px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: .9;
+}
+.reg-auth--portada .reg-auth__head::before { left: -88px; bottom: -88px; background: var(--color-accent); }
+.reg-auth--portada .reg-auth__head::after { right: -98px; bottom: -85px; background: var(--color-lime); }
+.reg-auth--portada .reg-auth__eyebrow {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-black);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.reg-auth--portada .reg-auth__head .page-title,
+.reg-auth--portada .reg-auth__head .page-lead { color: var(--palette-white); }
+.reg-auth--portada .reg-auth__head .page-title { font-size: clamp(2.2rem, 7vw, 2.9rem); }
+.reg-auth--portada .reg-auth__head .page-lead { max-width: 32ch; line-height: var(--leading-snug); }
+.reg-auth--portada > .ui-card {
+  position: relative;
+  z-index: 1;
+  margin-top: -24px;
+  padding: var(--space-6) var(--space-6) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: none;
+}
+.reg-auth--portada > .reg-links {
+  padding: var(--space-1) var(--space-6) var(--space-5);
+  background: var(--color-surface-2);
+}
+.reg-auth--portada > .reg-error { margin: var(--space-4) var(--space-6) 0; }
+@media (max-width: 399px) {
+  .reg-auth--portada .reg-auth__head { min-height: 180px; padding-inline: var(--space-4); }
+  .reg-auth--portada > .ui-card { padding-inline: var(--space-4); }
+  .reg-auth--portada > .reg-links { padding-inline: var(--space-4); }
+}
 /* Marca centrada sobre la columna angosta de acceso. */
 .screen:has(.reg-auth:not(.reg-auth--ancha)) .topbar {
   justify-content: center;

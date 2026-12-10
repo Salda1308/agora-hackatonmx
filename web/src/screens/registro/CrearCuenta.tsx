@@ -67,7 +67,7 @@ function FormularioCrear() {
   }
 
   return (
-    <Pantalla>
+    <Pantalla portada>
       <CabeceraAcceso titulo="Crear cuenta" texto="Confirma tu correo para donar o inscribirte a jornadas. Las fundaciones y tiendas piden su alta después." />
       <Card>
         <form className="reg-form" noValidate onSubmit={(e) => void enviar(e)} aria-busy={enviando}>
@@ -80,7 +80,7 @@ function FormularioCrear() {
           <LegalLinks className="reg-muted" lead="Al crear tu cuenta, lees y aceptas el" />
           <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
-          <Button type="submit" size="lg" block disabled={enviando}>
+          <Button type="submit" variant="ink" size="lg" block disabled={enviando}>
             {enviando ? 'Creando…' : 'Crear cuenta'}
           </Button>
         </form>

@@ -82,7 +82,7 @@ function FormularioEntrar() {
 
   const retorno = errorDeRetorno(window.location.hash)
   return (
-    <Pantalla>
+    <Pantalla portada>
       <CabeceraAcceso titulo="Entrar" texto="Para donar, inscribirte a jornadas o gestionar tu organización." />
       {retorno ? <p className="reg-error" role="alert">{retorno}</p> : null}
       <Card>
@@ -95,7 +95,7 @@ function FormularioEntrar() {
           <a className="reg-forgot" href="#/recuperar">Olvidé mi contraseña</a>
           <CaptchaCaja revision={captchaRevision} onToken={setCaptcha} />
           {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
-          <Button type="submit" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
+          <Button type="submit" variant="ink" size="lg" block disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</Button>
         </form>
       </Card>
       <EnlacesCuenta actual="entrar" />
