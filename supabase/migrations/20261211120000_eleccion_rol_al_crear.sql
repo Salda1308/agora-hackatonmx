@@ -27,7 +27,7 @@ begin
     raise exception 'Necesitas una cuenta activa con correo confirmado' using errcode = '42501';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended('confirmar_rol:' || v_yo::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('eleccion_rol:' || v_yo::text, 0));
 
   if exists (select 1 from public.perfiles where id = v_yo and rol = 'donante') then
     return;
@@ -113,12 +113,13 @@ begin
   if not privado.cuenta_activa(v_yo) then
     raise exception 'Cuenta inhabilitada' using errcode = '42501';
   end if;
+
+  -- Serializa la elección de rol y las solicitudes por usuario (misma llave que confirmar_rol_donante).
+  perform pg_advisory_xact_lock(hashtextextended('eleccion_rol:' || v_yo::text, 0));
+
   if exists (select 1 from public.perfiles where id = v_yo) then
     raise exception 'Tu cuenta ya tiene un perfil y no puede cambiar de rol' using errcode = '42501';
   end if;
-
-  -- Una solicitud a la vez por usuario (también ordena los contadores de abajo).
-  perform pg_advisory_xact_lock(hashtextextended('solicitar_alta:' || v_yo::text, 0));
 
   if (select count(*) from public.solicitudes_alta
       where usuario_id = v_yo and estado = 'rechazada') >= 3 then
