@@ -1,12 +1,25 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(24);
 insert into auth.users(id,email,email_confirmed_at) values
  ('77000000-0000-0000-0000-000000000001','uno@ejemplo.test',now()),
  ('77000000-0000-0000-0000-000000000002','dos@ejemplo.test',now()),
  ('77000000-0000-0000-0000-000000000003','sin@ejemplo.test',null);
-select is((select rol::text from public.perfiles where id='77000000-0000-0000-0000-000000000001'),'donante','Confirmado tiene rol donante');
+select is((select count(*) from public.perfiles where id='77000000-0000-0000-0000-000000000001'),0::bigint,'Recién confirmado nace sin perfil hasta elegir rol');
 select is((select count(*) from public.perfiles where id='77000000-0000-0000-0000-000000000003'),0::bigint,'Sin confirmar no tiene perfil');
+set local role anon;
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501',null,'Anónimo no confirma rol donante');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000003","role":"authenticated"}',true);
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Necesitas una cuenta activa con correo confirmado','Sin confirmar no activa rol donante');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
+select lives_ok($$select public.confirmar_rol_donante()$$,'Cuenta confirmada activa rol donante');
+select throws_ok($$select public.solicitar_alta('fundacion','Ana','5512345678','Puebla','Casa Uno','albergue','Descripción larga de al menos cuarenta caracteres para probar el bloqueo.',null,'https://ejemplo.org')$$,'42501','Tu cuenta ya tiene un perfil y no puede cambiar de rol','Donante confirmado no puede cambiar a fundación');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000002","role":"authenticated"}',true);
+select lives_ok($$select public.confirmar_rol_donante()$$,'Segunda cuenta activa rol donante');
+reset role;
+select is((select rol::text from public.perfiles where id='77000000-0000-0000-0000-000000000001'),'donante','Confirmado tiene rol donante');
 insert into public.jornadas(id,organizacion_id,titulo,inicia_en,termina_en,cupos)
 values('77000000-0000-0000-0000-000000000010','f2000000-0000-0000-0000-000000000001','Jornada cuenta',now()+interval '1 day',now()+interval '2 days',20);
 set local role anon;
@@ -44,6 +57,14 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('77000000-0000-0000-0000-000000000004','cuatro@ejemplo.test',now(),'{"nombre_visible":"  Ana   María  "}'),
  ('77000000-0000-0000-0000-000000000005','cinco@ejemplo.test',now(),'{"nombre_visible":"x@y.mx"}'),
  ('77000000-0000-0000-0000-000000000006','seis@ejemplo.test',now(),'{}');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000004","role":"authenticated"}',true);
+select public.confirmar_rol_donante();
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000005","role":"authenticated"}',true);
+select public.confirmar_rol_donante();
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000006","role":"authenticated"}',true);
+select public.confirmar_rol_donante();
+reset role;
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000004'),'Ana María','El nombre del registro se limpia y se guarda');
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000005'),'Donante','Un nombre con arroba se descarta');
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000006'),'Donante','Sin nombre queda Donante');
