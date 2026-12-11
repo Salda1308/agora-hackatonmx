@@ -73,5 +73,9 @@ export function createAltaApi(client: AltaClient | null) {
       if (error) throw new Error(mensajeServidor(error, 'No pudimos consultar tu solicitud. Vuelve a intentar.'))
       return parseMiSolicitud(data)
     },
+    async confirmarRolDonante(): Promise<void> {
+      const { error } = await cliente().rpc('confirmar_rol_donante')
+      if (error) throw new Error(mensajeServidor(error, 'No pudimos activar tu cuenta de donante. Vuelve a intentar.'))
+    },
   }
 }

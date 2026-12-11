@@ -17,6 +17,7 @@ test('qué vista de cuenta ve cada sesión', () => {
   assert.equal(vistaCuenta({ ...base, hasUser: false, role: 'comprador' }), 'invitado')
   assert.equal(vistaCuenta({ ...base, role: 'comprador' }), 'sin-perfil')
   assert.equal(vistaCuenta({ ...base, role: null }), 'sin-perfil')
+  assert.equal(vistaCuenta({ ...base, role: 'donante' }), 'donante')
   assert.equal(vistaCuenta({ ...base, role: 'fundacion', organizationId: 'org-1' }), 'fundacion')
   assert.equal(vistaCuenta({ ...base, role: 'tienda', organizationId: 'org-2' }), 'tienda')
   // Fundación o tienda sin organización no muestran datos de otra.

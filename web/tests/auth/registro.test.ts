@@ -285,3 +285,31 @@ test('signIn real: credenciales erróneas no rompen la sesión ni el estado', as
   await assert.rejects(store.signInDemo('tienda'), /desactivado/)
   stop()
 })
+
+test('confirmarRolDonante llama a la RPC y propaga errores de negocio sin detalles técnicos', async () => {
+  const llamadas: string[] = []
+  const okClient = {
+    async rpc(fn: string) {
+      llamadas.push(fn)
+      return { data: null, error: null }
+    },
+  } as unknown as Parameters<typeof createAltaApi>[0]
+  await createAltaApi(okClient).confirmarRolDonante()
+  assert.deepEqual(llamadas, ['confirmar_rol_donante'])
+
+  const errClient = {
+    async rpc() {
+      return { data: null, error: { code: '42501', message: 'Ya tienes una solicitud de alta activa' } }
+    },
+  } as unknown as Parameters<typeof createAltaApi>[0]
+  await assert.rejects(createAltaApi(errClient).confirmarRolDonante(), /solicitud de alta activa/)
+
+  const bloqueadoClient = {
+    async rpc() {
+      return { data: null, error: { code: '42501', message: 'Tu cuenta ya tiene un perfil y no puede cambiar de rol' } }
+    },
+  } as unknown as Parameters<typeof createAltaApi>[0]
+  const { args } = validarSolicitud('fundacion', fundacion)
+  assert.ok(args)
+  await assert.rejects(createAltaApi(bloqueadoClient).solicitarAlta(args), /no puede cambiar de rol/)
+})
