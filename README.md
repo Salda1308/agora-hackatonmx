@@ -112,11 +112,21 @@ Las credenciales van en variables de entorno o secretos del backend; nunca en el
 
 | Rol | Correo ficticio | Perfil |
 |---|---|---|
-| Fundación | `fundacion@demo.agora.test` | Fundación Casa de la Abuela (ejemplo) |
-| Tienda | `tienda@demo.agora.test` | Tienda Despensa del Barrio (ejemplo) |
+| Fundación | `fundacion@demo.agora.test` | Casa de la Abuela (fundación de ejemplo) |
+| Tienda | `tienda@demo.agora.test` | Despensa del Barrio (tienda de ejemplo) |
 | Donante | `comprador@demo.agora.test` | Donante sin organización |
 
 Contraseña pública de las tres cuentas, solo para la demo: `Agora-demo-2026!`. Son cuentas públicas de pruebas locales. Nunca cargarlas ni habilitarlas en producción.
+
+Datos de la demostración (AGO-85). `supabase/datos-ejemplo/aplicar.sql` deja, sobre el seed, cuatro fundaciones de ejemplo (Casa de la Abuela, Albergue Camino a Casa, Hogar Los Girasoles y Casa Hogar Semillas), dos tiendas (Despensa del Barrio y Abarrotes La Esquina), 14 artículos a $0.01, seis solicitudes publicadas que surte y cobra Despensa del Barrio, tres publicaciones y tres jornadas futuras. Todo lleva `es_ejemplo`. Es idempotente y no borra nada: lo de ejemplo que sobra se cancela, se retira o se inactiva, y cada cambio queda en `acciones_moderacion`. Para recrearlo en un clon limpio:
+
+```bash
+npx supabase db reset
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=<llave local> node supabase/datos-ejemplo/subir-imagenes.mjs
+psql "$(npx supabase status -o env | sed -n 's/^DB_URL=\"\(.*\)\"$/\1/p')" -f supabase/datos-ejemplo/aplicar.sql
+```
+
+La fecha límite de las solicitudes es el día de la corrida (UTC) más 20, el máximo que permite la regla; el cierre automático ocurre a las 18:00 de Ciudad de México de ese día.
 
 Protección de las cuentas demo:
 
