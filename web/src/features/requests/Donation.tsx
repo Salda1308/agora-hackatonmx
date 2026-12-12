@@ -230,6 +230,7 @@ function DonationForAccount({ request }: { request: PublicRequest }) {
 
   if (status !== 'ready') return <p role="status">Comprobando tu cuenta…</p>
   if (!user || !user.email_confirmed_at) return <Card><p>Para donar necesitas una cuenta con correo confirmado.</p><Button href="#/entrar">Entrar</Button><Button variant="outline" href="#/crear-cuenta">Crear cuenta</Button></Card>
+  if (role === 'comprador') return <Card><p>Para donar, primero elige el tipo de tu cuenta.</p><Button href="#/registro">Elegir tipo de cuenta</Button></Card>
   if (role !== 'donante') return <p>Para donar utiliza una cuenta de donante.</p>
 
   if (charge || uncertain)

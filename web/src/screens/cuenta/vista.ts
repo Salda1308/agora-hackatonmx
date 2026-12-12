@@ -8,8 +8,10 @@ export type VistaCuenta =
   | 'error'
   /** Sin sesión: invitación a entrar o crear cuenta y acceso demo. */
   | 'invitado'
-  /** Con sesión y sin perfil de rol: comprador demo o alta pendiente o rechazada (T23). */
+  /** Con sesión y sin perfil de rol: elección de rol pendiente o alta pendiente/rechazada. */
   | 'sin-perfil'
+  /** Cuenta confirmada como donante: no puede cambiar a fundación o tienda. */
+  | 'donante'
   | 'fundacion'
   | 'tienda'
 
@@ -24,6 +26,7 @@ export function vistaCuenta({ status, hasUser, role, organizationId }: EntradaVi
   if (status === 'loading') return 'cargando'
   if (status === 'error') return 'error'
   if (!hasUser) return 'invitado'
+  if (role === 'donante') return 'donante'
   // Fundación y tienda sin organización no son válidas (parseProfile ya lo impide): se tratan sin perfil.
   if ((role === 'fundacion' || role === 'tienda') && organizationId) return role
   return 'sin-perfil'

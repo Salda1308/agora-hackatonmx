@@ -17,12 +17,10 @@ insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada
   ('88100000-0000-0000-0000-000000000001', 'fundacion', 'asilo', 'Fundación sin pendientes AGO75', 'fund-sin-pend-ago75', true);
 
 insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
+  ('88000000-0000-0000-0000-000000000001', 'donante', null, 'Persona Donante'),
   ('88000000-0000-0000-0000-000000000003', 'fundacion', '88100000-0000-0000-0000-000000000001', 'Fundación Cerrada'),
   ('88000000-0000-0000-0000-000000000005', 'fundacion', 'f2000000-0000-0000-0000-000000000001', 'Fundación con pendientes')
 on conflict (id) do update set rol = excluded.rol, organizacion_id = excluded.organizacion_id, nombre_visible = excluded.nombre_visible;
-
-update public.perfiles set nombre_visible = 'Persona Donante'
-where id = '88000000-0000-0000-0000-000000000001';
 
 insert into public.publicaciones (id, organizacion_id, texto, consentimiento) values
   ('88200000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000001', 'Publicación para probar baja', true);

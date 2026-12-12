@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { MiSolicitudAlta } from '../../auth/alta-api'
 import { registroPaths } from '../../auth/registro-routes'
 import { roleLabels, roleNavigation } from '../../auth/roles'
-import type { OrganizationRole } from '../../auth/roles'
+import type { OrganizationRole, ProfileRole } from '../../auth/roles'
 import { useSession } from '../../auth/useSession'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -10,7 +10,7 @@ import { CocoLoading } from '../../components/ui/CocoLoading'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { paths } from '../../lib/router'
 import { CabeceraAcceso, EstadoSesion, Pantalla } from './comun'
-import { useMiSolicitud } from './datos'
+import { alta, useMiSolicitud } from './datos'
 
 /** `#/registro`: sin sesión invita a crear cuenta; con sesión sin perfil, elegir rol o ver la solicitud. */
 export function MiRegistro() {
@@ -19,12 +19,12 @@ export function MiRegistro() {
 
 function Contenido() {
   const { status, user, role, retry } = useSession()
-  const sinPerfil = status === 'ready' && user && (role === 'comprador' || role === 'donante')
+  const sinPerfil = status === 'ready' && user && role === 'comprador'
   const lectura = useMiSolicitud(sinPerfil ? user.id : null)
   // Tras la aprobación: recargar el perfil y, si ya existe, ir al panel del rol.
   const [pidioPanel, setPidioPanel] = useState(false)
   useEffect(() => {
-    if (pidioPanel && status === 'ready' && role && role !== 'comprador' && role !== 'donante') window.location.hash = `#${roleNavigation[role][0].path}`
+    if (pidioPanel && status === 'ready' && role && role !== 'comprador') window.location.hash = `#${roleNavigation[role][0].path}`
   }, [pidioPanel, status, role])
   const entrarAlPanel = () => {
     setPidioPanel(true)
@@ -33,7 +33,7 @@ function Contenido() {
 
   if (status === 'loading') return <Pantalla><CocoLoading title={pidioPanel ? 'Activando tu acceso…' : 'Cargando sesión…'} size={88} /></Pantalla>
   if (!user) return <Bienvenida />
-  if (role && role !== 'comprador' && role !== 'donante') return <ConAcceso rol={role} />
+  if (role && role !== 'comprador') return <ConAcceso rol={role} />
   if (lectura.carga === 'cargando') return <Pantalla><CocoLoading title="Buscando tu solicitud…" size={88} /></Pantalla>
   if (lectura.carga === 'error') {
     return (
@@ -43,8 +43,8 @@ function Contenido() {
       </Pantalla>
     )
   }
-  if (!lectura.solicitud) return <ElegirRol />
-  return <EstadoSolicitud solicitud={lectura.solicitud} onEntrar={entrarAlPanel} sinPerfil={pidioPanel} />
+  if (!lectura.solicitud) return <ElegirRol onDonanteConfirmado={retry} />
+  return <EstadoSolicitud solicitud={lectura.solicitud} onEntrar={entrarAlPanel} sinPerfil={pidioPanel} onDonanteConfirmado={retry} />
 }
 
 const opciones: ReadonlyArray<{ rol: OrganizationRole; titulo: string; texto: string }> = [
@@ -65,20 +65,44 @@ function Bienvenida() {
   )
 }
 
-function ConAcceso({ rol }: { rol: OrganizationRole }) {
+function ConAcceso({ rol }: { rol: ProfileRole }) {
+  const esDonante = rol === 'donante'
   return (
     <Pantalla>
       <EmptyState pose="pulgar-arriba" title={`Tu cuenta es de ${roleLabels[rol].toLowerCase()}`}
-        description="Ya tienes acceso a tu panel."
-        action={<div className="reg-actions"><Button variant="ink" block href={`#${roleNavigation[rol][0].path}`}>Ir a mi panel</Button></div>} />
+        description={esDonante ? 'Tu cuenta ya fue confirmada como donante y no puede cambiar a fundación o tienda.' : 'Ya tienes acceso a tu panel.'}
+        action={<div className="reg-actions"><Button variant="ink" block href={`#${roleNavigation[rol][0].path}`}>{esDonante ? 'Ir al inicio' : 'Ir a mi panel'}</Button></div>} />
     </Pantalla>
   )
 }
 
-export function ElegirRol() {
+function useElegirDonante(onDonanteConfirmado?: () => Promise<void>) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [fallo, setFallo] = useState<string | null>(null)
+
+  const elegirDonante = async () => {
+    if (confirmando) return
+    setConfirmando(true)
+    setFallo(null)
+    try {
+      await alta.confirmarRolDonante()
+      if (onDonanteConfirmado) await onDonanteConfirmado()
+      window.location.hash = paths.home
+    } catch (err) {
+      setFallo(err instanceof Error ? err.message : 'No pudimos activar tu cuenta de donante. Vuelve a intentar.')
+    } finally {
+      setConfirmando(false)
+    }
+  }
+  return { confirmando, fallo, elegirDonante }
+}
+
+export function ElegirRol({ onDonanteConfirmado }: { onDonanteConfirmado?: () => Promise<void> }) {
+  const { confirmando, fallo, elegirDonante } = useElegirDonante(onDonanteConfirmado)
+
   return (
     <Pantalla ancha>
-      <CabeceraAcceso titulo="¿Qué quieres ser?" texto="Elige una opción. El equipo revisa cada solicitud antes de darte acceso." />
+      <CabeceraAcceso titulo="¿Qué quieres ser?" texto="Elige ahora cómo usarás Ágora. Si eliges donante, después no podrás cambiar esta cuenta a fundación o tienda." />
       <ul className="reg-roles">
         {opciones.map((o) => (
           <li key={o.rol}>
@@ -89,12 +113,15 @@ export function ElegirRol() {
           </li>
         ))}
         <li>
-          <Card href={paths.home} className="reg-role">
-            <span className="reg-role__title">Solo quiero donar</span>
-            <span className="reg-role__text">Tu cuenta confirmada permite donar y consultar tus comprobantes.</span>
-          </Card>
+          <button type="button" className="ui-card ui-card--surface ui-card--pad-md ui-card--link reg-role"
+            style={{ width: '100%', textAlign: 'left', font: 'inherit', color: 'inherit' }}
+            disabled={confirmando} onClick={() => void elegirDonante()}>
+            <span className="reg-role__title">{confirmando ? 'Activando cuenta de donante…' : 'Solo quiero donar'}</span>
+            <span className="reg-role__text">Activa tu cuenta confirmada para donar, inscribirte a jornadas y ver tus comprobantes.</span>
+          </button>
         </li>
       </ul>
+      {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
     </Pantalla>
   )
 }
@@ -114,11 +141,14 @@ function fecha(iso: string | null) {
     : d.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' })
 }
 
-function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
+function EstadoSolicitud({ solicitud, onEntrar, sinPerfil, onDonanteConfirmado }: {
   solicitud: MiSolicitudAlta
   onEntrar: () => void
   sinPerfil: boolean
+  onDonanteConfirmado?: () => Promise<void>
 }) {
+  const { confirmando, fallo, elegirDonante } = useElegirDonante(onDonanteConfirmado)
+  const { signOut } = useSession()
   return (
     <Pantalla ancha>
       <Card className="reg-status">
@@ -137,7 +167,7 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
       {solicitud.estado === 'pendiente' ? (
         <div className="reg-note" role="status">
           <p><strong>El equipo revisará tus datos a mano.</strong></p>
-          <p className="reg-muted">No se publica nada a tu nombre hasta que aprobemos la solicitud. Esta página se actualiza sola.</p>
+          <p className="reg-muted">No se publica nada a tu nombre hasta que aprobemos la solicitud. Cuando quede validada podrás entrar a tu panel. Esta página se actualiza sola.</p>
         </div>
       ) : null}
 
@@ -167,10 +197,16 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
               <span key={o.rol}>{i > 0 ? ' o ' : ''}<a href={registroPaths.registroRol(o.rol)}>{o.titulo}</a></span>
             ))}
           </p>
+          <Button variant="outline" size="lg" block disabled={confirmando} onClick={() => void elegirDonante()}>
+            {confirmando ? 'Activando cuenta de donante…' : 'Solo quiero donar'}
+          </Button>
+          {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
         </div>
       ) : null}
 
-      <div className="reg-links"><a href={paths.home}>Ir al inicio</a></div>
+      {solicitud.estado === 'pendiente'
+        ? <div className="reg-actions"><Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button></div>
+        : <div className="reg-links"><a href={paths.home}>Ir al inicio</a></div>}
     </Pantalla>
   )
 }

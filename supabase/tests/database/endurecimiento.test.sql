@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
--- Fixtures propias; el registro confirmado crea primero perfiles donantes.
+-- Fixtures propias con perfiles explícitos.
 insert into auth.users(id, email, email_confirmed_at) values
   ('b7000000-0000-0000-0000-000000000001', 'fundacion-b7@ejemplo.test', now()),
   ('b7000000-0000-0000-0000-000000000002', 'donante-b7@ejemplo.test', now()),
@@ -11,8 +11,11 @@ insert into auth.users(id, email, email_confirmed_at) values
 insert into public.organizaciones(id, tipo, categoria, nombre, slug, verificada) values
   ('b7100000-0000-0000-0000-000000000001', 'fundacion', 'asilo', 'Fundación B7', 'fundacion-b7', true),
   ('b7100000-0000-0000-0000-000000000002', 'tienda', null, 'Tienda B7', 'tienda-b7', true);
-update public.perfiles set rol = 'fundacion', organizacion_id = 'b7100000-0000-0000-0000-000000000001'
-where id = 'b7000000-0000-0000-0000-000000000001';
+insert into public.perfiles(id, rol, organizacion_id, nombre_visible) values
+  ('b7000000-0000-0000-0000-000000000001', 'fundacion', 'b7100000-0000-0000-0000-000000000001', 'Fundación B7'),
+  ('b7000000-0000-0000-0000-000000000002', 'donante', null, 'Donante'),
+  ('b7000000-0000-0000-0000-000000000003', 'donante', null, 'Donante')
+on conflict (id) do update set rol = excluded.rol, organizacion_id = excluded.organizacion_id, nombre_visible = excluded.nombre_visible;
 insert into public.catalogo_articulos(id, tienda_id, nombre, precio_centavos) values
   ('b7200000-0000-0000-0000-000000000001', 'b7100000-0000-0000-0000-000000000002', 'Arroz B7', 100);
 insert into public.solicitudes(id, organizacion_id, tienda_id, titulo, estado)
@@ -148,17 +151,30 @@ select throws_ok($$insert into public.perfiles(id, rol, nombre_visible)
 select lives_ok($$insert into public.perfiles(id, rol, nombre_visible)
   values ('b7000000-0000-0000-0000-000000000004', 'donante', 'Integrante')$$,
   'R7b: Integrante, usado por aprobar_alta, sigue permitido');
-select throws_ok(format($sql$insert into auth.users(id, email_confirmed_at, raw_user_meta_data)
-  values ('b7000000-0000-0000-0000-000000000005', now(), jsonb_build_object('nombre_visible', %L))$sql$, nombre),
-  '23514', null, 'R7b: el registro rechaza ' || nombre)
+insert into auth.users(id, email_confirmed_at, raw_user_meta_data)
+  values ('b7000000-0000-0000-0000-000000000005', now(), '{"nombre_visible":"Ana María"}');
+select lives_ok(format($sql$do $$begin
+  update auth.users set raw_user_meta_data = jsonb_build_object('nombre_visible', %L) where id = 'b7000000-0000-0000-0000-000000000005';
+  perform set_config('request.jwt.claims', '{"sub":"b7000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
+  perform public.confirmar_rol_donante();
+  if (select nombre_visible from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005') is distinct from 'Donante' then
+    raise exception 'El nombre de equipo no se reemplazó';
+  end if;
+  delete from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005';
+end$$;$sql$, nombre),
+  'R7b: el registro cambia a Donante ' || nombre)
 from (values ('Soy AGORA'), ('Ágora oficial'), ('ÉQUIPO local'), ('Moderador'),
   ('Moderación'), ('Sopórte'), ('ADMIN'), (U&'A\0301gora')) nombres(nombre);
-select lives_ok($$insert into auth.users(id, email_confirmed_at, raw_user_meta_data)
-  values ('b7000000-0000-0000-0000-000000000005', now(), '{"nombre_visible":"Ana María"}')$$,
+update auth.users set raw_user_meta_data = '{"nombre_visible":"Ana María"}' where id = 'b7000000-0000-0000-0000-000000000005';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b7000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
+select lives_ok($$select public.confirmar_rol_donante()$$,
   'R7b: el registro con nombre personal sigue funcionando');
+reset role;
 select is((select nombre_visible from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005'),
   'Ana María', 'R7b: el registro conserva el nombre personal');
 set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b7000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select throws_ok(format($sql$update public.perfiles set nombre_visible = %L
   where id = 'b7000000-0000-0000-0000-000000000002'$sql$, nombre),
   '23514', null, 'R7b: al editar rechaza ' || nombre)

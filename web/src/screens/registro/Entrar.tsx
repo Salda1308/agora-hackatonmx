@@ -38,13 +38,13 @@ export function FormularioEntrar({ activo }: { activo: boolean }) {
   if (user && status === 'ready' && role && !enviando) {
     if (consultadoId !== userId) return <div className="reg-auth"><CocoLoading title="Comprobando tu acceso…" /></div>
     const esModerador = moderadorId === userId
-    const destino = esModerador ? rutaModeracion : role === 'comprador' ? '#/cuenta' : `#${roleNavigation[role][0].path}`
+    const destino = esModerador ? rutaModeracion : role === 'comprador' ? registroPaths.registro : `#${roleNavigation[role][0].path}`
     return (
       <div className="reg-auth">
         <EmptyState pose="saludando" title="Ya entraste"
-          description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Revisa tu cuenta y tus solicitudes de alta.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
+          description={esModerador ? 'Tu cuenta tiene acceso al equipo de moderación.' : role === 'comprador' ? 'Elige ahora si quieres donar o solicitar alta como fundación o tienda.' : `Tu cuenta es de ${roleLabels[role].toLowerCase()}.`}
           action={<div className="reg-actions">
-            <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Ir a mi cuenta' : 'Ir a mi panel'}</Button>
+            <Button variant="ink" block href={destino}>{esModerador ? 'Ir a moderación' : role === 'comprador' ? 'Elegir tipo de cuenta' : role === 'donante' ? 'Ir al inicio' : 'Ir a mi panel'}</Button>
             <Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button>
           </div>} />
       </div>
