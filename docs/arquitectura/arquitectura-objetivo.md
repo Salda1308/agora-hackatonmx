@@ -70,7 +70,7 @@ flowchart LR
 Flujos clave (el paso a paso va en [flujos.md](flujos.md)):
 
 - **Dinero.** El donante elige artículos. `crear-cobro` aparta las unidades 15 minutos y crea el cobro en pey con la credencial de la tienda; el monto lo calcula el servidor. pey avisa a `pey-webhook`, que verifica la firma, confirma con pey, aplica el pago una sola vez y emite un folio. El donante, con su cuenta, ve el estado en pantalla con su folio y después en "mis donaciones"; la tienda ve el pedido en su panel y la fundación ve la barra en vivo.
-- **Entrega.** La tienda marca el pedido listo cuando se cumple la meta. Una persona de la fundación va a la tienda con su código de recogida y la tienda lo teclea; con eso se cierra la entrega. No hay repartidor ni foto de entrega (MD7 de `modelo-datos.md`).
+- **Entrega.** La tienda marca el pedido listo cuando la solicitud queda cerrada (por meta cumplida o por vencimiento de la fecha límite). Una persona de la fundación va a la tienda con su código de recogida y la tienda lo teclea; con eso se cierra la entrega. No hay repartidor ni foto de entrega (MD7 de `modelo-datos.md`).
 - **Operación.** Cada día el moderador o admin revisa las alertas de la sección 6; cada 2 o 3 días visita Supabase para que no se pause.
 
 Seguridad y datos: quién puede qué, el diagrama de tablas y los riesgos de seguridad se definen en el documento de modelo de datos y permisos, no aquí.

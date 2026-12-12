@@ -29,7 +29,7 @@
     ],
     "flujos": {
       "dinero": "donante elige articulos -> crear-cobro aparta 15 min y crea cobro en pey con la credencial de la tienda (monto calculado en servidor) -> pey cobra y avisa a pey-webhook -> verifica firma, confirma con pey, aplica una sola vez, emite folio -> donante, con su cuenta, ve estado en pantalla con folio y despues en mis donaciones; tienda ve pedido en panel; fundacion ve barra en vivo",
-      "entrega": "tienda marca listo con la meta cumplida -> persona de la fundacion va a la tienda con su codigo de recogida -> tienda teclea el codigo y se cierra la entrega; sin repartidor ni foto de entrega (MD7, AGO-26)",
+      "entrega": "tienda marca listo cuando la solicitud queda cerrada (meta o vencimiento) -> persona de la fundacion va a la tienda con su codigo de recogida -> tienda teclea el codigo y se cierra la entrega; sin repartidor ni foto de entrega (MD7, AGO-26)",
       "operacion": "revision diaria de A1 a A8 por moderador o admin; visita a Supabase cada 2 o 3 dias (D1); cada accion en acciones_moderacion (D8)"
     }
   },
