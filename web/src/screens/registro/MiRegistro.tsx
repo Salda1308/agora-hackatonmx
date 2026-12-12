@@ -148,6 +148,7 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil, onDonanteConfirmado }
   onDonanteConfirmado?: () => Promise<void>
 }) {
   const { confirmando, fallo, elegirDonante } = useElegirDonante(onDonanteConfirmado)
+  const { signOut } = useSession()
   return (
     <Pantalla ancha>
       <Card className="reg-status">
@@ -166,7 +167,7 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil, onDonanteConfirmado }
       {solicitud.estado === 'pendiente' ? (
         <div className="reg-note" role="status">
           <p><strong>El equipo revisará tus datos a mano.</strong></p>
-          <p className="reg-muted">No se publica nada a tu nombre hasta que aprobemos la solicitud. Esta página se actualiza sola.</p>
+          <p className="reg-muted">No se publica nada a tu nombre hasta que aprobemos la solicitud. Cuando quede validada podrás entrar a tu panel. Esta página se actualiza sola.</p>
         </div>
       ) : null}
 
@@ -203,7 +204,9 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil, onDonanteConfirmado }
         </div>
       ) : null}
 
-      <div className="reg-links"><a href={paths.home}>Ir al inicio</a></div>
+      {solicitud.estado === 'pendiente'
+        ? <div className="reg-actions"><Button variant="ghost" block onClick={() => void signOut().catch(() => {})}>Cerrar sesión</Button></div>
+        : <div className="reg-links"><a href={paths.home}>Ir al inicio</a></div>}
     </Pantalla>
   )
 }

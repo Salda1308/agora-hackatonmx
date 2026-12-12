@@ -6,7 +6,7 @@ import {
 } from '../../src/auth/alta-validacion.ts'
 import { createAltaApi, mensajeServidor, parseMiSolicitud } from '../../src/auth/alta-api.ts'
 import { createCuentaApi, mensajeEntrada, urlDeRegreso } from '../../src/auth/cuenta.ts'
-import { errorDeRetorno, esConfirmacionDeAlta, esRegresoDeProveedor } from '../../src/auth/registro-routes.ts'
+import { errorDeRetorno, esConfirmacionDeAlta, esRegresoDeProveedor, rutaPermitidaEnRevision } from '../../src/auth/registro-routes.ts'
 import { createSessionStore } from '../../src/auth/session-store.ts'
 import { parseHash } from '../../src/lib/router.ts'
 
@@ -312,4 +312,9 @@ test('confirmarRolDonante llama a la RPC y propaga errores de negocio sin detall
   const { args } = validarSolicitud('fundacion', fundacion)
   assert.ok(args)
   await assert.rejects(createAltaApi(bloqueadoClient).solicitarAlta(args), /no puede cambiar de rol/)
+})
+
+test('con el alta en revisión solo se abre Mi registro y la recuperación de acceso', () => {
+  for (const ruta of ['registro', 'recuperar', 'restablecer', 'auth-callback']) assert.equal(rutaPermitidaEnRevision(ruta), true, ruta)
+  for (const ruta of ['home', 'entrar', 'cuenta', 'request', 'directory', 'registro-rol', 'jornadas']) assert.equal(rutaPermitidaEnRevision(ruta), false, ruta)
 })
