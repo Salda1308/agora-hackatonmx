@@ -174,6 +174,7 @@ reset role;
 select is((select nombre_visible from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005'),
   'Ana María', 'R7b: el registro conserva el nombre personal');
 set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b7000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select throws_ok(format($sql$update public.perfiles set nombre_visible = %L
   where id = 'b7000000-0000-0000-0000-000000000002'$sql$, nombre),
   '23514', null, 'R7b: al editar rechaza ' || nombre)
