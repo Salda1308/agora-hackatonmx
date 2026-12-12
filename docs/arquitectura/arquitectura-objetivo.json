@@ -5,7 +5,9 @@
   "relacion_con_otros_documentos": {
     "inventario": "docs/arquitectura/inventario.md: que piezas existen hoy",
     "arquitectura_objetivo": "este documento: donde vive cada pieza, como se conectan, como se opera, limites y fase posterior",
-    "modelo_datos_y_permisos": "quien puede ver y hacer que, diagrama de tablas y riesgos de seguridad (docs/arquitectura/modelo-datos.md, se publica con AGO-26)"
+    "modelo_datos_y_permisos": "quien puede ver y hacer que, diagrama de tablas y riesgos de seguridad (docs/arquitectura/modelo-datos.md, se publica con AGO-26)",
+    "flujos": "recorridos del dinero y la entrega con tablas de fallos (docs/arquitectura/flujos.md)",
+    "retencion": "cuanto se conserva cada dato y que se borra o se inhabilita (docs/arquitectura/retencion.md)"
   },
   "arquitectura": {
     "resumen": "Web estatica en Render gratis con agoramx.app, hablando con una sola base Supabase Free (Postgres con RLS, Auth, Storage, Realtime y 4 funciones). pey cobra y avisa por webhook firmado. Correo de confirmacion por Gmail SMTP provisional. Un moderador o admin (1 o 2 personas) opera con consola SQL y llave de servicio, registra cada accion en acciones_moderacion y sigue recordatorios de calendario.",
@@ -27,7 +29,7 @@
     ],
     "flujos": {
       "dinero": "donante elige articulos -> crear-cobro aparta 15 min y crea cobro en pey con la credencial de la tienda (monto calculado en servidor) -> pey cobra y avisa a pey-webhook -> verifica firma, confirma con pey, aplica una sola vez, emite folio -> donante, con su cuenta, ve estado en pantalla con folio y despues en mis donaciones; tienda ve pedido en panel; fundacion ve barra en vivo",
-      "entrega": "tienda marca listo con la meta cumplida -> persona de la fundacion va a la tienda con su codigo de recogida -> tienda teclea el codigo y se cierra la entrega; sin repartidor ni foto de entrega (MD7, AGO-26)",
+      "entrega": "tienda marca listo cuando la solicitud queda cerrada (meta o vencimiento) -> persona de la fundacion va a la tienda con su codigo de recogida -> tienda teclea el codigo y se cierra la entrega; sin repartidor ni foto de entrega (MD7, AGO-26)",
       "operacion": "revision diaria de A1 a A8 por moderador o admin; visita a Supabase cada 2 o 3 dias (D1); cada accion en acciones_moderacion (D8)"
     }
   },
@@ -92,7 +94,7 @@
     },
     {
       "capa": "supabase",
-      "hoy": "Free: pausa tras 7 dias sin actividad, sin respaldos, registros de 1 dia, 500 MB base, 1 GB archivos, 5 GB trafico; auditoria parcial en acciones_moderacion y eventos_tarea",
+      "hoy": "Free: pausa tras 7 dias sin actividad, sin respaldos, registros de 1 dia, 500 MB base, 1 GB archivos, 5 GB trafico; auditoria parcial en acciones_moderacion",
       "objetivo": "igual, con correo provisional por Gmail (D13), regla de no borrar (D10) y moderacion con registro (D8)"
     },
     {
@@ -318,7 +320,7 @@
     {
       "id": "A7",
       "tipo": "Entrega sin cerrar",
-      "deteccion": "eventos_tarea y tareas abiertas o bloqueadas por codigos incorrectos",
+      "deteccion": "pedidos 'listo' sin recoger (public.pedidos) y recogidas bloqueadas por codigos incorrectos (privado.intentos_recogida)",
       "gravedad": "media",
       "riesgo": [
         "confianza"
