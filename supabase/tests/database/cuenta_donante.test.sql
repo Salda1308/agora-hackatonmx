@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(39);
 insert into auth.users(id,email,email_confirmed_at) values
  ('77000000-0000-0000-0000-000000000001','uno@ejemplo.test',now()),
  ('77000000-0000-0000-0000-000000000002','dos@ejemplo.test',now()),
@@ -56,17 +56,46 @@ select is((select donante_id from public.pagos where id='77000000-0000-0000-0000
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
  ('77000000-0000-0000-0000-000000000004','cuatro@ejemplo.test',now(),'{"nombre_visible":"  Ana   María  "}'),
  ('77000000-0000-0000-0000-000000000005','cinco@ejemplo.test',now(),'{"nombre_visible":"x@y.mx"}'),
- ('77000000-0000-0000-0000-000000000006','seis@ejemplo.test',now(),'{}');
+ ('77000000-0000-0000-0000-000000000006','seis@ejemplo.test',now(),'{}'),
+ ('77000000-0000-0000-0000-000000000007','siete@ejemplo.test',now(),'{"nombre_visible":"Visita ejemplo.com"}');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000004","role":"authenticated"}',true);
-select public.confirmar_rol_donante();
+select lives_ok($$select public.confirmar_rol_donante()$$,'Confirma con nombre del registro');
 select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000005","role":"authenticated"}',true);
-select public.confirmar_rol_donante();
+select lives_ok($$select public.confirmar_rol_donante()$$,'Confirma con nombre que parece correo');
 select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000006","role":"authenticated"}',true);
-select public.confirmar_rol_donante();
+select lives_ok($$select public.confirmar_rol_donante()$$,'Confirma sin nombre');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000007","role":"authenticated"}',true);
+select lives_ok($$select public.confirmar_rol_donante()$$,'Confirma con nombre que parece enlace');
 reset role;
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000004'),'Ana María','El nombre del registro se limpia y se guarda');
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000005'),'Donante','Un nombre con arroba se descarta');
 select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000006'),'Donante','Sin nombre queda Donante');
+select is((select nombre_visible from public.perfiles where id='77000000-0000-0000-0000-000000000007'),'Donante','Un nombre con enlace se descarta');
+-- Casos de rechazo de confirmar_rol_donante.
+insert into auth.users(id,email,email_confirmed_at) values
+ ('77000000-0000-0000-0000-000000000008','ocho@ejemplo.test',now()),
+ ('77000000-0000-0000-0000-000000000009','nueve@ejemplo.test',now()),
+ ('77000000-0000-0000-0000-00000000000a','diez@ejemplo.test',now());
+insert into privado.moderadores(usuario_id) values('77000000-0000-0000-0000-000000000008');
+insert into public.cuentas_baja(usuario_id,motivo) values('77000000-0000-0000-0000-00000000000a','Prueba de baja');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
+select lives_ok($$select public.confirmar_rol_donante()$$,'Confirmar dos veces no falla');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000008","role":"authenticated"}',true);
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Las cuentas del equipo no operan como donante','Moderador no se vuelve donante');
+select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000001","role":"authenticated"}',true);
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Tu cuenta ya tiene un perfil','Fundación no se vuelve donante');
+select set_config('request.jwt.claims','{"sub":"f1000000-0000-0000-0000-000000000002","role":"authenticated"}',true);
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Tu cuenta ya tiene un perfil','Tienda no se vuelve donante');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-000000000009","role":"authenticated"}',true);
+select lives_ok($$select public.solicitar_alta('tienda','Luis Prueba','5512349014','CDMX','Tienda cuenta AGO18',null,null,'CDA800101AB1')$$,'Cuenta sin perfil pide alta de tienda');
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Ya tienes una solicitud de alta activa','Con solicitud pendiente no se vuelve donante');
+select set_config('request.jwt.claims','{"sub":"77000000-0000-0000-0000-00000000000a","role":"authenticated"}',true);
+select throws_ok($$select public.confirmar_rol_donante()$$,'42501','Necesitas una cuenta activa con correo confirmado','Cuenta dada de baja no se vuelve donante');
+reset role;
+select is((select count(*) from public.perfiles where id='77000000-0000-0000-0000-000000000001'),1::bigint,'Confirmar dos veces deja un solo perfil');
+select is((select count(*) from public.perfiles where id in ('77000000-0000-0000-0000-000000000008','77000000-0000-0000-0000-000000000009','77000000-0000-0000-0000-00000000000a')),0::bigint,'Los rechazos no crean perfil');
+select is((select rol::text from public.perfiles where id='f1000000-0000-0000-0000-000000000001'),'fundacion','La fundación conserva su rol');
 select * from finish();
 rollback;

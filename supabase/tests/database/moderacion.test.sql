@@ -7,11 +7,13 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('35000000-0000-0000-0000-000000000003','mod3@ejemplo.test',now()),
  ('35000000-0000-0000-0000-000000000004','alta@ejemplo.test',now());
 insert into privado.moderadores(usuario_id) values('35000000-0000-0000-0000-000000000001'),('35000000-0000-0000-0000-000000000002');
+-- La cuenta 3 eligió donar (AGO-18); la 4 aún no elige rol y pide alta.
+insert into public.perfiles(id,rol,nombre_visible) values('35000000-0000-0000-0000-000000000003','donante','Donante');
 select throws_ok($$insert into privado.moderadores(usuario_id) values('35000000-0000-0000-0000-000000000003')$$,'23514','El equipo admite como máximo dos moderadores','Lista cerrada de dos');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"35000000-0000-0000-0000-000000000004","role":"authenticated","aal":"aal2"}',true);
 select throws_ok($$select public.moderacion_pendientes()$$,'42501','Solo el equipo de moderación tiene acceso','AAL2 sin pertenencia no basta');
-select lives_ok($$select public.solicitar_alta('fundacion','Ana Prueba','5512349012','CDMX','Fundación nueva AGO75','asilo',repeat('Ayuda para personas mayores. ',3),null,'https://ejemplo.test/fundacion')$$,'Donante confirmado puede pedir alta');
+select lives_ok($$select public.solicitar_alta('fundacion','Ana Prueba','5512349012','CDMX','Fundación nueva AGO75','asilo',repeat('Ayuda para personas mayores. ',3),null,'https://ejemplo.test/fundacion')$$,'Cuenta confirmada sin perfil puede pedir alta');
 reset role;
 create temp table ids as select id from public.solicitudes_alta where usuario_id='35000000-0000-0000-0000-000000000004';
 grant select on ids to authenticated;
@@ -36,7 +38,7 @@ select throws_ok($$select public.moderacion_rechazar((select id from ids),'mal')
 select lives_ok($$select public.moderacion_aprobar((select id from ids))$$,'Moderador AAL2 aprueba');
 reset role;
 select is((select resuelta_por_id from public.solicitudes_alta where id=(select id from ids)),'35000000-0000-0000-0000-000000000001'::uuid,'Resolución guarda actor UUID');
-select is((select rol::text from public.perfiles where id='35000000-0000-0000-0000-000000000004'),'fundacion','El alta cambia donante a fundación');
+select is((select rol::text from public.perfiles where id='35000000-0000-0000-0000-000000000004'),'fundacion','El alta asigna fundación a la cuenta sin perfil');
 select isnt((select nombre_visible from public.perfiles where id='35000000-0000-0000-0000-000000000004'),'Ana Prueba','No publica nombre de contacto');
 -- La persona moderadora puede pedir alta pero no revisar la propia.
 set local role authenticated;
@@ -81,6 +83,8 @@ select lives_ok($$select public.moderacion_rechazar((select id from propia),'No 
 reset role;
 select is((select resuelta_por_id from public.solicitudes_alta where id=(select id from propia)),'35000000-0000-0000-0000-000000000002'::uuid,'Rechazo guarda cuenta del actor');
 select is((select motivo from public.solicitudes_alta where id=(select id from propia)),'No pudimos verificar el establecimiento','Rechazo guarda motivo');
+-- Aunque tenga un perfil donante, la cuenta del equipo no paga.
+insert into public.perfiles(id,rol,nombre_visible) values('35000000-0000-0000-0000-000000000001','donante','Integrante');
 select throws_ok($$insert into public.pagos(solicitud_id,tienda_id,monto_centavos,metodo,donante_id) values('f9200000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000002',1,'qr','35000000-0000-0000-0000-000000000001')$$,'42501','Necesitas una cuenta donante activa y confirmada','Moderador no dona con su perfil base');
 set local role authenticated;
 select throws_ok($$select public.inscribirse_jornada('f1800000-0000-0000-0000-000000000001','Mod','mod@test.mx',1)$$,'42501','Las cuentas del equipo no se inscriben a jornadas','Moderador no se inscribe a jornadas');

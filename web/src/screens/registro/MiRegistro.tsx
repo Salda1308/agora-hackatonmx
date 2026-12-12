@@ -44,7 +44,7 @@ function Contenido() {
     )
   }
   if (!lectura.solicitud) return <ElegirRol onDonanteConfirmado={retry} />
-  return <EstadoSolicitud solicitud={lectura.solicitud} onEntrar={entrarAlPanel} sinPerfil={pidioPanel} />
+  return <EstadoSolicitud solicitud={lectura.solicitud} onEntrar={entrarAlPanel} sinPerfil={pidioPanel} onDonanteConfirmado={retry} />
 }
 
 const opciones: ReadonlyArray<{ rol: OrganizationRole; titulo: string; texto: string }> = [
@@ -76,7 +76,7 @@ function ConAcceso({ rol }: { rol: ProfileRole }) {
   )
 }
 
-export function ElegirRol({ onDonanteConfirmado }: { onDonanteConfirmado?: () => Promise<void> }) {
+function useElegirDonante(onDonanteConfirmado?: () => Promise<void>) {
   const [confirmando, setConfirmando] = useState(false)
   const [fallo, setFallo] = useState<string | null>(null)
 
@@ -94,6 +94,11 @@ export function ElegirRol({ onDonanteConfirmado }: { onDonanteConfirmado?: () =>
       setConfirmando(false)
     }
   }
+  return { confirmando, fallo, elegirDonante }
+}
+
+export function ElegirRol({ onDonanteConfirmado }: { onDonanteConfirmado?: () => Promise<void> }) {
+  const { confirmando, fallo, elegirDonante } = useElegirDonante(onDonanteConfirmado)
 
   return (
     <Pantalla ancha>
@@ -136,11 +141,13 @@ function fecha(iso: string | null) {
     : d.toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City' })
 }
 
-function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
+function EstadoSolicitud({ solicitud, onEntrar, sinPerfil, onDonanteConfirmado }: {
   solicitud: MiSolicitudAlta
   onEntrar: () => void
   sinPerfil: boolean
+  onDonanteConfirmado?: () => Promise<void>
 }) {
+  const { confirmando, fallo, elegirDonante } = useElegirDonante(onDonanteConfirmado)
   return (
     <Pantalla ancha>
       <Card className="reg-status">
@@ -189,6 +196,10 @@ function EstadoSolicitud({ solicitud, onEntrar, sinPerfil }: {
               <span key={o.rol}>{i > 0 ? ' o ' : ''}<a href={registroPaths.registroRol(o.rol)}>{o.titulo}</a></span>
             ))}
           </p>
+          <Button variant="outline" size="lg" block disabled={confirmando} onClick={() => void elegirDonante()}>
+            {confirmando ? 'Activando cuenta de donante…' : 'Solo quiero donar'}
+          </Button>
+          {fallo ? <p className="reg-error" role="alert">{fallo}</p> : null}
         </div>
       ) : null}
 

@@ -45,7 +45,12 @@ begin
     from auth.users u
    where u.id = v_yo;
 
-  if v_nombre is null or length(v_nombre) < 2 or length(v_nombre) > 80 or position('@' in v_nombre) > 0 then
+  -- La metadata la escribe la persona: si el nombre parece correo, enlace o cuenta del
+  -- equipo se usa "Donante" para no dejar la cuenta atascada en el error del disparador.
+  if v_nombre is null or length(v_nombre) < 2 or length(v_nombre) > 80 or position('@' in v_nombre) > 0
+     or privado.tiene_url(v_nombre)
+     or privado.normalizar_nombre(normalize(v_nombre, NFKD))
+        ~ '(agora|equipo|moderador|moderacion|soporte|admin)' then
     v_nombre := 'Donante';
   end if;
 

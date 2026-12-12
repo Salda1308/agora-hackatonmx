@@ -153,12 +153,16 @@ select lives_ok($$insert into public.perfiles(id, rol, nombre_visible)
   'R7b: Integrante, usado por aprobar_alta, sigue permitido');
 insert into auth.users(id, email_confirmed_at, raw_user_meta_data)
   values ('b7000000-0000-0000-0000-000000000005', now(), '{"nombre_visible":"Ana María"}');
-select throws_ok(format($sql$do $$begin
+select lives_ok(format($sql$do $$begin
   update auth.users set raw_user_meta_data = jsonb_build_object('nombre_visible', %L) where id = 'b7000000-0000-0000-0000-000000000005';
   perform set_config('request.jwt.claims', '{"sub":"b7000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
   perform public.confirmar_rol_donante();
+  if (select nombre_visible from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005') is distinct from 'Donante' then
+    raise exception 'El nombre de equipo no se reemplazó';
+  end if;
+  delete from public.perfiles where id = 'b7000000-0000-0000-0000-000000000005';
 end$$;$sql$, nombre),
-  '23514', null, 'R7b: el registro rechaza ' || nombre)
+  'R7b: el registro cambia a Donante ' || nombre)
 from (values ('Soy AGORA'), ('Ágora oficial'), ('ÉQUIPO local'), ('Moderador'),
   ('Moderación'), ('Sopórte'), ('ADMIN'), (U&'A\0301gora')) nombres(nombre);
 update auth.users set raw_user_meta_data = '{"nombre_visible":"Ana María"}' where id = 'b7000000-0000-0000-0000-000000000005';

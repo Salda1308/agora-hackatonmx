@@ -17,7 +17,7 @@ Esta guía resume en una página cómo usar Ágora durante el piloto: desde crea
 2. Elige la tienda aliada y selecciona los artículos del catálogo con la cantidad de unidades que necesitas.
    - Los precios quedan congelados al publicar para que quien dona sepa exactamente cuánto cuesta cada unidad.
    - Define una fecha límite (hasta 20 días hacia adelante).
-3. Al publicar, tu solicitud aparece en el directorio y cualquiera con cuenta confirmada puede pagar unidades con CoDi directo a la tienda.
+3. Al publicar, tu solicitud aparece en el directorio y cualquier persona con cuenta de donante puede pagar unidades con CoDi directo a la tienda.
 
 ## 3. Seguir el avance y recoger el pedido
 
