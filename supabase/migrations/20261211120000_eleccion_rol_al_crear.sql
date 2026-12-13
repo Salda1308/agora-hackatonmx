@@ -255,3 +255,66 @@ revoke all on function public.solicitar_alta(text, text, text, text, text, text,
   from public, anon, authenticated;
 grant execute on function public.solicitar_alta(text, text, text, text, text, text, text, text, text)
   to authenticated;
+
+-- aprobar_alta: tampoco aprueba a una cuenta que ya tenga perfil, aunque sea donante.
+-- Igual que solicitar_alta y confirmar_rol_donante: cada cuenta elige un solo rol.
+create or replace function public.aprobar_alta(p_id uuid, p_moderador text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_s public.solicitudes_alta;
+  v_moderador text := btrim(p_moderador);
+  v_org uuid;
+begin
+  v_moderador := privado.moderador_actual();
+  if v_moderador is null or v_moderador = '' then
+    raise exception 'Indica quién modera' using errcode = '23514';
+  end if;
+  select * into v_s from public.solicitudes_alta where id = p_id for update;
+  if v_s.id is null or v_s.estado <> 'pendiente' then
+    raise exception 'La solicitud no está pendiente' using errcode = 'P0001';
+  end if;
+  if v_s.usuario_id=auth.uid() then
+    raise exception 'No puedes revisar tu propia solicitud' using errcode='42501';
+  end if;
+  if not privado.cuenta_activa(v_s.usuario_id) then
+    raise exception 'Cuenta solicitante inhabilitada' using errcode='42501';
+  end if;
+  if v_s.rol not in ('fundacion','tienda') then
+    raise exception 'Solo se aprueban fundaciones y tiendas' using errcode='42501';
+  end if;
+  if exists (select 1 from public.perfiles where id = v_s.usuario_id) then
+    raise exception 'La cuenta ya tiene un perfil' using errcode = 'P0001';
+  end if;
+
+  if v_s.rol in ('fundacion', 'tienda') then
+    if exists (select 1 from public.organizaciones
+               where privado.normalizar_nombre(nombre) = privado.normalizar_nombre(v_s.org_nombre)) then
+      raise exception 'Ya existe una organización con ese nombre' using errcode = '23505';
+    end if;
+    if v_s.rfc is not null and exists (select 1 from public.tiendas_cobro where rfc = v_s.rfc) then
+      raise exception 'Ese RFC ya está registrado' using errcode = '23505';
+    end if;
+    insert into public.organizaciones (tipo, categoria, nombre, slug, descripcion, verificada, verificada_en)
+    values (v_s.rol::text::public.organizacion_tipo, v_s.org_categoria, v_s.org_nombre,
+            privado.slug_libre(v_s.org_nombre), v_s.org_descripcion, true, now())
+    returning id into v_org;
+    insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id, motivo)
+    values (v_moderador, 'verificar_organizacion', 'organizaciones', v_org, 'Alta aprobada ' || p_id::text);
+  end if;
+
+  insert into public.perfiles (id, rol, organizacion_id, nombre_visible)
+  values (v_s.usuario_id, v_s.rol, v_org, 'Integrante')
+  on conflict(id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id, nombre_visible=excluded.nombre_visible;
+
+  update public.solicitudes_alta
+    set estado = 'aprobada', resuelta_en = now(), resuelta_por = v_moderador, resuelta_por_id=auth.uid()
+    where id = p_id;
+
+  insert into public.acciones_moderacion (moderador, accion, objetivo_tabla, objetivo_id)
+  values (v_moderador, 'aprobar_alta', 'solicitudes_alta', p_id);
+end;
+$$;

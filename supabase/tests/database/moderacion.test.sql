@@ -1,11 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(44);
 insert into auth.users(id,email,email_confirmed_at) values
  ('35000000-0000-0000-0000-000000000001','mod1@ejemplo.test',now()),
  ('35000000-0000-0000-0000-000000000002','mod2@ejemplo.test',now()),
  ('35000000-0000-0000-0000-000000000003','mod3@ejemplo.test',now()),
- ('35000000-0000-0000-0000-000000000004','alta@ejemplo.test',now());
+ ('35000000-0000-0000-0000-000000000004','alta@ejemplo.test',now()),
+ ('35000000-0000-0000-0000-000000000005','donante5@ejemplo.test',now());
 insert into privado.moderadores(usuario_id) values('35000000-0000-0000-0000-000000000001'),('35000000-0000-0000-0000-000000000002');
 -- La cuenta 3 eligió donar (AGO-18); la 4 aún no elige rol y pide alta.
 insert into public.perfiles(id,rol,nombre_visible) values('35000000-0000-0000-0000-000000000003','donante','Donante');
@@ -89,5 +90,14 @@ select throws_ok($$insert into public.pagos(solicitud_id,tienda_id,monto_centavo
 set local role authenticated;
 select throws_ok($$select public.inscribirse_jornada('f1800000-0000-0000-0000-000000000001','Mod','mod@test.mx',1)$$,'42501','Las cuentas del equipo no se inscriben a jornadas','Moderador no se inscribe a jornadas');
 reset role;
+-- Una cuenta donante no se aprueba como tienda aunque exista su solicitud.
+insert into public.perfiles(id,rol,nombre_visible) values('35000000-0000-0000-0000-000000000005','donante','Donante');
+insert into public.solicitudes_alta(id,usuario_id,rol,nombre_contacto,telefono,ciudad,org_nombre,rfc)
+ values('35a00000-0000-0000-0000-000000000001','35000000-0000-0000-0000-000000000005','tienda','Donante Cinco','5512349019','CDMX','Tienda donante AGO18','DCA800101AB1');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"35000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.moderacion_aprobar('35a00000-0000-0000-0000-000000000001')$$,'P0001','La cuenta ya tiene un perfil','No aprueba el alta de un donante');
+reset role;
+select is((select rol::text from public.perfiles where id='35000000-0000-0000-0000-000000000005'),'donante','El donante conserva su rol');
 select * from finish();
 rollback;
