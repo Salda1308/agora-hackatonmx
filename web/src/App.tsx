@@ -9,6 +9,8 @@ import { useEquipo } from './auth/useEquipo'
 import { requiereSesion } from './auth/access-routes'
 import { PublicLanding } from './screens/PublicLanding'
 import { useTrasConfirmar } from './auth/useTrasConfirmar'
+import { useAltaEnRevision } from './auth/useAltaEnRevision'
+import { registroPaths, rutaPermitidaEnRevision } from './auth/registro-routes'
 import { EmptyState } from './components/ui/EmptyState'
 import { CocoLoading } from './components/ui/CocoLoading'
 import { Button } from './components/ui/Button'
@@ -77,6 +79,13 @@ function App() {
   useEffect(() => {
     if (aTiendas && user) window.location.replace(paths.tiendas)
   }, [aTiendas, user])
+  // Una cuenta sin perfil con alta pendiente solo ve el estado de su solicitud hasta que la aprueben.
+  const sinPerfil = sesion && sesion.userId === user?.id && sesion.role === 'comprador' && !sesion.moderador ? sesion.userId : null
+  const enRevision = useAltaEnRevision(sinPerfil, route.name)
+  const fueraDeRevision = enRevision === true && !rutaPermitidaEnRevision(route.name)
+  useEffect(() => {
+    if (fueraDeRevision) window.location.replace(registroPaths.registro)
+  }, [fueraDeRevision])
   const temaEquipo = fase === 'listo'
   // El tema oscuro del equipo cubre toda la página (Cuenta incluida), no solo moderación.
   useEffect(() => {
@@ -107,6 +116,10 @@ function App() {
   // Sin saber el tipo de cuenta no se pinta ninguna pantalla de rol; con error de sesión no se espera.
   if (user && esRutaDeRol(route) && (bloqueada || aCuenta || aTiendas || (!sesion && status !== 'error'))) {
     return <div className="app"><CocoLoading title="Abriendo tu página…" /></div>
+  }
+
+  if (sinPerfil && (enRevision === null || fueraDeRevision) && !rutaPermitidaEnRevision(route.name)) {
+    return <div className="app"><CocoLoading title="Comprobando tu solicitud…" /></div>
   }
 
   let screen
@@ -208,10 +221,10 @@ function App() {
 
   return (
     <div className="app">
-      <SessionControls />
+      {enRevision ? null : <SessionControls />}
       <div key={claveDePantalla(route.name)} className="coco-screen">{screen}</div>
       {/* Una sola barra por rol (donante, fundación, tienda o moderación), igual en todas las pantallas. */}
-      {!user || ['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
+      {!user || enRevision || ['entrar', 'crear-cuenta', 'recuperar', 'restablecer', 'auth-callback'].includes(route.name) ? null
         : <RoleDock route={route} sesion={sesion} />}
     </div>
   )

@@ -27,7 +27,7 @@ export function SolicitudForm({ rol }: { rol: OrganizationRole }) {
 
 function Puerta({ rol }: { rol: OrganizationRole }) {
   const { status, user, role } = useSession()
-  const sinPerfil = status === 'ready' && user && (role === 'comprador' || role === 'donante')
+  const sinPerfil = status === 'ready' && user && role === 'comprador'
   const lectura = useMiSolicitud(sinPerfil ? user.id : null)
   // Sin sesión, con perfil o con una solicitud pendiente o aprobada: lo resuelve la vista general.
   if (status === 'loading' || (sinPerfil && lectura.carga === 'cargando')) {

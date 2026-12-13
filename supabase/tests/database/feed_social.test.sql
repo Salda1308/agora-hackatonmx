@@ -17,6 +17,14 @@ insert into auth.users (id, aud, role, email, email_confirmed_at) values
   ('24000000-0000-0000-0000-0000000000d0', 'authenticated', 'authenticated', 't24@demo.agora.test', now()),
   ('24000000-0000-0000-0000-0000000000e0', 'authenticated', 'authenticated', 't24-bloqueado@ejemplo.test', now());
 
+-- Las cuentas confirmadas que donan ya eligieron ese rol (AGO-18).
+insert into public.perfiles (id, rol, nombre_visible) values
+  ('24000000-0000-0000-0000-000000000001', 'donante', 'Donante'),
+  ('24000000-0000-0000-0000-000000000002', 'donante', 'Donante'),
+  ('24000000-0000-0000-0000-000000000003', 'donante', 'Donante'),
+  ('24000000-0000-0000-0000-0000000000d0', 'donante', 'Donante'),
+  ('24000000-0000-0000-0000-0000000000e0', 'donante', 'Donante');
+
 -- Organizaciones -------------------------------------------------------------
 insert into public.organizaciones (id, tipo, categoria, nombre, slug, verificada, suspendida) values
   ('24100000-0000-0000-0000-00000000000a', 'fundacion', 'albergue', 'T24 Albergue', 't24-albergue', true, false),

@@ -336,7 +336,17 @@ function SinPerfil({ userId }: { userId: string }) {
         </Seccion>
       ) : null}
 
-      {alta.carga === 'listo' && !solicitud ? <Invitacion /> : null}
+      {alta.carga === 'listo' && !solicitud ? (
+        <Seccion titulo="Termina de configurar tu cuenta">
+          <Card className="cta-invite">
+            <Coco size={72} pose="saludando" />
+            <p>Elige ahora si quieres donar o solicitar tu alta como fundación o tienda.</p>
+            <div className="cta-shortcuts">
+              <Button variant="ink" href={registroPaths.registro}>Elegir tipo de cuenta</Button>
+            </div>
+          </Card>
+        </Seccion>
+      ) : null}
     </>
   )
 }

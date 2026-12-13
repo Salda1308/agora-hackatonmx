@@ -18,6 +18,14 @@ export const registroPaths = {
   registroRol: (rol: OrganizationRole) => `#/registro/${rol}`,
 }
 
+// Mientras su alta está pendiente, la cuenta solo ve el estado de su solicitud.
+// Se permiten además las rutas de recuperación de contraseña y el retorno de Auth.
+const rutasEnRevision = ['registro', 'recuperar', 'restablecer', 'auth-callback']
+
+export function rutaPermitidaEnRevision(nombre: string): boolean {
+  return rutasEnRevision.includes(nombre)
+}
+
 export function parseRegistroPath(path: string): RegistroRoute | null {
   if (path === '/recuperar') return { name: 'recuperar' }
   if (path === '/restablecer') return { name: 'restablecer' }

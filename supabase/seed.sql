@@ -44,10 +44,11 @@ on conflict (provider_id, provider) do nothing;
 
 insert into public.perfiles (id, rol, organizacion_id, nombre_visible) values
   ('f1000000-0000-0000-0000-000000000001', 'fundacion', 'f2000000-0000-0000-0000-000000000001', 'Fundación demo'),
-  ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo')
+  ('f1000000-0000-0000-0000-000000000002', 'tienda', 'f2000000-0000-0000-0000-000000000002', 'Tienda demo'),
+  ('f1000000-0000-0000-0000-000000000004', 'donante', null, 'Donante demo')
 on conflict (id) do update set rol=excluded.rol, organizacion_id=excluded.organizacion_id, nombre_visible=excluded.nombre_visible;
 
--- Las cuentas confirmadas sin organización tienen perfil donante automático.
+-- Las cuentas reales nuevas eligen su rol tras confirmar el correo (AGO-18).
 commit;
 
 -- T05 INICIO: ejemplos públicos para el recorrido de donación. Solo local/demo.

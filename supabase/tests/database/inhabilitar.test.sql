@@ -23,6 +23,9 @@ insert into public.perfiles (id, rol, organizacion_id) values
 
 insert into auth.users(id,aud,role,email,email_confirmed_at)
 values('c7800000-0000-0000-0000-0000000000d1','authenticated','authenticated','donante-c78@ejemplo.test',now());
+insert into public.perfiles(id, rol, nombre_visible)
+values('c7800000-0000-0000-0000-0000000000d1', 'donante', 'Donante')
+on conflict (id) do update set rol = excluded.rol;
 
 -- Solicitud con pago y pedido (lo que debe conservarse).
 insert into public.catalogo_articulos (id, tienda_id, nombre, precio_centavos) values

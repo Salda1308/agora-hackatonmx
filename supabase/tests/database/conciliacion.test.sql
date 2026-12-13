@@ -5,6 +5,9 @@ select no_plan();
 
 insert into auth.users(id, email, email_confirmed_at) values
   ('47000000-0000-0000-0000-000000000001', 'conciliacion@ejemplo.test', now());
+insert into public.perfiles(id, rol, nombre_visible) values
+  ('47000000-0000-0000-0000-000000000001', 'donante', 'Donante')
+on conflict (id) do update set rol = excluded.rol;
 insert into public.organizaciones(id, tipo, categoria, nombre, slug, verificada) values
   ('47100000-0000-0000-0000-000000000001', 'fundacion', 'asilo', 'Conciliación', 'conciliacion-fundacion', true),
   ('47100000-0000-0000-0000-000000000002', 'tienda', null, 'Conciliación tienda', 'conciliacion-tienda', true),
