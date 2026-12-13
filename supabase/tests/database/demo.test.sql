@@ -3,14 +3,14 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
-select is((select count(*)::int from auth.users where email like '%@demo.agora.test'), 4,
-  'existen cuatro cuentas demo');
+select is((select count(*)::int from auth.users where email like '%@demo.agora.test'), 3,
+  'existen tres cuentas demo');
 select is((select count(*)::int from auth.users where email like '%@demo.agora.test'
   and email_confirmed_at is not null
-  and encrypted_password = extensions.crypt('Agora-demo-2026!', encrypted_password)), 4,
-  'las cuatro cuentas tienen correo confirmado y contraseña demo válida');
+  and encrypted_password = extensions.crypt('Agora-demo-2026!', encrypted_password)), 3,
+  'las tres cuentas tienen correo confirmado y contraseña demo válida');
 select is((select count(*)::int from auth.identities where provider = 'email'
-  and identity_data->>'email' like '%@demo.agora.test'), 4, 'existen cuatro identidades email');
+  and identity_data->>'email' like '%@demo.agora.test'), 3, 'existen tres identidades email');
 select is((select count(*)::int from public.organizaciones
   where id in ('f2000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000002')
   and es_ejemplo and verificada and not suspendida), 2, 'organizaciones públicas marcadas de ejemplo');

@@ -15,7 +15,7 @@ select lives_ok($$
   'una cuenta demo acepta volver a la contraseña publicada');
 
 select throws_ok($$
-  update auth.users set email = 'atacante@example.com' where id = 'f1000000-0000-0000-0000-000000000003' $$,
+  update auth.users set email = 'atacante@example.com' where id = 'f1000000-0000-0000-0000-000000000001' $$,
   '42501', 'El correo de las cuentas demo no se puede cambiar',
   'una cuenta demo no acepta otro correo');
 
@@ -29,8 +29,8 @@ select lives_ok($$
   'una cuenta demo sigue registrando inicios de sesión');
 
 select is((select count(*)::int from auth.users where email like '%@demo.agora.test'
-  and encrypted_password = extensions.crypt('Agora-demo-2026!', encrypted_password)), 4,
-  'las cuatro cuentas conservan la contraseña publicada');
+  and encrypted_password = extensions.crypt('Agora-demo-2026!', encrypted_password)), 3,
+  'las tres cuentas conservan la contraseña publicada');
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password)
 values ('00000000-0000-0000-0000-000000000000', 'f1900000-0000-0000-0000-000000000001',
