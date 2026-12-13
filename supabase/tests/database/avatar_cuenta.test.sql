@@ -1,6 +1,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(9);
+-- Storage solo deja borrar filas si la sesión lo permite, como hace su API.
+-- Las reglas de acceso de avatares se siguen aplicando a cada borrado.
+select set_config('storage.allow_delete_query','true',true);
 
 insert into auth.users (id,email,email_confirmed_at) values
  ('a7500000-0000-0000-0000-000000000001','foto-uno@ejemplo.test',now()),
