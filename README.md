@@ -15,7 +15,7 @@ Proyecto para Cursor Hackatón México (noviembre 2026). Equipo: Heylin Daniela 
 1. Abre la web en el celular o en la computadora.
 2. Entra a una solicitud de ejemplo marcada con $0.01 por unidad, elige unidades y paga con CoDi (QR, notificación al celular o enlace de pago). Es un cobro real de un centavo.
 3. Cuando pey confirma el pago, la barra de la solicitud sube sola y aparece el comprobante con su folio.
-4. Con el selector "Acceso de demostración" cambias de rol (fundación, tienda, donante) usando cuentas ficticias.
+4. Para ver los paneles, entra en `#/entrar` con una de las cuentas de demostración (ver "Cuentas de demostración") y resuelve el captcha. El selector "Acceso de demostración" con botones por rol solo aparece cuando `VITE_DEMO_AUTH_ENABLED` está activo, y esto exige que Auth no tenga captcha; en el sitio publicado de Ágora no está activo.
 
 **En local** (requiere Node 20+ y Docker):
 
@@ -55,7 +55,7 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 ## Qué es real y qué es simulado
 
 **Real**
-- Cobro CoDi con la API de producción de pey, limitado a $0.01 por intento (`PEY_MAXIMO_CENTAVOS`). Antes de construir la app se hicieron cobros reales de $0.01 por QR, notificación y enlace, y se recibieron sus tres webhooks con firma válida. Ya en la app publicada, un cobro real de $0.01 por QR quedó pagado por webhook, emitió el folio `AGORA-0000003` y subió la barra de su solicitud.
+- Cobro CoDi con la API de producción de pey. Las solicitudes de ejemplo cobran $0.01 por unidad y el tope por cobro lo fija `PEY_MAXIMO_CENTAVOS` (en el alojado es 200 centavos, $2). Antes de construir la app se hicieron cobros reales de $0.01 por QR, notificación y enlace, y se recibieron sus tres webhooks con firma válida. Ya en la app publicada, un cobro real de $0.01 por QR quedó pagado por webhook, emitió el folio `AGORA-0000003` y subió la barra de su solicitud.
 - Webhook firmado, confirmación con `GET /transaction/:id`, idempotencia y comprobante. Probados en local contra Postgres real con pey simulado (pagos repetidos, concurrentes, montos distintos, referencias desconocidas, pagos pendientes).
 - Barra de avance en vivo por Supabase Realtime.
 - Reglas de acceso por fila: el cliente no marca pagos, no escribe contadores de unidades ni campos de moderación, y una tienda no ve pedidos de otra (pruebas pgTAP).
@@ -65,21 +65,23 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 
 **Simulado**
 - Datos: organizaciones, tiendas, catálogos, solicitudes, pedidos previos, jornadas y publicaciones son de ejemplo (`es_ejemplo`) y la interfaz lo indica.
-- Inicio de sesión: cuentas ficticias con una contraseña pública de demostración y un selector de rol. El registro requiere confirmar correo y, para organizaciones, aprobación del equipo.
+- Cuentas de demostración: tres cuentas ficticias (fundación, tienda y donante) con una contraseña pública. Las cuentas reales son aparte.
+- Registro e inicio de sesión reales: correo y contraseña con confirmación de correo y hCaptcha, o entrar con Google. Al crear la cuenta se elige el rol (ver "Roles y cuentas").
 - Verificación de organizaciones: la hace el equipo desde su panel con MFA (ver `supabase/MODERACION.md`); no hay revisión de documentos.
+- Panel público y feed social: publicaciones, me gusta y comentarios con moderación; el contenido visible es de ejemplo.
 - Constancia de jornada: de ejemplo, sin valor oficial.
 - La tienda de prueba cobra a una CLABE pre-autorizada del evento; no es un negocio real.
 
 **Aún no construido**
 - Constancia de horas y niveles de voluntarios.
-- Panel público y feed de uso que registre cada paso.
+- Correo de aviso a la tienda, la fundación y el donante al recibir un pago (hoy la fundación lo ve en su panel y en la barra en vivo, y el panel de la tienda se refresca solo).
 
 ## Qué queda para la entrega nacional
 
-- Una tienda real aliada y validada por pey, y una fundación real, con la entrega grabada en video.
-- Registro e inicio de sesión reales, y verificación real de organizaciones y tiendas.
-- Panel público con el registro de uso de cada aportación.
-- Endurecimiento de seguridad y privacidad (límites de peticiones, medios subidos, conciliación de pagos pendientes).
+- Una tienda real aliada y validada por pey, y una fundación real, con la entrega grabada en video y el recorrido completo con cuentas reales.
+- Pruebas en celular real (iPhone y Android) y revisión de accesibilidad: contraste AA, áreas táctiles de 48 px y lector de pantalla.
+- Un dominio propio (`agoramx.app`, hoy pendiente de DNS) y correo propio en lugar del SMTP provisional.
+- Pruebas de integración que encadenen pago, pedido, listo y recogida.
 
 ## Estructura
 
@@ -88,7 +90,10 @@ El monto lo calcula el servidor a partir del precio congelado de cada artículo;
 - `supabase/functions/`: `crear-cobro`, `pey-webhook`, `estado-pago` y `t17-imagen` (Edge Functions de Deno).
 - `supabase/tests/`: pruebas pgTAP.
 - `supabase/seed.sql`: datos de ejemplo y cuentas de demostración.
+- `supabase/datos-ejemplo/`: datos de ejemplo del alojado (`aplicar.sql`, idempotente) y sus imágenes (`subir-imagenes.mjs`).
 - `scripts/restablecer-cuentas-demo.mjs`: restablece las cuentas de demostración con `service_role`.
+- `docs/arquitectura/`: arquitectura objetivo, modelo de datos, flujos, entornos, retención e inventario. `docs/piloto/`: guías por rol, demo, carta y acuerdo de uso del piloto.
+- `supabase/MODERACION.md`, `supabase/VERIFICACION-ALTAS.md` y `supabase/MONITOREO.md`: procedimientos de moderación, criterios de altas, conciliación de pagos y respaldo manual.
 
 ## Configuración
 
@@ -100,23 +105,25 @@ Las credenciales van en variables de entorno o secretos del backend; nunca en el
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | web | Llave pública de Supabase |
 | `VITE_DEMO_AUTH_ENABLED` | web | `true` muestra el acceso de demostración; apagado por defecto. Funciona con Supabase en loopback o con el host de `VITE_DEMO_AUTH_HOST` |
 | `VITE_DEMO_AUTH_HOST` | web | Host exacto (HTTPS) del Supabase de la demo publicada, por ejemplo `<ref>.supabase.co`; vacío fuera de la demo |
+| `VITE_CAPTCHA_SITE_KEY` | web | Llave pública (sitekey) de hCaptcha. Sin ella los formularios de entrar y crear cuenta quedan cerrados. Vite la incrusta al construir: cambiarla exige un nuevo despliegue |
+| `AGORA_ORIGENES_PERMITIDOS` | funciones | Orígenes de la web que pueden llamar a las funciones (la URL publicada) |
 | `PEY_WEBHOOK_SECRET` | `pey-webhook` | Secreto `whsec_` del webhook en el portal de pey |
 | `AGORA_SEGUIMIENTO_SECRET` | `crear-cobro` y `estado-pago` | El mismo valor aleatorio en ambas (mínimo 32 caracteres); firma los tokens del comprobante |
 | `PEY_SUCCESS_URL`, `PEY_BACK_URL` | `crear-cobro` | URLs HTTPS de regreso para el enlace de pago |
-| `PEY_MAXIMO_CENTAVOS` | `crear-cobro` | Límite por cobro; por defecto 1 ($0.01) |
+| `PEY_MAXIMO_CENTAVOS` | `crear-cobro` | Límite por cobro; por defecto 1 ($0.01). En el alojado es 200 ($2) |
 | Secreto por tienda | `crear-cobro` y `pey-webhook` | JSON con la API key de pey de la tienda; `tiendas_cobro.credencial_ref` guarda solo su nombre |
 
 ## Cuentas de demostración
 
-`supabase/seed.sql` precarga organizaciones ficticias marcadas con `es_ejemplo` y tres cuentas de Supabase Auth. Localmente se aplica con `npx supabase db reset` (borra la base local).
+`supabase/seed.sql` precarga organizaciones ficticias marcadas con `es_ejemplo` y tres cuentas de Supabase Auth. Localmente se aplica con `npx supabase db reset` (borra la base local). En el alojado existen las mismas tres cuentas para la demo y la revisión del jurado; los datos de ejemplo se cargan con `supabase/datos-ejemplo/` (primero `subir-imagenes.mjs`, luego `aplicar.sql`), no con el seed.
 
 | Rol | Correo ficticio | Perfil |
 |---|---|---|
-| Fundación | `fundacion@demo.agora.test` | Fundación Casa de la Abuela (ejemplo) |
-| Tienda | `tienda@demo.agora.test` | Tienda Despensa del Barrio (ejemplo) |
+| Fundación | `fundacion@demo.agora.test` | Casa de la Abuela (ejemplo) |
+| Tienda | `tienda@demo.agora.test` | Despensa del Barrio (ejemplo) |
 | Donante | `comprador@demo.agora.test` | Donante sin organización |
 
-Contraseña pública de las tres cuentas, solo para la demo: `Agora-demo-2026!`. Son cuentas públicas de pruebas locales. Nunca cargarlas ni habilitarlas en producción.
+Contraseña pública de las tres cuentas, solo para la demo: `Agora-demo-2026!`. La contraseña es pública, así que estas cuentas no deben tener datos reales ni permisos de moderación. En el sitio publicado se entra con ellas desde `#/entrar` resolviendo el captcha.
 
 Protección de las cuentas demo:
 
@@ -134,14 +141,18 @@ El script deja las tres cuentas con su correo, la contraseña publicada, el corr
 
 El cliente nunca escribe pagos, contadores de unidades, pedidos ni campos de moderación (`verificada`, `suspendida`, `retirada`): eso lo hace el backend con `service_role`. Las tablas nuevas de `public` reciben todos los privilegios por defecto; cada migración nueva debe quitarlos y dar solo los necesarios, como `20261114120100_politicas_acceso.sql`.
 
+## Datos de ejemplo en el alojado
+
+Cargados con `supabase/datos-ejemplo/` en diciembre de 2026: 4 fundaciones y 2 tiendas activas, 14 artículos a $0.01, 6 solicitudes publicadas con fecha límite del 31 de diciembre, 3 publicaciones y 3 jornadas. La organización "Refugio Huellitas de Coyoacán" queda suspendida por parecerse a refugios reales. No hay pagos inventados.
+
 ## Roles y cuentas, AGO-75
 
-Donar e inscribirse exige una cuenta con correo confirmado. La fundación recoge su pedido con el código que le muestra su panel; la tienda lo teclea y confirma la recogida sin foto ni segundo código. Mis donaciones consulta los comprobantes asociados a la cuenta.
+Se puede crear la cuenta con correo y contraseña o entrar con Google. Después de confirmar el correo aparece la pantalla "¿Qué quieres ser?": "Solo quiero donar" es definitivo (el perfil queda como donante y no cambia después), o se pide el alta como fundación o tienda, que revisa el equipo. Donar e inscribirse exige una cuenta con correo confirmado. La fundación recoge su pedido con el código que le muestra su panel; la tienda lo teclea y confirma la recogida sin foto ni segundo código. Mis donaciones consulta los comprobantes asociados a la cuenta.
 
 El equipo de Ágora revisa altas en `#/moderacion`, con TOTP obligatorio y `aal2` verificado en la base. Hay como máximo dos moderadores en una tabla privada; no son un rol del perfil. Cada consulta de contacto y acción queda registrada. Bloquear una cuenta detiene también la actividad con sesiones previas.
 
 Mi cuenta permite solicitar la baja lógica con confirmación en dos pasos. Se inhabilita el acceso y se ocultan o desvinculan datos de contacto, mientras los pagos y pedidos se conservan. Una organización con operaciones abiertas debe resolverlas antes o acudir al canal ARCO.
 
-Antes de ejecutar los formularios de Auth, configurar hCaptcha: `VITE_CAPTCHA_SITE_KEY` pública en web y el secreto únicamente en Auth o en el proceso local. Sin configuración los formularios quedan cerrados. Recuperación de contraseña en `#/recuperar`. Los atajos de acceso demo deben permanecer desactivados con captcha; se pueden probar las cuentas ficticias locales desde el formulario normal.
+Antes de ejecutar los formularios de Auth, configurar hCaptcha: `VITE_CAPTCHA_SITE_KEY` pública en web y el secreto únicamente en Auth o en el proceso local. Sin configuración los formularios quedan cerrados. La llave pública y el secreto deben ser de la misma cuenta de hCaptcha: si no, Auth responde `captcha_failed (sitekey-secret-mismatch)` y la web lo muestra como "No pudimos entrar". El secreto de una cuenta de hCaptcha no se vuelve a ver después de generarlo. Recuperación de contraseña en `#/recuperar`. Los atajos de acceso demo deben permanecer desactivados con captcha; se pueden probar las cuentas ficticias locales desde el formulario normal.
 
-Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Las migraciones AGO-75 y la configuración de Auth se aplicaron al proyecto alojado en diciembre de 2026; se asignó una cuenta moderadora. Su TOTP y el recorrido con cuentas reales siguen pendientes.
+Ver [procedimiento de moderación y configuración](supabase/MODERACION.md) y [criterios de altas](supabase/VERIFICACION-ALTAS.md). Las migraciones AGO-75 y la configuración de Auth se aplicaron al proyecto alojado en diciembre de 2026. La cuenta moderadora tiene su TOTP verificado; el recorrido con cuentas reales sigue pendiente.
